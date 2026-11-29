@@ -20,7 +20,7 @@ from test_ebay_sourcing_search import settings
 
 def fixture():
     seeds=[dict(seed_id='seed'+str(i),coverage_cycle_item_id='cycle'+str(i),asin='ASIN'+str(i)) for i in (1,2)]
-    db=FakeDB();db.rows['sourcing_coverage_cycle_items']=[dict(cycle_item_id=s['coverage_cycle_item_id'],discovery_completed_at=None) for s in seeds]
+    db=FakeDB();db.rows['sourcing_coverage_cycle_items']=[dict(cycle_item_id=s['coverage_cycle_item_id'],discovery_completed_at=None,asin=s['asin'],queue_position=i+1) for i,s in enumerate(seeds)]
     return seeds,db
 
 
@@ -42,7 +42,7 @@ class RecoveryTests(unittest.TestCase):
              patch('sourcing_platform_policy.platform_eligibility',return_value={'result':'pass'}),\
              patch.object(search,'search_queries_for_seed',side_effect=lambda s:[s['asin']]),\
              patch.object(search,'search_ebay',side_effect=lambda token,q,*a:([{'itemId':q+'bad'},{'itemId':q+'good'}],{'search_call_count':1})),\
-             patch.object(search,'map_item',side_effect=lambda s,p:dict(asin=s['asin'],ebay_item_id=p['itemId'],seed_id=s['seed_id'],raw_ebay_json=p)),\
+             patch.object(search,'map_item',side_effect=lambda s,p:dict(asin=s['asin'],ebay_item_id=p['itemId'],seed_id=s['seed_id'],sourcing_run_id='run',raw_ebay_json=p)),\
              patch.object(search,'candidate_decision',return_value={}),patch.object(search,'should_reject_summary',return_value=False),\
              patch.object(search,'detail_plan_for_candidate',return_value={'required':kw.get('detail_required',True)}),patch.object(search,'is_allowed_candidate',return_value=True),\
              patch.object(search,'enrich_item_with_detail',side_effect=enrich),patch('builtins.print'):
@@ -94,6 +94,51 @@ class RecoveryTests(unittest.TestCase):
         result=recovery.defer(db,'run',work,EbayRateLimitedError('Protected capacity'))
         self.assertEqual(result['status'],'pending');self.assertEqual(result['diagnostics']['evidence_attempts'],1)
 
+    def test_parent_consumes_real_child_receipt_and_acknowledges_only_after_scoring(self):
+        import contextlib
+        import run_daily_catalog_sourcing as parent
+        seeds,db=fixture()
+        db.rows['sourcing_runs']=[{'sourcing_run_id':'run'}]
+        db.rows['sourcing_seed_asins']=[dict(s,sourcing_run_id='run') for s in seeds]
+        for row in db.rows['sourcing_coverage_cycle_items']:row['processing_status']='pending'
+        def enrich(token,item,*a,**kw):
+            if item['itemId']=='ASIN1bad':raise EvidenceUnavailable('Missing shipping',context={'missing_fields':['buyer_shipping']})
+            return item,{}, {'detail_call_count':1}
+        def child(_):self.run_chunk(seeds,db,enrich,ack=False)
+        def score(*_):
+            self.assertTrue(any(w['diagnostics'].get('classification')=='ready_for_scoring' for w in db.rows['sourcing_catalog_listing_work']))
+        args=SimpleNamespace(run_id='run',queue_limit=100,browse_quota_reserve=0,seed_chunk_size=2,max_results_per_asin=200,single_chunk=True)
+        bucket={k:{'searched':0,'remaining':0} for k in ['1_recently_sold','2_purchased_not_sent','3_catalog_remaining']}
+        overrides={'wait_for_database':None,'refresh_buyer_offer_history':None,'fetch_fresh_restricted_asins':set(),
+          'dismiss_open_opportunities_for_restricted_asins':0,'get_or_create_active_cycle':{'coverage_cycle_id':'cycle'},
+          'recover_abandoned_searches':0,'mark_restricted_cycle_items':0,'refresh_active_cycle_queue':0,'create_daily_run':None,
+          'create_batch':{'batch_id':'batch'},'fetch_pending_cycle_items':db.rows['sourcing_coverage_cycle_items'],
+          'insert_seed_rows':[s['seed_id'] for s in seeds],'refresh_cycle_metrics':{'searched_count':1,'remaining_count':1,'completion_percentage':50},
+          'select_unbatched_open_opportunities':[],'write_batch_items':None,'summarize_funnel':{},'count_rows':2,'complete_batch':None,
+          'fetch_bucket_progress':bucket,'fetch_opportunity_type_counts':{},'fetch_browse_quota':None,'quota_summary':{'remaining':100}}
+        with contextlib.ExitStack() as stack:
+            for name,value in overrides.items():stack.enter_context(patch.object(parent,name,return_value=value))
+            stack.enter_context(patch.object(parent,'run_python',side_effect=child))
+            scored=stack.enter_context(patch.object(parent,'score_chunk',side_effect=score))
+            stack.enter_context(patch('builtins.print'))
+            self.assertEqual(parent.execute_catalog(args,db,settings(),None,{'remaining':100},100),0)
+        scored.assert_called_once()
+        self.assertEqual(db.rows['sourcing_runs'][0]['status'],'partial')
+        self.assertEqual(db.rows['sourcing_runs'][0]['error_message'],'Missing shipping')
+        self.assertEqual([r['processing_status'] for r in db.rows['sourcing_coverage_cycle_items']],['paused','searched'])
+        self.assertEqual(sum(w['status']=='pending' for w in db.rows['sourcing_catalog_listing_work']),1)
+
+    def test_parent_failure_keeps_child_receipt_and_retries_only_its_claims(self):
+        import run_daily_catalog_sourcing as parent
+        seeds,db=fixture();db.rows['sourcing_runs']=[{'sourcing_run_id':'run','raw_summary_json':{'child':'retained'}}]
+        db.rows['sourcing_seed_asins']=[dict(seeds[0],sourcing_run_id='run')]
+        for item in db.rows['sourcing_coverage_cycle_items']:item['processing_status']='searching'
+        parent.record_catalog_failure(db,'run',KeyError('offset'))
+        run=db.rows['sourcing_runs'][0]
+        self.assertEqual(run['status'],'failed');self.assertEqual(run['raw_summary_json'],{'child':'retained'})
+        self.assertIn('offset',run['error_message'])
+        self.assertEqual([r['processing_status'] for r in db.rows['sourcing_coverage_cycle_items']],['retryable_failed','searching'])
+
     def test_incomplete_first_listing_does_not_block_same_or_later_asin_and_replay_dedupes(self):
         seeds,db=fixture()
         def enrich(token,item,*a,**kw):
@@ -108,6 +153,9 @@ class RecoveryTests(unittest.TestCase):
         calls=Mock(side_effect=enrich)
         self.run_chunk(seeds,db,calls)
         calls.assert_not_called() # retry window respected; completed listings skipped
+        retained=db.updates[-1][1]['raw_summary_json']['ebay_search']
+        self.assertEqual(retained['message'],'Missing shipping')
+        self.assertIsNotNone(retained['diagnostics'][0]['retry_at'])
         future=dt.datetime.now(dt.UTC)+dt.timedelta(days=1)
         with patch.object(recovery,'now',return_value=future):
             self.run_chunk(seeds,db,lambda token,item,*a,**kw:(item,{},{}))

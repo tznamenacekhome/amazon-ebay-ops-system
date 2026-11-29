@@ -135,8 +135,22 @@ the normal router before purchasing evaluation. Current sufficient search eviden
 still avoids unnecessary detail requests. Provider attempt diagnostics explicitly
 retain Trading incompleteness as well as Browse results.
 
-The strengthened source gates pass: 336 Python cases, with 30 opt-in database
+The strengthened source gates pass: 338 Python cases, with 30 opt-in database
 cases skipped in that invocation; 34 disposable PostgreSQL acceptance cases pass
 separately. The single unrelated baseline wholesale UI assertion remains an
 explicit exclusion, not a claimed passing test. Final worker pin and observed
 production recovery results follow in the release receipt.
+
+The worker186 live child processed all five ASINs, retained 66 listing checkpoints,
+and identified four fully evaluated discovery sets plus one unresolved listing:
+`v1|168810002804|0`, missing buyer shipping and structured Game Name. It retained
+24 candidates ready for normal scoring. The parent then failed because the repair's
+expanded counter merge tried to increment the non-counter `offset` field.
+No opportunity-scoring success is claimed for that attempt. The failed receipt
+and child request counters remain intact.
+
+The correction limits aggregation to real counters and preserves offset as chunk
+metadata. A new regression exercises the actual child receipt through parent
+orchestration, normal scoring acknowledgment, Partial status and error retention.
+Unexpected parent errors now mark the run failed and return only its own searching
+claims to retryable state while retaining the child receipt and saved evidence.

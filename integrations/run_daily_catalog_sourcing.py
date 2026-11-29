@@ -78,8 +78,27 @@ def main() -> int:
         raise RuntimeError('Another catalog executor holds the lease')
     try:
         return execute_catalog(args, supabase, settings, quota, quota_snapshot, budget)
+    except Exception as error:
+        record_catalog_failure(supabase,args.run_id,error)
+        raise
     finally:
         supabase.rpc('catalog_executor_lease', {'p_owner':args.run_id,'p_action':'release'}).execute()
+
+
+def record_catalog_failure(db,run_id,error):
+    """Keep unexpected parent failures visible without erasing the child receipt."""
+    message=f'{type(error).__name__}: {error}'[:2000]
+    try:
+        db.table('sourcing_runs').update({'status':'failed','completed_at':now_iso(),
+            'error_message':message,'stop_reason':'catalog_parent_failed'}).eq('sourcing_run_id',run_id).execute()
+        if db.rpc('catalog_executor_lease',{'p_owner':run_id,'p_action':'renew'}).execute().data:
+            seeds=db.table('sourcing_seed_asins').select('coverage_cycle_item_id').eq('sourcing_run_id',run_id).execute().data or []
+            ids=[r['coverage_cycle_item_id'] for r in seeds if r.get('coverage_cycle_item_id')]
+            for batch in chunked(ids,100):
+                db.table('sourcing_coverage_cycle_items').update({'processing_status':'retryable_failed',
+                    'last_error':message,'updated_at':now_iso()}).in_('cycle_item_id',batch).eq('processing_status','searching').execute()
+    except Exception as cleanup_error:
+        print(f'Catalog failure context persistence unavailable: {type(cleanup_error).__name__}',flush=True)
 
 
 def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
@@ -817,8 +836,8 @@ def merge_ebay_search_summary(target: dict[str, Any], chunk: dict[str, Any]) -> 
         }
     )
     for key, value in chunk.items():
-        if isinstance(value, int):
-            target[key] += value
+        if type(value) is int and (key in target or key.endswith('_count') or key.endswith('_attempts')):
+            target[key] = int(target.get(key) or 0) + value
     reason_counts = chunk.get("detail_reason_counts") or {}
     if isinstance(reason_counts, dict):
         target_counts = target.setdefault("detail_reason_counts", {})

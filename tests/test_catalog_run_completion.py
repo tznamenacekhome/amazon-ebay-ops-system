@@ -24,12 +24,15 @@ class CatalogCompletionTests(unittest.TestCase):
         from run_daily_catalog_sourcing import empty_ebay_search_summary,merge_ebay_search_summary
         summary=empty_ebay_search_summary()
         merge_ebay_search_summary(summary,{'trading_get_item_count':3,'trading_get_shipping_count':2,
+            'offset':250,'max_api_calls':5000,'rate_limited':False,
             'failed_enrichment_count':1,'message':'Missing shipping','stop_reason':'ebay_transient_error',
             'diagnostics':[{'asin':'B000000001','ebay_item_id':'v1|123|0','retry_at':'2099-01-01T00:00:00Z'}]})
         self.assertEqual(summary['trading_get_item_count'],3)
         self.assertEqual(summary['trading_get_shipping_count'],2)
         self.assertEqual(summary['message'],'Missing shipping')
         self.assertEqual(summary['diagnostics'][0]['ebay_item_id'],'v1|123|0')
+        self.assertNotIn('offset',summary)
+        self.assertEqual(summary['chunks'][0]['offset'],250)
     def test_candidates_are_fetched_lazily_without_skipping_page_boundary(self):
         db = MagicMock()
         query = db.table.return_value

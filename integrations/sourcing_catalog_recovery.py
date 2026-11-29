@@ -29,6 +29,7 @@ def defer(db, run, work, error):
     retry = now() + dt.timedelta(minutes=min(60 * 2 ** min(evidence_attempts - 1, 5), 1440) if evidence_attempts and error.classification == 'incomplete_evidence' else 5)
     if error.retry_at:
         retry = max(retry, dt.datetime.fromisoformat(error.retry_at.replace('Z', '+00:00')))
+    error.retry_at=None if evidence_attempts>=6 else retry.isoformat()
     return checkpoint(db, run, work['cycle_item_id'], work['ebay_item_id'], attempt=True,
         status='review' if evidence_attempts >= 6 else 'pending',
         next_retry_at=None if evidence_attempts >= 6 else retry.isoformat(),
@@ -147,6 +148,11 @@ def run_chunk(args, db, settings, token, seeds):
                     raise
             unresolved = [w for w in listing_work(db,cid,outstanding=True)
                           if (w.get('diagnostics') or {}).get('classification')!='ready_for_scoring']
+            for work in unresolved:
+                if not any(d.get('ebay_item_id')==work['ebay_item_id'] for d in diagnostics):
+                    diagnostics.append({**work['diagnostics'],'ebay_item_id':work['ebay_item_id'],
+                        'asin':seed['asin'],'cycle_item_id':cid,'query':work['query'],
+                        'retry_at':work.get('next_retry_at')})
             retries = [w['next_retry_at'] for w in unresolved if w.get('next_retry_at')]
             db.table('sourcing_coverage_cycle_items').update({
                 'next_retry_at':min(retries) if retries else None,

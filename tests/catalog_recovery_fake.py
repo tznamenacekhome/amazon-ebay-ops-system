@@ -15,6 +15,7 @@ class Query:
     def limit(self,*a):return self
     def range(self,*a):return self
     def single(self):self.one=True;return self
+    def maybe_single(self):self.one=True;return self
     def upsert(self,values,**kw):self.kind='upsert';self.values=values;return self
     def update(self,values):self.kind='update';self.values=values;return self
     def execute(self):
