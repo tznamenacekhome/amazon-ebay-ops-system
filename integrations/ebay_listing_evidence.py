@@ -344,14 +344,15 @@ class ListingRouter:
                     self.gate.save(key,response)
                 return payload,metrics
             except (EbayQuotaPaused,EbayRateLimitedError) as error:
-                if getattr(error, 'reason', '') in ('provider_transport_failure', 'provider_server_failure', 'provider_api_system_failure', 'provider_authorization_failure'):
+                is_systemic=getattr(error, 'reason', '') in ('provider_transport_failure', 'provider_server_failure', 'provider_api_system_failure', 'provider_authorization_failure')
+                if is_systemic:
                     systemic.append(error)
                 else:
                     pauses.append(error)
                 if isinstance(error,EbayRateLimitedError):
                     for k,v in error.metrics.items():metrics[k]=metrics.get(k,0)+v
-                attempts.append({'provider':provider,'classification':'capacity','reason':getattr(error,'reason',str(error)),'retry_at':error.retry_at})
-                self.event('fallback_capacity',provider)
+                attempts.append({'provider':provider,'classification':'systemic' if is_systemic else 'capacity','reason':getattr(error,'reason',str(error)),'retry_at':error.retry_at})
+                self.event('fallback_provider_failure' if is_systemic else 'fallback_capacity',provider)
             except EvidenceUnavailable as error:
                 incomplete.extend(error.context.get('missing_fields',[]))
                 for k,v in error.metrics.items():metrics[k]=metrics.get(k,0)+v
@@ -374,7 +375,10 @@ class ListingRouter:
         context={'ebay_item_id':item_id,'missing_fields':sorted(set(incomplete)), 'provider_attempts':attempts}
         metrics['failed_enrichment_count']=metrics.get('failed_enrichment_count',0)+1
         if systemic:
-            raise EbayTransientError('; '.join(failures) or str(systemic[-1]),metrics,context=context)
+            error=systemic[-1]
+            raise EbayTransientError('; '.join(failures) or str(error),metrics,context=context,
+                retry_at=getattr(error,'retry_at',None),resource=getattr(error,'resource','buy.browse'),
+                reason=getattr(error,'reason','provider_failure'))
         if pauses and not failures:
             error=self.pause(pauses)
             self.event('awaiting_capacity',error.resource)

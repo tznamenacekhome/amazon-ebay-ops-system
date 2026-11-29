@@ -27,12 +27,12 @@ def fixture():
 class RecoveryTests(unittest.TestCase):
     def test_retry_wait_survives_utc_midnight(self):
         seeds,db=fixture()
-        before=dt.datetime(2026,11,28,23,55,tzinfo=dt.UTC)
+        before=dt.datetime(2026,11,28,23,59,tzinfo=dt.UTC)
         fail=Mock(side_effect=EvidenceUnavailable('Unknown availability'))
         with patch.object(recovery,'now',return_value=before):self.run_chunk(seeds,db,fail)
         self.assertEqual(fail.call_count,4)
         fail.reset_mock()
-        with patch.object(recovery,'now',return_value=before+dt.timedelta(minutes=10)):self.run_chunk(seeds,db,fail)
+        with patch.object(recovery,'now',return_value=before+dt.timedelta(minutes=2)):self.run_chunk(seeds,db,fail)
         fail.assert_not_called()
         with patch.object(recovery,'now',return_value=before+dt.timedelta(hours=2)):self.run_chunk(seeds,db,fail)
         self.assertEqual(fail.call_count,4)
@@ -41,7 +41,7 @@ class RecoveryTests(unittest.TestCase):
         with patch('score_sourcing_opportunities.fetch_keepa_price_context_by_asin',return_value={}),patch('score_sourcing_opportunities.fetch_matching_context',return_value={}),\
              patch('sourcing_platform_policy.platform_eligibility',return_value={'result':'pass'}),\
              patch.object(search,'search_queries_for_seed',side_effect=lambda s:[s['asin']]),\
-             patch.object(search,'search_ebay',side_effect=lambda token,q,*a:([{'itemId':q+'bad'},{'itemId':q+'good'}],{'search_call_count':1})),\
+             patch.object(search,'search_ebay',side_effect=lambda token,q,*a:([x for x in [dict(itemId=q+'bad',**({'title':'changed material'} if kw.get('material_change') else {})),{'itemId':q+'good'}] if not(kw.get('omit_reviewed') and x['itemId']=='ASIN1bad')],{'search_call_count':1})),\
              patch.object(search,'map_item',side_effect=lambda s,p:dict(asin=s['asin'],ebay_item_id=p['itemId'],seed_id=s['seed_id'],sourcing_run_id='run',raw_ebay_json=p)),\
              patch.object(search,'candidate_decision',return_value={}),patch.object(search,'should_reject_summary',return_value=False),\
              patch.object(search,'detail_plan_for_candidate',return_value={'required':kw.get('detail_required',True)}),patch.object(search,'is_allowed_candidate',return_value=True),\
@@ -165,11 +165,42 @@ class RecoveryTests(unittest.TestCase):
     def test_bounded_exhaustion_preserves_terminal_review(self):
         seeds,db=fixture()
         def error(token,item,*a,**kw):raise EvidenceUnavailable('Missing availability')
-        for n in range(7):
+        for n in range(3):
             with patch.object(recovery,'now',return_value=dt.datetime.now(dt.UTC)+dt.timedelta(days=2*n)):
                 self.run_chunk(seeds,db,error)
-        self.assertTrue(all(w['status']=='review' and w['attempts']==6 for w in db.rows['sourcing_catalog_listing_work']))
+        self.assertTrue(all(w['status']=='review' and w['attempts']==2 for w in db.rows['sourcing_catalog_listing_work']))
         self.assertNotIn('sourcing_ebay_candidates',db.rows)
+
+    def test_terminal_review_survives_a_new_cycle_without_repeated_detail_calls(self):
+        seeds,db=fixture()
+        def enrich(token,item,*a,**kw):
+            if item['itemId']=='ASIN1bad':raise EvidenceUnavailable('Missing Game Name')
+            return item,{},{}
+        start=dt.datetime.now(dt.UTC)
+        for n in range(2):
+            with patch.object(recovery,'now',return_value=start+dt.timedelta(minutes=10*n)):
+                self.run_chunk(seeds,db,enrich)
+        fresh=[dict(s,seed_id=s['seed_id']+'next',coverage_cycle_item_id=s['coverage_cycle_item_id']+'next') for s in seeds]
+        db.rows['sourcing_coverage_cycle_items'] += [dict(cycle_item_id=s['coverage_cycle_item_id'],asin=s['asin'],queue_position=i+3,discovery_completed_at=None) for i,s in enumerate(fresh)]
+        attempt=Mock(side_effect=lambda token,item,*a,**kw:(item,{},{}))
+        self.run_chunk(fresh,db,attempt,omit_reviewed=True)
+        self.assertEqual(attempt.call_count,3) # unchanged reviewed listing is not hammered
+        self.assertEqual(len(db.rows['sourcing_ebay_candidates']),3)
+        reviews=[w for w in db.rows['sourcing_catalog_listing_work'] if w['status']=='review']
+        self.assertEqual(len(reviews),2)
+        self.assertTrue(any(w['diagnostics'].get('origin_review') for w in reviews))
+        changed=[dict(s,seed_id=s['seed_id']+'changed',coverage_cycle_item_id=s['coverage_cycle_item_id']+'changed') for s in seeds]
+        db.rows['sourcing_coverage_cycle_items'] += [dict(cycle_item_id=s['coverage_cycle_item_id'],asin=s['asin'],queue_position=i+5,discovery_completed_at=None) for i,s in enumerate(changed)]
+        attempt.reset_mock()
+        self.run_chunk(changed,db,attempt,material_change=True)
+        self.assertEqual(attempt.call_count,4) # changed evidence returns to normal evaluation
+
+    def test_review_reuse_is_scoped_to_asin_buyer_and_source_channel(self):
+        summary={'itemId':'listing','title':'Game','price':{'value':'20','currency':'USD'}}
+        a=recovery.review_fingerprint(summary,settings(),{'asin':'ASIN1'})
+        self.assertNotEqual(a,recovery.review_fingerprint(summary,settings(),{'asin':'ASIN2'}))
+        self.assertNotEqual(a,recovery.review_fingerprint(summary,settings(),{'asin':'ASIN1','source_mode':'wholesale_catalog'}))
+        self.assertNotEqual(a,recovery.review_fingerprint(summary,SimpleNamespace(buyer_country='US',buyer_zip='99999'),{'asin':'ASIN1'}))
 
     def test_capacity_and_systemic_stop_preserve_listing_and_metrics(self):
         for cls in (EbayRateLimitedError,EbayTransientError):

@@ -1853,7 +1853,7 @@
     },
     {
       "asin": "B00KF7BEFS",
-      "classification": "eligible_omitted",
+      "classification": "indeterminate",
       "platform": {
         "version": "sourcing_platform_policy_v3",
         "result": "pass",
@@ -1873,7 +1873,7 @@
         "snapshot_date": null
       },
       "keepa_catalog_price": 25.13,
-      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+      "reason": "Passed bounded builder but absent from ordinary production queue refresh; exact remaining eligibility context not established. Not forcibly inserted."
     },
     {
       "asin": "B00NGJFIAO",
@@ -1899,7 +1899,7 @@
     },
     {
       "asin": "B00ZJEIVB2",
-      "classification": "eligible_omitted",
+      "classification": "indeterminate",
       "platform": {
         "version": "sourcing_platform_policy_v3",
         "result": "pass",
@@ -1919,7 +1919,7 @@
         "snapshot_date": null
       },
       "keepa_catalog_price": 21.1,
-      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+      "reason": "Passed bounded builder but absent from ordinary production queue refresh; exact remaining eligibility context not established. Not forcibly inserted."
     },
     {
       "asin": "B01BCMBJKE",
@@ -2089,7 +2089,7 @@
     },
     {
       "asin": "B0BDWYGB4K",
-      "classification": "eligible_omitted",
+      "classification": "indeterminate",
       "platform": {
         "version": "sourcing_platform_policy_v3",
         "result": "pass",
@@ -2109,7 +2109,7 @@
         "snapshot_date": null
       },
       "keepa_catalog_price": 24.95,
-      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+      "reason": "Passed bounded builder but absent from ordinary production queue refresh; exact remaining eligibility context not established. Not forcibly inserted."
     },
     {
       "asin": "B0CSF12BDQ",
@@ -2304,7 +2304,7 @@
     },
     {
       "asin": "B01JCV26KO",
-      "classification": "eligible_omitted",
+      "classification": "indeterminate",
       "platform": {
         "version": "sourcing_platform_policy_v3",
         "result": "pass",
@@ -2324,7 +2324,7 @@
         "snapshot_date": null
       },
       "keepa_catalog_price": 21.63,
-      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+      "reason": "Passed bounded builder but absent from ordinary production queue refresh; exact remaining eligibility context not established. Not forcibly inserted."
     },
     {
       "asin": "B01LVYM8J9",
@@ -2472,6 +2472,26 @@
     }
   ],
   "eligible_recovery_asins": [
+    "B000V1OUU4",
+    "B0014468XE",
+    "B0036EBAJ2",
+    "B0050SYBL6",
+    "B006WQR3GA",
+    "B00821HMDM",
+    "B00BGGIWZM",
+    "B00M6N2L3I",
+    "B00TKLFOO2",
+    "B017L187LE",
+    "B01GKF7SLW",
+    "B07BBDZGTN",
+    "B07BMHJ1GL",
+    "B07D62Y1KQ",
+    "B07DPKY4XP",
+    "B07YLGXLYQ",
+    "B08C7PWNFV",
+    "B09GXPQMHN"
+  ],
+  "bounded_builder_eligible_asins": [
     "B000V1OUU4",
     "B0014468XE",
     "B0036EBAJ2",

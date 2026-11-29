@@ -2,12 +2,49 @@
 from __future__ import annotations
 import datetime as dt
 import json
+import hashlib
 
 from ebay_provider_errors import EvidenceUnavailable, EbayRateLimitedError, EbayTransientError, ListingUnavailable
 
 
 def now():
     return dt.datetime.now(dt.UTC)
+
+
+def review_scope(settings,seed):
+    return json.dumps(dict(asin=seed['asin'],marketplace='EBAY_US',
+        country=getattr(settings,'buyer_country','US'),zipcode=getattr(settings,'buyer_zip',''),
+        quantity=getattr(settings,'quantity_for_shipping_estimate',1),
+        channel='wholesale_catalog' if seed.get('source_mode')=='wholesale_catalog' else 'catalog'),sort_keys=True)
+
+
+def review_fingerprint(summary,settings,seed):
+    """Automatic review reuse only; never a purchasing or manual-hold hash.
+
+    Ignore changing delivery dates/feedback counters. Changed textual identity,
+    price, condition, shipping cost, availability or request scope permits a new
+    evidence attempt through the complete normal evaluator.
+    """
+    shipping=[{'cost':s.get('shippingCost'),'type':s.get('shippingCostType'),
+               'service':s.get('shippingServiceCode')} for s in summary.get('shippingOptions') or []]
+    material={k:summary.get(k) for k in ('itemId','title','conditionId','conditionDescription',
+        'price','buyingOptions','itemGroupHref','estimatedAvailabilities','localizedAspects','shortDescription')}
+    material.update(shipping=shipping,seller=(summary.get('seller') or {}).get('username'),scope=review_scope(settings,seed))
+    return hashlib.sha256(json.dumps(material,sort_keys=True,default=str).encode()).hexdigest()
+
+
+def terminal_reviews(db,seeds):
+    rows=[];offset=0
+    while True:
+        batch=(db.table('sourcing_catalog_listing_work')
+            .select('cycle_item_id,asin,ebay_item_id,query,diagnostics')
+            .in_('asin',[s['asin'] for s in seeds]).eq('status','review')
+            .is_('diagnostics->>origin_review','null').order('cycle_item_id').order('ebay_item_id')
+            .range(offset,offset+999).execute().data or [])
+        rows.extend(batch)
+        if len(batch)<1000:break
+        offset+=1000
+    return {(r['asin'],r['ebay_item_id'],r['diagnostics'].get('review_fingerprint')):r for r in rows}
 
 
 def checkpoint(db, run, item, listing, **values):
@@ -26,13 +63,13 @@ def defer(db, run, work, error):
     attempts = int(work.get('attempts') or 0) + 1
     evidence_attempts = int((work.get('diagnostics') or {}).get('evidence_attempts') or 0)
     evidence_attempts += int(error.classification == 'incomplete_evidence')
-    retry = now() + dt.timedelta(minutes=min(60 * 2 ** min(evidence_attempts - 1, 5), 1440) if evidence_attempts and error.classification == 'incomplete_evidence' else 5)
+    retry = now() + dt.timedelta(minutes=5)
     if error.retry_at:
         retry = max(retry, dt.datetime.fromisoformat(error.retry_at.replace('Z', '+00:00')))
-    error.retry_at=None if evidence_attempts>=6 else retry.isoformat()
+    error.retry_at=None if evidence_attempts>=2 else retry.isoformat()
     return checkpoint(db, run, work['cycle_item_id'], work['ebay_item_id'], attempt=True,
-        status='review' if evidence_attempts >= 6 else 'pending',
-        next_retry_at=None if evidence_attempts >= 6 else retry.isoformat(),
+        status='review' if evidence_attempts >= 2 else 'pending',
+        next_retry_at=None if evidence_attempts >= 2 else retry.isoformat(),
         diagnostics=dict(error.diagnostic(),evidence_attempts=evidence_attempts))
 
 
@@ -58,6 +95,7 @@ def run_chunk(args, db, settings, token, seeds):
     from score_sourcing_opportunities import fetch_keepa_price_context_by_asin, fetch_matching_context
     prices = fetch_keepa_price_context_by_asin(db, [s['asin'] for s in seeds])
     matching = fetch_matching_context(db)
+    prior_reviews=terminal_reviews(db,seeds)
     metrics = search.empty_metrics()
     completed, attempted, diagnostics = [], [], []
     cache = {}
@@ -76,6 +114,15 @@ def run_chunk(args, db, settings, token, seeds):
                 completed.append(seed['seed_id'])
                 continue
             if not item.get('discovery_completed_at'):
+                # A listing absent from today's top search results is not proven
+                # unavailable. Keep its terminal review visible in the new pass.
+                retained={r['ebay_item_id']:r for r in prior_reviews.values()
+                          if r['asin']==seed['asin'] and r['diagnostics'].get('review_scope')==review_scope(settings,seed)}
+                for listing,prior in retained.items():
+                    saved=checkpoint(db,args.run_id,cid,listing,query=prior['query'],summary_json={})
+                    if saved['status']=='review' or saved['status']=='pending' and not saved['attempts']:
+                        checkpoint(db,args.run_id,cid,listing,status='review',next_retry_at=None,
+                            diagnostics={**prior['diagnostics'],'origin_review':prior['cycle_item_id']+':'+listing})
                 for query in search.search_queries_for_seed(seed):
                     if args.max_api_calls is not None and search.total_browse_calls(metrics) >= args.max_api_calls:
                         raise EbayRateLimitedError('Catalog discovery budget exhausted')
@@ -89,13 +136,25 @@ def run_chunk(args, db, settings, token, seeds):
                         row = search.map_item(seed,summary)
                         decision = search.candidate_decision(row,seed,settings,prices,matching)
                         if search.should_reject_summary(decision):
+                            if summary.get('itemId') in retained:
+                                checkpoint(db,args.run_id,cid,summary['itemId'],status='resolved',next_retry_at=None,
+                                    diagnostics={'classification':'blocked_by_existing_discovery_rules'})
                             search.increment_summary_filter(metrics,decision)
                             continue
                         listing = summary.get('itemId')
                         if not listing:
                             continue
                         fresh_summaries[listing]=summary
-                        checkpoint(db,args.run_id,cid,listing,query=query,summary_json=summary)
+                        saved=checkpoint(db,args.run_id,cid,listing,query=query,summary_json=summary)
+                        fingerprint=review_fingerprint(summary,settings,seed)
+                        if saved['status']=='review' and saved['diagnostics'].get('review_fingerprint')!=fingerprint:
+                            reopened=db.rpc('catalog_reopen_review',dict(p_owner=args.run_id,p_cycle_item=cid,p_item=listing,
+                                p_summary=summary,p_query=query,p_fingerprint=fingerprint,p_scope=review_scope(settings,seed))).execute().data
+                            if not reopened:raise RuntimeError('Changed review evidence could not be safely reopened')
+                        prior=prior_reviews.get((seed['asin'],listing,review_fingerprint(summary,settings,seed)))
+                        if prior:
+                            checkpoint(db,args.run_id,cid,listing,status='review',next_retry_at=None,
+                                diagnostics={**prior['diagnostics'],'origin_review':prior['cycle_item_id']+':'+listing})
                 db.table('sourcing_coverage_cycle_items').update({'discovery_completed_at':now().isoformat(),
                     'last_ebay_checked_at':now().isoformat()}).eq('cycle_item_id',cid).execute()
             work_rows = listing_work(db,cid,outstanding=True)
@@ -138,6 +197,8 @@ def run_chunk(args, db, settings, token, seeds):
                                next_retry_at=None,diagnostics={'classification':'unavailable','message':str(error)})
                 except EvidenceUnavailable as error:
                     error.context.update(asin=seed['asin'],ebay_item_id=work['ebay_item_id'],cycle_item_id=cid,query=work['query'])
+                    error.context['review_fingerprint']=review_fingerprint(summary,settings,seed)
+                    error.context['review_scope']=review_scope(settings,seed)
                     search.add_metrics(metrics,error.metrics)
                     defer(db,args.run_id,work,error)
                     diagnostics.append(error.diagnostic())

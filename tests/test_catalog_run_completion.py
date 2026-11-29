@@ -11,6 +11,17 @@ from score_sourcing_opportunities import scoring_run_update, fetch_candidates
 
 
 class CatalogCompletionTests(unittest.TestCase):
+    def test_a_finished_next_pass_does_not_hide_an_incomplete_review_cycle(self):
+        import run_daily_catalog_sourcing as catalog
+        db=MagicMock();bucket={k:{'searched':0,'remaining':0} for k in ['1_recently_sold','2_purchased_not_sent','3_catalog_remaining']}
+        with patch.object(catalog,'refresh_cycle_metrics',return_value={'remaining_count':0,'searched_count':1,'completion_percentage':100}),\
+             patch.object(catalog,'fetch_bucket_progress',return_value=bucket),patch.object(catalog,'fetch_opportunity_type_counts',return_value={}),\
+             patch.object(catalog,'fetch_browse_quota'),patch.object(catalog,'quota_summary',return_value={}):
+            catalog.finish_daily_run(db,'run','cycle','batch','cycle_completed',None,0,1,0,
+                cycles_touched=[{'coverage_cycle_id':'older','status':'failed','remaining_count':1}])
+        payload=db.table.return_value.update.call_args_list[0].args[0]
+        self.assertEqual(payload['status'],'partial')
+        self.assertIsNotNone(payload['error_message'])
     def test_bucket_counts_include_second_page_and_inflight(self):
         import run_daily_catalog_sourcing as catalog
         db=MagicMock();q=db.table.return_value

@@ -80,6 +80,14 @@ class NormalizeTests(unittest.TestCase):
             self.assertTrue(evidence.ListingRouter.terminal(evidence.normalize_item(xml(extra),SETTINGS)))
 
 class RouterTests(unittest.TestCase):
+    def test_systemic_admission_pause_retains_resource_reason_and_retry(self):
+        self.gate.reserve.side_effect=EbayQuotaPaused('provider_authorization_failure','2099-01-01T08:00:00Z',TRADING_RESOURCE)
+        with self.assertRaises(evidence.EbayTransientError) as result:self.router.get('123456789012')
+        self.assertEqual(result.exception.reason,'provider_authorization_failure')
+        self.assertEqual(result.exception.resource,TRADING_RESOURCE)
+        self.assertEqual(result.exception.retry_at,'2099-01-01T08:00:00Z')
+        self.assertTrue(all(a['classification']=='systemic' for a in result.exception.context['provider_attempts']))
+
     def test_trading_capacity_with_incomplete_browse_is_listing_deferral(self):
         def reserve(resource,*a,**kw):
             if resource==TRADING_RESOURCE:raise EbayQuotaPaused('protected_operational_capacity','2099-01-01T08:00:00Z',TRADING_RESOURCE)
@@ -173,6 +181,14 @@ class RouterTests(unittest.TestCase):
         self.assertEqual(self.router.trading.call_count,1);self.assertEqual(self.router.browse.call_count,1)
 
 class TransportTests(unittest.TestCase):
+    def test_browse_admission_preserves_capacity_reason(self):
+        import ebay_sourcing_search as search
+        gate=Mock();gate.cached.return_value=None
+        gate.reserve.side_effect=EbayQuotaPaused('protected_reserve','2099-01-01T08:00:00Z',RESOURCE)
+        with patch('ebay_browse_budget.production_budget',return_value=gate),patch.object(search.requests,'get') as get:
+            with self.assertRaises(EbayRateLimitedError) as result:search.get_with_retries('fixture',call_type='search')
+        self.assertEqual(result.exception.reason,'protected_reserve');get.assert_not_called()
+
     def test_xml_518_pauses_shared_pool_without_retries(self):
         import requests
         response=requests.Response();response.status_code=200;response._content=b'<Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Failure</Ack><Errors><SeverityCode>Error</SeverityCode><ErrorCode>518</ErrorCode><ShortMessage>Call usage limit</ShortMessage></Errors></Response>'

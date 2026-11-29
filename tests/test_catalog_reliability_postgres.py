@@ -26,11 +26,14 @@ class CatalogPersistence(unittest.TestCase):
         subprocess.run(DOCKER+['run','--pull=never','--rm','-d','--name',cls.container,'-e','POSTGRES_PASSWORD=isolated-test','postgres:17'],check=True,capture_output=True,timeout=30)
         cls.addClassCleanup(lambda:subprocess.run(DOCKER+['stop',cls.container],check=True,capture_output=True,timeout=30))
         for _ in range(60):
-            if subprocess.run(DOCKER+['exec',cls.container,'pg_isready','-U','postgres'],capture_output=True,timeout=5).returncode==0:break
+            # The initialization server exposes a temporary Unix socket before
+            # restarting; TCP readiness identifies the final disposable server.
+            if subprocess.run(DOCKER+['exec',cls.container,'pg_isready','-h','127.0.0.1','-U','postgres'],capture_output=True,timeout=5).returncode==0:break
             time.sleep(.25)
         cls.sql("create role service_role;create role anon;create role authenticated;create table sourcing_runs(sourcing_run_id uuid primary key,started_at timestamptz,status text constraint sourcing_runs_status_check check(status in ('planned','running','completed','failed')));create table sourcing_seed_asins(seed_id uuid primary key);")
         cls.sql((ROOT/'supabase/migrations/20260712000000_mbop_add_sourcing_coverage_cycles.sql').read_text())
         cls.sql((ROOT/'supabase/migrations/20261129060000_mbop_catalog_listing_recovery.sql').read_text())
+        cls.sql((ROOT/'supabase/migrations/20261129064500_mbop_catalog_terminal_review_cycles.sql').read_text())
     def setUp(self):
         self.sql('truncate sourcing_coverage_cycles cascade;update sourcing_catalog_lease set owner=null,expires_at=null;')
         self.owner=str(uuid.uuid4());self.cycle=str(uuid.uuid4());self.item=str(uuid.uuid4())
@@ -98,6 +101,35 @@ class CatalogPersistence(unittest.TestCase):
     def test_unprivileged_roles_cannot_read_or_claim(self):
         self.sql('set role anon;select * from sourcing_catalog_listing_work;',ok=False)
         self.sql(f"set role authenticated;select catalog_executor_lease('{self.owner}','claim');",ok=False)
+
+    def test_terminal_review_closes_incomplete_without_blocking_future_passes(self):
+        self.checkpoint(status='review',diagnostics={'classification':'incomplete_evidence','evidence_attempts':2})
+        self.sql("update sourcing_coverage_cycle_items set processing_status='paused',discovery_completed_at=now();")
+        self.assertEqual(self.sql(f"select catalog_close_review_cycle('{self.owner}','{self.cycle}');"),'t')
+        result=self.refresh();self.assertEqual(result['status'],'failed');self.assertEqual(result['remaining_count'],1)
+        self.assertEqual(result['completion_percentage'],0)
+        self.assertEqual(result['raw_metrics_json']['terminal_review_count'],1)
+        self.sql('insert into sourcing_coverage_cycles default values;')
+        self.assertEqual(self.sql('select count(*) from sourcing_catalog_listing_work;'),'1')
+
+    def test_non_due_pending_and_inflight_work_cannot_be_closed_as_review(self):
+        self.checkpoint(status='pending',next_retry_at='2099-01-01T00:00:00Z')
+        self.sql("update sourcing_coverage_cycle_items set processing_status='paused',discovery_completed_at=now();")
+        self.assertEqual(self.sql(f"select catalog_close_review_cycle('{self.owner}','{self.cycle}');"),'f')
+        self.checkpoint(status='review')
+        self.sql("update sourcing_coverage_cycle_items set processing_status='searching';")
+        self.assertEqual(self.sql(f"select catalog_close_review_cycle('{self.owner}','{self.cycle}');"),'f')
+        self.sql("update sourcing_coverage_cycle_items set processing_status='paused',discovery_completed_at=null;")
+        self.assertEqual(self.sql(f"select catalog_close_review_cycle('{self.owner}','{self.cycle}');"),'f')
+
+    def test_review_reopen_requires_new_material_and_same_scope_and_identity(self):
+        self.checkpoint(status='review',diagnostics={'classification':'incomplete_evidence','review_scope':'scope','review_fingerprint':'old'})
+        def reopen(fingerprint,scope='scope',item='v1|123|0'):
+            return self.sql(f"select catalog_reopen_review('{self.owner}','{self.item}','v1|123|0','{{\"itemId\":\"{item}\"}}','query','{fingerprint}','{scope}');")
+        self.assertEqual(reopen('old'),'f')
+        self.assertEqual(reopen('new','other-scope'),'f')
+        self.assertEqual(reopen('new'),'t')
+        self.assertEqual(self.sql("select status from sourcing_catalog_listing_work;"),'pending')
 
 
 if __name__=='__main__':unittest.main()

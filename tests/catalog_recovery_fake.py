@@ -11,6 +11,10 @@ class Query:
     def eq(self,k,v):self.filters.append(lambda r:r.get(k)==v);return self
     def neq(self,k,v):self.filters.append(lambda r:r.get(k)!=v);return self
     def in_(self,k,vs):self.filters.append(lambda r:r.get(k) in vs);return self
+    def is_(self,k,v):
+        col,_,path=k.partition('->>')
+        self.filters.append(lambda r:(r.get(col,{}).get(path) if path else r.get(col)) is None)
+        return self
     def order(self,*a,**kw):return self
     def limit(self,*a):return self
     def range(self,*a):return self
@@ -38,12 +42,18 @@ class FakeDB:
     def table(self,name):return Query(self,name)
     def rpc(self,name,args):
         if name=='catalog_executor_lease':return SimpleNamespace(execute=lambda:SimpleNamespace(data=True))
+        if name=='catalog_reopen_review':
+            row=next(r for r in self.rows['sourcing_catalog_listing_work'] if r['cycle_item_id']==args['p_cycle_item'] and r['ebay_item_id']==args['p_item'])
+            ok=row['status']=='review' and row['diagnostics'].get('review_scope')==args['p_scope'] and row['diagnostics'].get('review_fingerprint')!=args['p_fingerprint']
+            if ok:row.update(status='pending',summary_json=args['p_summary'],query=args['p_query'],attempts=0,next_retry_at=None,
+                diagnostics={'classification':'new_material_evidence','review_fingerprint':args['p_fingerprint'],'review_scope':args['p_scope']})
+            return SimpleNamespace(execute=lambda:SimpleNamespace(data=ok))
         if name!='catalog_listing_checkpoint':raise AssertionError(name)
         rows=self.rows.setdefault('sourcing_catalog_listing_work',[])
         row=next((r for r in rows if r['cycle_item_id']==args['p_cycle_item'] and r['ebay_item_id']==args['p_item']),None)
         v=args['p_values']
         if row is None:
-            row=dict(cycle_item_id=args['p_cycle_item'],ebay_item_id=args['p_item'],status='pending',attempts=0,next_retry_at=None,diagnostics={})
+            row=dict(asin=next((i['asin'] for i in self.rows.get('sourcing_coverage_cycle_items',[]) if i['cycle_item_id']==args['p_cycle_item']),None),cycle_item_id=args['p_cycle_item'],ebay_item_id=args['p_item'],status='pending',attempts=0,next_retry_at=None,diagnostics={})
             rows.append(row)
             row.update({k:v[k] for k in ['query','summary_json']})
         row.update({k:x for k,x in v.items() if k not in ['attempt','summary_json','query']})

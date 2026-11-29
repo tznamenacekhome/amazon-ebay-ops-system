@@ -107,6 +107,7 @@ def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
     refresh_buyer_offer_history(args.run_id)
     run_id = args.run_id or str(uuid.uuid4())
     searched_asins_this_run: set[str] = set()
+    attempted_asins_this_run: set[str] = set()
     restricted_asins = fetch_fresh_restricted_asins(supabase)
     dismissed_restricted = dismiss_open_opportunities_for_restricted_asins(supabase, restricted_asins)
     cycle = get_or_create_active_cycle(supabase, settings, args.queue_limit, searched_asins_this_run)
@@ -184,19 +185,22 @@ def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
         )
         if not pending:
             outstanding = refresh_cycle_metrics(supabase, cycle["coverage_cycle_id"], run_id=run_id)
+            review_closed=False
             if outstanding.get("remaining_count", 0) > 0:
-                stop_reason = "unresolved_listing_work"
-                break
+                review_closed=supabase.rpc('catalog_close_review_cycle',{'p_owner':run_id,'p_cycle':cycle['coverage_cycle_id']}).execute().data
+                if not review_closed:
+                    stop_reason = "unresolved_listing_work"
+                    break
             cycle_metrics = refresh_cycle_metrics(
                 supabase,
                 cycle["coverage_cycle_id"],
                 run_id=run_id,
-                stop_reason="cycle_completed",
+                stop_reason="terminal_listing_review" if review_closed else "cycle_completed",
             )
             cycles_touched.append(
                 {
                     "coverage_cycle_id": cycle["coverage_cycle_id"],
-                    "status": "completed",
+                    "status": "failed" if review_closed else "completed",
                     "searched_count": cycle_metrics.get("searched_count"),
                     "remaining_count": cycle_metrics.get("remaining_count"),
                 }
@@ -208,7 +212,7 @@ def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
                 supabase,
                 settings,
                 args.queue_limit,
-                searched_asins_this_run,
+                searched_asins_this_run | attempted_asins_this_run,
                 created_from="run_daily_catalog_sourcing_continuation",
             )
             if not next_cycle:
@@ -266,6 +270,7 @@ def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
         calls_this_chunk = int_value(search_summary.get('api_call_count'),0)
         searched_total += searched_this_chunk
         api_calls_used += calls_this_chunk
+        attempted_asins_this_run.update(clean_asin(row.get('asin')) for row,sid in zip(pending,chunk_seed_ids) if sid in attempted_ids and clean_asin(row.get('asin')))
         searched_asins_this_run.update(clean_asin(row.get('asin')) for row in searched_items if clean_asin(row.get('asin')))
         last_queue_position = searched_items[-1]['queue_position'] if searched_items else last_queue_position
         try:
@@ -734,11 +739,12 @@ def finish_daily_run(
     bucket = fetch_bucket_progress(supabase, cycle_id)
     opportunity_type_counts = fetch_opportunity_type_counts(supabase, run_id)
     end_quota = quota_summary(fetch_browse_quota())
+    had_incomplete_cycles=any(c.get("status")=="failed" and c.get("remaining_count",0)>0 for c in cycles_touched or [])
     update = {
-        "status": "failed" if stop_reason in {"ebay_transient_error","ebay_child_failed","database_pressure","scoring_chunk_failed"} else "partial" if metrics.get("remaining_count",0)>0 else "completed",
+        "status": "failed" if stop_reason in {"ebay_transient_error","ebay_child_failed","database_pressure","scoring_chunk_failed"} else "partial" if metrics.get("remaining_count",0)>0 or had_incomplete_cycles else "completed",
         "completed_at": now_iso(),
         "stop_reason": stop_reason,
-        "error_message": ((ebay_search_summary or {}).get("message") or "Unfinished catalog coverage retained: " + stop_reason) if metrics.get("remaining_count",0)>0 or daily_run_failed(stop_reason) else None,
+        "error_message": ((ebay_search_summary or {}).get("message") or "Unfinished catalog coverage retained: " + stop_reason) if metrics.get("remaining_count",0)>0 or had_incomplete_cycles or daily_run_failed(stop_reason) else None,
         "ending_browse_quota_remaining": end_quota.get("remaining"),
         "asins_searched_this_run": searched_total,
         "cumulative_asins_searched": metrics.get("searched_count"),

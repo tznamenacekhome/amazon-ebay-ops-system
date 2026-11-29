@@ -89,9 +89,12 @@ with ASIN-scoped read-only queries and the deployed v3 platform policy:
 
 - 64 no longer eligible under existing platform, inventory or minimum-price rules.
 - 7 held or suppressed.
-- 22 pass the current normal catalog seed builder and can return through ordinary
-  queue refresh, without forcibly reopening historical rows.
-- 11 remain indeterminate and are not automatically reopened.
+- 18 confirmed eligible omissions returned through the ordinary production queue
+  refresh, without forcibly reopening historical rows.
+- 15 remain indeterminate and are not automatically reopened. Four of these
+  passed the bounded builder but did not enter the ordinary global refresh;
+  their remaining eligibility context is not established. The artifact retains
+  the original 22-ASIN bounded-builder proposal separately.
 
 The bounded builder client rejected writes and scoped each table query to the
 104 ASINs. Existing suppressions were conservatively retained. Detailed results
@@ -154,3 +157,41 @@ metadata. A new regression exercises the actual child receipt through parent
 orchestration, normal scoring acknowledgment, Partial status and error retention.
 Unexpected parent errors now mark the run failed and return only its own searching
 claims to retryable state while retaining the child receipt and saved evidence.
+
+## Final lifecycle gate
+
+Catalog evidence retries are bounded at two incomplete-evidence observations,
+with a five-minute minimum delay (or the provider's later retry). Capacity and
+systemic failures do not consume that evidence allowance. Exhausted evidence
+remains a visible terminal review, never an unavailable listing or valid match.
+Flipmine retains its independent six-attempt unresolved policy and strict
+completion requirements.
+
+The additive migration `20261129064500_mbop_catalog_terminal_review_cycles.sql`
+allows an otherwise exhausted catalog pass to close as Failed with its real
+remaining count. Pending, deferred, undiscovered and in-flight work prevent this
+transition. Future ordinary passes retain canonical reviews scoped to ASIN,
+buyer and channel, including listings absent from current search results.
+Unchanged evidence does not repeat expensive enrichment; changed material
+textual/commercial evidence permits another normal evaluation. This fingerprint
+does not change matching, manual decisions or purchasing evidence requirements.
+
+Final Python gate: 376 cases, 343 passed and 33 explicitly opt-in database cases
+skipped. Catalog disposable PostgreSQL acceptance: 12 passed, including review
+closure/reopening, fencing, replay and completion. Another 25 disposable Flipmine,
+progress and quota cases passed earlier (37 database cases in total). One
+unchanged baseline wholesale UI assertion is explicitly excluded. A transient
+container-initialization race was fixed by waiting for the final TCP server.
+
+Observed worker188 checkpoint recovery: ECS exit 0, source run Partial,
+four ASIN discovery sets completed, 24 candidates scored and opportunities
+persisted, one qualifying opportunity presented, 65/66 listing checkpoints
+resolved. The remaining listing retained missing shipping/Game Name and its
+existing retry timestamp. It consumed zero Browse calls, ten Trading GetItem
+and eight GetItemShipping calls; 14 cache hits avoided duplicate detail requests.
+Cycle180 advanced from 250 to 254 searched. Its total grew from 1,815 to 1,858
+through ordinary queue refresh, so remaining became 1,604, not a false completion.
+
+Browser verification could not start because the computer-use runtime returned
+CreateProcessWithLogonW error 2. ECS stability, ALB health and production database
+receipts are verified separately; authenticated browser presentation is not.

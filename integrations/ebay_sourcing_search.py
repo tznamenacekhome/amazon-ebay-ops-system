@@ -826,7 +826,7 @@ def get_with_retries(url: str, *, call_type: str, **kwargs) -> tuple[requests.Re
         if budget:
             try: budget.reserve(operation=call_type)
             except EbayQuotaPaused as error:
-                raise EbayRateLimitedError(str(error),metrics,retry_at=error.retry_at,resource=error.resource) from error
+                raise EbayRateLimitedError(str(error),metrics,retry_at=error.retry_at,resource=error.resource,reason=error.reason) from error
         metrics[f"{call_type}_call_count"] += 1
         try:
             response = requests.get(url, **kwargs)
@@ -842,7 +842,7 @@ def get_with_retries(url: str, *, call_type: str, **kwargs) -> tuple[requests.Re
                     paused=budget.after_429(response,retry_after_seconds(response,attempt))
                     until=dt.datetime.fromisoformat(paused.retry_at.replace('Z','+00:00'))
                     if until>dt.datetime.now(dt.UTC)+dt.timedelta(seconds=60):
-                        raise EbayRateLimitedError(str(paused),metrics,retry_at=paused.retry_at,resource=paused.resource)
+                        raise EbayRateLimitedError(str(paused),metrics,retry_at=paused.retry_at,resource=paused.resource,reason=paused.reason)
             else:
                 metrics[f"failed_{call_type}_call_count"] += 1
         except requests.RequestException as error:
