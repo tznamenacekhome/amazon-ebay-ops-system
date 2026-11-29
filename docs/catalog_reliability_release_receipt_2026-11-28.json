@@ -1,0 +1,270 @@
+{
+  "observed_at": "2026-11-29T07:06:28.735385+00:00",
+  "cycles": [
+    {
+      "coverage_cycle_id": "e79d6479-9bd4-4d5b-a36f-e09ea0d58dae",
+      "status": "failed",
+      "total_eligible_asins": 1976,
+      "searched_count": 1561,
+      "remaining_count": 415,
+      "failed_count": 50,
+      "completion_percentage": 79.0
+    },
+    {
+      "coverage_cycle_id": "a58a8ff6-356a-4a73-bbfa-9a8fc2cab236",
+      "status": "active",
+      "total_eligible_asins": 1858,
+      "searched_count": 256,
+      "remaining_count": 1602,
+      "failed_count": 43,
+      "completion_percentage": 13.78
+    }
+  ],
+  "work_counts": {
+    "resolved": 72,
+    "pending": 1
+  },
+  "opportunity_counts": {
+    "545cc5ee-eeb9-479c-bfb1-8c075b830e06": {
+      "dismissed": 8,
+      "rejected": 16
+    },
+    "a5e30640-26f3-479d-811c-a12b406aa12d": {
+      "dismissed": 1,
+      "rejected": 4
+    }
+  },
+  "source_usage": [
+    {
+      "resource": "buy.browse",
+      "job_name": "ebay_sourcing_search.py",
+      "day": "2026-11-28",
+      "attempts": 13
+    },
+    {
+      "resource": "trading",
+      "job_name": "ebay_sourcing_search.py",
+      "day": "2026-11-28",
+      "attempts": 144
+    }
+  ],
+  "quota": [
+    {
+      "resource": "buy.browse",
+      "quota_limit": 5000,
+      "calls_used": 14,
+      "remaining": 4986,
+      "reset_at": "2026-11-29T08:00:00+00:00",
+      "observed_at": "2026-11-29T07:03:22.322385+00:00",
+      "reason": null,
+      "blocked_until": null
+    },
+    {
+      "resource": "trading",
+      "quota_limit": 5000,
+      "calls_used": 396,
+      "remaining": 4604,
+      "reset_at": "2026-11-29T08:00:00+00:00",
+      "observed_at": "2026-11-29T07:03:22.480767+00:00",
+      "reason": null,
+      "blocked_until": null
+    },
+    {
+      "resource": "buy.browse.item.bulk",
+      "quota_limit": 5000,
+      "calls_used": 0,
+      "remaining": 5000,
+      "reset_at": "2026-11-29T08:00:00+00:00",
+      "observed_at": "2026-11-29T07:03:22.376202+00:00",
+      "reason": null,
+      "blocked_until": null
+    },
+    {
+      "resource": "developer.analytics.app_rate_limit",
+      "quota_limit": 5000,
+      "calls_used": 20,
+      "remaining": 4980,
+      "reset_at": "2026-11-29T08:00:00+00:00",
+      "observed_at": "2026-11-29T07:03:22.422425+00:00",
+      "reason": null,
+      "blocked_until": null
+    }
+  ],
+  "api_events": [
+    {
+      "resource": "buy.browse",
+      "event": "cache_hit",
+      "total": 14
+    },
+    {
+      "resource": "trading",
+      "event": "GetItem",
+      "total": 89
+    },
+    {
+      "resource": "trading",
+      "event": "preliminary_exclusion",
+      "total": 18
+    },
+    {
+      "resource": "trading",
+      "event": "fallback_missing_buyer_shipping",
+      "total": 5
+    },
+    {
+      "resource": "buy.browse",
+      "event": "fallback_incomplete_evidence",
+      "total": 1
+    },
+    {
+      "resource": "buy.browse",
+      "event": "fallback_provider_failure",
+      "total": 1
+    },
+    {
+      "resource": "buy.browse",
+      "event": "detail",
+      "total": 5
+    },
+    {
+      "resource": "buy.browse",
+      "event": "search",
+      "total": 8
+    },
+    {
+      "resource": "trading",
+      "event": "GetItemShipping",
+      "total": 55
+    }
+  ],
+  "lease": [
+    {
+      "owner": null,
+      "expires_at": null
+    }
+  ],
+  "runs": [
+    {
+      "sourcing_run_id": "4d335579-5f10-4809-b14e-3dac9b362471",
+      "status": "failed",
+      "search_count": 0,
+      "candidate_count": 0,
+      "opportunity_count": 0,
+      "stop_reason": "catalog_parent_failed",
+      "error_message": "KeyError: 'offset'",
+      "started_at": "2026-11-29T06:20:34.358164+00:00",
+      "completed_at": "2026-11-29T06:31:07.626613+00:00",
+      "request_metrics": {
+        "search_call_count": 5,
+        "detail_call_count": 3,
+        "trading_get_item_count": 66,
+        "trading_get_shipping_count": 44,
+        "retry_http_attempt_count": 0,
+        "rate_limited_http_attempt_count": 0,
+        "failed_enrichment_count": 1,
+        "duplicate_detail_calls_prevented_count": 0
+      }
+    },
+    {
+      "sourcing_run_id": "545cc5ee-eeb9-479c-bfb1-8c075b830e06",
+      "status": "partial",
+      "search_count": 4,
+      "candidate_count": 24,
+      "opportunity_count": 24,
+      "stop_reason": "manual_chunk_limit",
+      "error_message": "Trading incomplete: buyer_shipping; Required evidence remains unknown: localizedAspects.Game Name",
+      "started_at": "2026-11-29T06:35:27.64374+00:00",
+      "completed_at": "2026-11-29T06:36:19.196049+00:00",
+      "request_metrics": {
+        "search_call_count": 0,
+        "detail_call_count": 0,
+        "trading_get_item_count": 10,
+        "trading_get_shipping_count": 8,
+        "retry_http_attempt_count": 0,
+        "rate_limited_http_attempt_count": 0,
+        "failed_enrichment_count": 0,
+        "duplicate_detail_calls_prevented_count": 14
+      }
+    },
+    {
+      "sourcing_run_id": "a5e30640-26f3-479d-811c-a12b406aa12d",
+      "status": "partial",
+      "search_count": 2,
+      "candidate_count": 5,
+      "opportunity_count": 5,
+      "stop_reason": "manual_chunk_limit",
+      "error_message": "Unfinished catalog coverage retained: manual_chunk_limit",
+      "started_at": "2026-11-29T07:05:32.072392+00:00",
+      "completed_at": "2026-11-29T07:06:12.084351+00:00",
+      "request_metrics": {
+        "search_call_count": 2,
+        "detail_call_count": 1,
+        "trading_get_item_count": 7,
+        "trading_get_shipping_count": 3,
+        "retry_http_attempt_count": 0,
+        "rate_limited_http_attempt_count": 0,
+        "failed_enrichment_count": 0,
+        "duplicate_detail_calls_prevented_count": 0
+      }
+    }
+  ],
+  "unresolved": [
+    {
+      "ebay_item_id": "v1|168810002804|0",
+      "asin": "B000ZKBJYG",
+      "status": "pending",
+      "attempts": 1,
+      "next_retry_at": "2026-11-29T07:21:05.081327+00:00",
+      "missing_fields": [
+        "buyer_shipping",
+        "localizedAspects.Game Name"
+      ]
+    }
+  ],
+  "runtime": {
+    "worker": 189,
+    "worker_commit": "69c23eb68216cd435281e4fd4f5257f3535a7ad7",
+    "worker_image_digest": "sha256:9e730e82db9588c9fb122b59163686691bf2ced736e7c9afb0b2dd56928463a8",
+    "web": 240,
+    "web_commit": "9e6fdf3de1e7",
+    "all_schedules_compared": 21,
+    "changed_targets": [
+      "mbop-sourcing-catalog",
+      "mbop-keepa-catalog-priority"
+    ],
+    "shared_migrations_reconciled": 55
+  },
+  "verification": {
+    "python_passed": 343,
+    "python_opt_in_skipped": 33,
+    "postgres_passed": 37,
+    "node_passed": 19,
+    "baseline_failure_excluded": "WholesalePhase3BContractTests.test_ready_column_order_and_no_evaluate_popup",
+    "browser_limitation": "CreateProcessWithLogonW error 2; authenticated browser behavior not verified",
+    "final_ecs_status": "STOPPED",
+    "final_exit_code": 0
+  },
+  "cycle179_header_reconciled": {
+    "original_completion_timestamp_preserved": true,
+    "old_status": "completed",
+    "new_status": "failed",
+    "items_reopened": 0
+  },
+  "flipmine": [
+    {
+      "tab_name": "Sheet1",
+      "status": "completed",
+      "rows_found": 558
+    },
+    {
+      "tab_name": "Sheet2",
+      "status": "completed",
+      "rows_found": 100
+    },
+    {
+      "tab_name": "Sheet3",
+      "status": "completed",
+      "rows_found": 25
+    }
+  ]
+}

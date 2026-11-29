@@ -1,5 +1,14 @@
 # Catalog reliability repair — November 28, 2026
 
+The repair is deployed and actual bounded production recovery progressed beyond
+the blocking ASIN: six more ASINs completed,29 candidates were scored and normal
+opportunity persistence finished. Missing listing evidence no longer aborts the
+whole job, and canonical CLI exceptions now reach the intended handlers.
+Cycle180 remains honestly incomplete (256/1,858 searched); one retained listing
+awaits evidence retry. Flipmine and the unrelated pending policy changes remain
+preserved. The machine-readable release receipt is
+`catalog_reliability_release_receipt_2026-11-28.json`.
+
 ## Scope and baseline
 
 Repair of shared-enrichment failure handling, catalog checkpoints, starvation,
@@ -37,8 +46,8 @@ must remain unchanged. Database target: `froeucjkcepuhgwisped`.
   discovery evidence, attempts, missing fields, provider results and retry timing.
   Resolved checkpoints clear their redundant discovery payload. Candidate rows
   are not used to hold unverified purchase evidence.
-- Listing evidence retries back off from one hour to at most one day. Six failed
-  evidence attempts retain an explicit review disposition; they do not silently
+- Catalog listing evidence retries wait at least five minutes. Two incomplete
+  evidence observations retain an explicit review disposition; they do not silently
   become searched or trigger endless immediate retries. Capacity waits respect
   provider retry timing and do not consume the evidence-exhaustion allowance.
   Systemic outages remain visible job failures.
@@ -83,6 +92,11 @@ These mechanisms are corrected and covered by acceptance tests. The exact
 historical request that first closed cycle179 is not proven; do not present a
 specific concurrency or pagination scenario as established historical fact.
 Historical run records are preserved.
+
+The proven false-complete cycle179 header was reconciled through the new metrics
+RPC to Failed with 415 remaining. Its original completion timestamp, every cycle
+item and all historical sourcing-run records were preserved; no historical rows
+were reopened. A before/after receipt records this bounded correction.
 
 Of 415 unfinished ASINs, 311 are already in cycle180. The other 104 were checked
 with ASIN-scoped read-only queries and the deployed v3 platform policy:
@@ -195,3 +209,83 @@ through ordinary queue refresh, so remaining became 1,604, not a false completio
 Browser verification could not start because the computer-use runtime returned
 CreateProcessWithLogonW error 2. ECS stability, ALB health and production database
 receipts are verified separately; authenticated browser presentation is not.
+
+## Final deployment receipt
+
+Runtime worker189 is built from `69c23eb68216` and pinned to
+`sha256:9e730e82db9588c9fb122b59163686691bf2ced736e7c9afb0b2dd56928463a8`.
+Web240 remains healthy and stable, built from the repair's `9e6fdf3de1e7` web code.
+Both additive migrations are applied; all 55 shared ledger entries reconcile.
+New review RPCs deny anonymous/authenticated execution. No other application's
+migrations were altered.
+
+Only sourcing-catalog and keepa-catalog-priority targets advanced to worker189.
+All 21 schedules were compared with baseline: commands, timing, enabled states,
+networking, permissions and all other worker references are unchanged. Manual
+Flipmine uses the latest worker family through the existing deployed launcher.
+Wholesale-email-ingestion167 predates the shared-router path and does not consume
+these changes; its reference was intentionally preserved. Revision182 and184
+configuration comparison established Keepa-priority compatibility before alignment.
+
+The worker188 verification run `545cc5ee-eeb9-479c-bfb1-8c075b830e06` created
+24 persisted opportunity outcomes: 16 rejected, seven already dismissed and one
+initially Open Buy Now. The latter was ASIN B00000G16I/listing256927079302,
+estimated profit $10.10/ROI43.7%. A subsequent operator action dismissed it for
+`packaging_damage` at 07:03:41 UTC; that manual decision is retained. Therefore
+one initially presented opportunity must not be reported as one currently Open.
+
+Its counters reconcile exactly with shared sourcing admission records:
+Browse stayed at10; Trading increased116 to134, matching ten GetItem plus eight
+GetItemShipping submissions. The earlier failed-parent run consumed eight Browse
+and110 Trading submissions and remains a visible Failed history record. Cache
+hits are separate from these counts; other operational jobs use separate labels.
+No quota records were overwritten to force reconciliation. Existing allocations,
+provider priorities and freshness TTLs remain unchanged.
+
+The three original Flipmine tabs remain completed with558/100/25 source rows;
+no source tab was imported or replayed by this repair. New-tab discovery,
+completed-tab skipping, exact-pair reuse, guarded leases, provenance, deferred
+evidence and opportunity persistence are covered by the scoped tests. Production
+manual-button execution is deliberately left to the operator; no test import was
+initiated.
+
+## Observed final-worker recovery
+
+Worker189 run `a5e30640-26f3-479d-811c-a12b406aa12d` finished its bounded two-ASIN
+chunk normally (container exit0). Both ASINs completed; five candidates passed
+through normal scoring and five opportunity outcomes persisted (four rejected,
+one dismissed, zero newly actionable). Discovery returned92 summaries; existing
+preliminary rules filtered83. No new failed enrichment, HTTP retry or rate-limit
+attempt occurred. Browse usage was two searches plus one detail; Trading was
+seven GetItem plus three GetItemShipping. Shared sourcing usage advanced
+Browse10→13 and Trading134→144, exactly matching those HTTP submissions.
+
+Cycle180 is now **256 searched /1,858 total /1,602 remaining**, 13.78%, Active.
+Compared with the original baseline, six additional ASINs completed and43 were
+appended by ordinary current-eligibility refresh. Across the two completed
+verification chunks,29 candidates were scored;72/73 listing checkpoints are
+resolved. Neither bounded run is falsely labeled full success: both are Partial
+with `manual_chunk_limit`, and the executor lease was released.
+
+The remaining checkpoint is B000ZKBJYG/listing168810002804, missing contextual
+buyer shipping and structured Game Name. Its retained next retry is
+**November28,11:21:05p.m. Pacific** (2026-11-29T07:21:05Z). The existing
+00:10Pacific sourcing schedule will continue normal recovery; that future run
+has not been observed. No duplicate Open opportunities were found for the
+verification cohort. Operator packaging-damage dismissal remains intact.
+
+Latest server quota observation at07:03:22UTC reported Browse4,986/5,000 and
+Trading4,604/5,000 remaining, resetting **November29 midnight Pacific**
+(08:00UTC). This observation precedes the final chunk; it is not presented as a
+post-chunk server reading. Exact final source-job admission counters are13Browse
+and144Trading. No capacity block or limit event appeared in these verification
+runs. Other jobs' calls and cached observations are not conflated with these
+per-run HTTP totals. Existing System Health, Failed/Partial history and listing
+checkpoint diagnostics remain the operational visibility paths.
+
+Frontend verification included19 focused Node tests and TypeScript compilation;
+web production verification remains limited to stable ECS and healthy ALB because
+the authenticated browser runtime failed. Docker was restarted with explicit
+operator approval; all database tests used disposable local containers. Temporary
+ECR authentication was removed after builds. Pending Xbox policy, demand changes
+and all other unrelated working-tree files were preserved and excluded.
