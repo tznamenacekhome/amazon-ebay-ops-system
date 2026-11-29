@@ -28,6 +28,11 @@ must remain unchanged. Database target: `froeucjkcepuhgwisped`.
 - Discovery is checkpointed before enrichment. Valid candidates are persisted
   before the next listing. Completed discovery is reused on retry; unresolved
   listings retrieve current evidence under the unchanged router freshness rules.
+- Candidate persistence is not the scoring acknowledgment. A valid candidate
+  stays pending/ready-for-scoring until the parent has completed normal opportunity
+  persistence. An interruption before acknowledgment leaves retryable work; replay
+  refreshes evidence and preserves pair uniqueness and existing decisions. The
+  invocation Browse budget is checked between listings as well as discovery calls.
 - Listing checkpoints retain cycle-item identity, ASIN, exact listing ID, query,
   discovery evidence, attempts, missing fields, provider results and retry timing.
   Resolved checkpoints clear their redundant discovery payload. Candidate rows
@@ -35,7 +40,8 @@ must remain unchanged. Database target: `froeucjkcepuhgwisped`.
 - Listing evidence retries back off from one hour to at most one day. Six failed
   evidence attempts retain an explicit review disposition; they do not silently
   become searched or trigger endless immediate retries. Capacity waits respect
-  provider retry timing. Systemic outages remain visible job failures.
+  provider retry timing and do not consume the evidence-exhaustion allowance.
+  Systemic outages remain visible job failures.
 - Due deferred ASINs and ordinary pending work share the existing ordered queue;
   not-yet-due or review-only listings cannot monopolize it. Completed and attempted
   seed IDs replace positional assumptions when a chunk is partially completed.
@@ -116,5 +122,15 @@ will be recorded after the deployment gates and controlled invocation.
 
 ## Deployment and recovery status
 
-At this documentation checkpoint: implementation/testing in progress; no repair
-schema or runtime deployed, and no production recovery invocation started.
+At this documentation checkpoint: migration applied and all 54 ledger versions
+reconciled; web240 and worker185 deployed from `9e6fdf3de1e7`. A controlled pilot
+was stopped before discovery to strengthen the per-listing diagnostic budget and
+scoring acknowledgment guards. ECS STOPPED, zero listing checkpoints and no
+sourcing-run record were verified before releasing only that pilot owner's lease.
+Its ECS receipt is retained; no historical run records were erased or rewritten.
+
+The strengthened source gates pass: 334 Python cases, with 30 opt-in database
+cases skipped in that invocation; 34 disposable PostgreSQL acceptance cases pass
+separately. The single unrelated baseline wholesale UI assertion remains an
+explicit exclusion, not a claimed passing test. Final worker pin and observed
+production recovery results follow in the release receipt.

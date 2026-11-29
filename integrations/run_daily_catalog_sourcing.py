@@ -252,6 +252,8 @@ def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
         try:
             # Also score valid discoveries from ASINs with an unresolved listing.
             score_chunk(supabase,run_id,chunk_seed_ids)
+            from sourcing_catalog_recovery import acknowledge_scored
+            acknowledge_scored(supabase,run_id,pending,set(chunk_seed_ids))
         except (subprocess.CalledProcessError,DatabasePressureError):
             mark_items_status(supabase,[row['cycle_item_id'] for row in pending],'retryable_failed')
             stop_reason='scoring_chunk_failed'

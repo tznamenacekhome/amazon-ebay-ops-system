@@ -37,7 +37,7 @@ class RecoveryTests(unittest.TestCase):
         with patch.object(recovery,'now',return_value=before+dt.timedelta(hours=2)):self.run_chunk(seeds,db,fail)
         self.assertEqual(fail.call_count,4)
     def run_chunk(self,seeds,db,enrich,**kw):
-        args=SimpleNamespace(run_id='run',offset=0,max_api_calls=100,max_results_per_asin=200)
+        args=SimpleNamespace(run_id='run',offset=0,max_api_calls=kw.get('budget',100),max_results_per_asin=200)
         with patch('score_sourcing_opportunities.fetch_keepa_price_context_by_asin',return_value={}),patch('score_sourcing_opportunities.fetch_matching_context',return_value={}),\
              patch('sourcing_platform_policy.platform_eligibility',return_value={'result':'pass'}),\
              patch.object(search,'search_queries_for_seed',side_effect=lambda s:[s['asin']]),\
@@ -47,7 +47,37 @@ class RecoveryTests(unittest.TestCase):
              patch.object(search,'detail_plan_for_candidate',return_value={'required':True}),patch.object(search,'is_allowed_candidate',return_value=True),\
              patch.object(search,'enrich_item_with_detail',side_effect=enrich),patch('builtins.print'):
             recovery.run_chunk(args,db,settings(),'token',seeds)
+            if kw.get('ack',True):
+                recovery.acknowledge_scored(db,'run',[{'cycle_item_id':s['coverage_cycle_item_id']} for s in seeds],{s['seed_id'] for s in seeds})
         return db.rows['sourcing_runs'] if 'sourcing_runs' in db.rows else []
+
+    def test_interrupted_before_scoring_ack_retains_work_and_refreshes_on_replay(self):
+        seeds,db=fixture()
+        enrich=Mock(side_effect=lambda token,item,*a,**kw:(item,{},{}))
+        self.run_chunk(seeds,db,enrich,ack=False)
+        self.assertTrue(all(w['status']=='pending' for w in db.rows['sourcing_catalog_listing_work']))
+        self.assertTrue(all(w['diagnostics']['classification']=='ready_for_scoring' for w in db.rows['sourcing_catalog_listing_work']))
+        for seed in seeds:seed['seed_id']+='-recovery'
+        enrich.reset_mock()
+        self.run_chunk(seeds,db,enrich)
+        self.assertEqual(enrich.call_count,4)
+        self.assertEqual(len(db.rows['sourcing_ebay_candidates']),4)
+        self.assertTrue(all(w['status']=='resolved' for w in db.rows['sourcing_catalog_listing_work']))
+
+    def test_invocation_budget_is_checked_between_listing_requests(self):
+        seeds,db=fixture()
+        enrich=Mock(side_effect=lambda token,item,*a,**kw:(item,{}, {'detail_call_count':1}))
+        self.run_chunk(seeds,db,enrich,budget=2)
+        self.assertEqual(enrich.call_count,1)
+        self.assertEqual(len(db.rows['sourcing_ebay_candidates']),1)
+        self.assertTrue(any(w['status']=='pending' for w in db.rows['sourcing_catalog_listing_work']))
+
+    def test_capacity_waits_do_not_exhaust_missing_evidence_attempts(self):
+        seeds,db=fixture()
+        work=dict(cycle_item_id='cycle1',ebay_item_id='listing',attempts=20,diagnostics={'evidence_attempts':1})
+        recovery.checkpoint(db,'run','cycle1','listing',summary_json={},query='fixture')
+        result=recovery.defer(db,'run',work,EbayRateLimitedError('Protected capacity'))
+        self.assertEqual(result['status'],'pending');self.assertEqual(result['diagnostics']['evidence_attempts'],1)
 
     def test_incomplete_first_listing_does_not_block_same_or_later_asin_and_replay_dedupes(self):
         seeds,db=fixture()

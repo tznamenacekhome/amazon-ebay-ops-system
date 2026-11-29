@@ -53,6 +53,14 @@ class CatalogPersistence(unittest.TestCase):
         self.assertEqual(row['attempts'],1);self.assertIsNotNone(row['last_attempt_at'])
         self.assertEqual(row['diagnostics']['missing_fields'],['availability'])
         self.assertEqual(self.sql('select count(*) from sourcing_catalog_listing_work;'),'1')
+    def test_candidate_ready_is_not_completed_before_scoring_acknowledgment(self):
+        self.checkpoint(status='pending',diagnostics={'classification':'ready_for_scoring','seed_id':'fixture'})
+        self.sql("update sourcing_coverage_cycle_items set processing_status='searched';")
+        result=self.refresh()
+        self.assertEqual(result['remaining_count'],1);self.assertEqual(result['status'],'active')
+        self.checkpoint(status='resolved',diagnostics={'classification':'scored'})
+        result=self.refresh()
+        self.assertEqual(result['remaining_count'],0);self.assertEqual(result['status'],'completed')
     def test_inflight_deferred_and_pending_prevent_completion(self):
         for status in ('pending','retryable_failed','searching','paused'):
             self.sql(f"update sourcing_coverage_cycle_items set processing_status='{status}',next_retry_at=now()+interval '1 day';")

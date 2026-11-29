@@ -24,13 +24,29 @@ def listing_work(db, item, *, outstanding=False):
 
 def defer(db, run, work, error):
     attempts = int(work.get('attempts') or 0) + 1
-    retry = now() + dt.timedelta(minutes=min(60 * 2 ** min(attempts - 1, 5), 1440))
+    evidence_attempts = int((work.get('diagnostics') or {}).get('evidence_attempts') or 0)
+    evidence_attempts += int(error.classification == 'incomplete_evidence')
+    retry = now() + dt.timedelta(minutes=min(60 * 2 ** min(evidence_attempts - 1, 5), 1440) if evidence_attempts and error.classification == 'incomplete_evidence' else 5)
     if error.retry_at:
         retry = max(retry, dt.datetime.fromisoformat(error.retry_at.replace('Z', '+00:00')))
     return checkpoint(db, run, work['cycle_item_id'], work['ebay_item_id'], attempt=True,
-        status='review' if attempts >= 6 and error.classification == 'incomplete_evidence' else 'pending',
-        next_retry_at=None if attempts >= 6 and error.classification == 'incomplete_evidence' else retry.isoformat(),
-        diagnostics=error.diagnostic())
+        status='review' if evidence_attempts >= 6 else 'pending',
+        next_retry_at=None if evidence_attempts >= 6 else retry.isoformat(),
+        diagnostics=dict(error.diagnostic(),evidence_attempts=evidence_attempts))
+
+
+def acknowledge_scored(db, run, cycle_items, seed_ids):
+    """Only the parent may acknowledge normal opportunity persistence.
+
+    A hard interruption before this step leaves a discoverable pending listing;
+    its next attempt refreshes evidence and reuses pair/idempotency safeguards.
+    """
+    for item in cycle_items:
+        for work in listing_work(db,item['cycle_item_id'],outstanding=True):
+            diagnostic=work.get('diagnostics') or {}
+            if diagnostic.get('classification')=='ready_for_scoring' and diagnostic.get('seed_id') in seed_ids:
+                checkpoint(db,run,item['cycle_item_id'],work['ebay_item_id'],status='resolved',
+                           next_retry_at=None,diagnostics={**diagnostic,'classification':'scored'})
 
 
 def run_chunk(args, db, settings, token, seeds):
@@ -93,6 +109,8 @@ def run_chunk(args, db, settings, token, seeds):
                 plan = search.detail_plan_for_candidate(row,decision)
                 record={}
                 try:
+                    if args.max_api_calls is not None and search.total_browse_calls(metrics) >= args.max_api_calls:
+                        raise EbayRateLimitedError('Catalog invocation Browse budget exhausted',reason='invocation_budget')
                     # Retry observations must be fresh under normal router TTLs;
                     # retained discovery context cannot authorize a stale purchase.
                     if plan['required'] or work['attempts']:
@@ -106,6 +124,9 @@ def run_chunk(args, db, settings, token, seeds):
                         # Existing pair uniqueness and normal scoring own decisions,
                         # opportunity history, holds and actionable deduplication.
                         db.table('sourcing_ebay_candidates').upsert(row,on_conflict='ebay_item_id,asin').execute()
+                        checkpoint(db,args.run_id,cid,work['ebay_item_id'],status='pending',attempt=True,
+                            next_retry_at=now().isoformat(),diagnostics={'classification':'ready_for_scoring','seed_id':seed['seed_id']})
+                        continue
                     checkpoint(db,args.run_id,cid,work['ebay_item_id'],status='resolved',attempt=True,
                                next_retry_at=None,diagnostics={'classification':'unavailable' if record.get('unavailable') else 'evaluated'})
                 except ListingUnavailable as error:
@@ -122,7 +143,8 @@ def run_chunk(args, db, settings, token, seeds):
                     error.context.update(asin=seed['asin'],ebay_item_id=work['ebay_item_id'],cycle_item_id=cid)
                     defer(db,args.run_id,work,error)
                     raise
-            unresolved = listing_work(db,cid,outstanding=True)
+            unresolved = [w for w in listing_work(db,cid,outstanding=True)
+                          if (w.get('diagnostics') or {}).get('classification')!='ready_for_scoring']
             retries = [w['next_retry_at'] for w in unresolved if w.get('next_retry_at')]
             db.table('sourcing_coverage_cycle_items').update({
                 'next_retry_at':min(retries) if retries else None,
@@ -131,6 +153,7 @@ def run_chunk(args, db, settings, token, seeds):
             if not unresolved:
                 completed.append(seed['seed_id'])
         except (EbayRateLimitedError,EbayTransientError) as error:
+            error.context.update(asin=seed['asin'],cycle_item_id=cid)
             search.add_metrics(metrics,error.metrics)
             diagnostics.append(error.diagnostic())
             stop = 'ebay_rate_limited' if isinstance(error,EbayRateLimitedError) else 'ebay_transient_error'
