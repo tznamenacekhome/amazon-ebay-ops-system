@@ -17,3 +17,5 @@ assert.equal(m.flipmineOutcomeText(breakdown),'100 evaluated · 25 new Buy List 
 const mixed=m.flipmineOutcomeText({...breakdown,needsReview:2,reused:4,qualifiedNotPresented:1});
 assert(mixed.includes('2 need matching/condition review'));assert(mixed.includes('4 previous evaluations reused'));
 assert(mixed.includes('1 qualified but not currently presented'));
+
+assert(m.flipmineStatus({status:"paused",paused_resource:"evidence"},tabs).label.includes("listing evidence unresolved"));

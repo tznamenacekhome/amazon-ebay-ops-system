@@ -16,12 +16,7 @@ from ebay_browse_budget import production_budget, EbayQuotaPaused, RESOURCE, TRA
 from ebay_trading import call, text, elements, TradingError
 
 
-class ListingUnavailable(ValueError):
-    pass
-
-
-class EvidenceUnavailable(RuntimeError):
-    pass
+from ebay_provider_errors import ListingUnavailable, EvidenceUnavailable, EbayRateLimitedError, EbayTransientError
 
 
 def number(value):
@@ -191,8 +186,8 @@ class ListingRouter:
           headers={'Authorization':f'Bearer {self.token}','X-EBAY-C-MARKETPLACE-ID':'EBAY_US',
                    'X-EBAY-C-ENDUSERCTX':end_user_context_header(self.settings)},
           params={'quantity_for_shipping_estimate':str(quantity)},timeout=30)
-        if response.status_code in (404,410):raise ListingUnavailable('Listing unavailable from eBay')
-        if not response.ok:raise EvidenceUnavailable(f'Browse HTTP {response.status_code}')
+        if response.status_code in (404,410):raise ListingUnavailable('Listing unavailable from eBay',metrics)
+        if not response.ok:raise EbayTransientError(f'Browse HTTP {response.status_code}',metrics)
         return response.json(),metrics
 
     def trading(self,legacy):
@@ -245,8 +240,22 @@ class ListingRouter:
                     and (not destination.get('postalCode') or str(destination['postalCode']) == str(zipcode)))
         return False
 
-    def get(self,item_id,*,summary=None,required=(),viable=None,shipping=True):
-        from ebay_sourcing_search import EbayRateLimitedError, EbayTransientError
+    def get(self, item_id, **kwargs):
+        from ebay_provider_errors import capture_attempts, ProviderError
+        with capture_attempts() as attempts:
+            try:
+                payload, metrics = self._get(item_id, **kwargs)
+                metrics.update(attempts)
+                return payload, metrics
+            except ProviderError as error:
+                error.metrics.update(attempts)
+                error.context.setdefault('ebay_item_id', str(item_id))
+                raise
+            except ListingUnavailable as error:
+                error.metrics.update(attempts)
+                raise
+
+    def _get(self,item_id,*,summary=None,required=(),viable=None,shipping=True):
         if str(item_id).isdigit():item_id=f'v1|{item_id}|0'
         match=re.fullmatch(r'v1\|(\d+)\|(\d+)',str(item_id))
         if not match:raise EvidenceUnavailable('Invalid eBay listing ID')
@@ -263,7 +272,7 @@ class ListingRouter:
             self.event('cache_hit');metrics['duplicate_detail_calls_prevented_count']=1
             return copy.deepcopy(cached),metrics
         preferred=[TRADING_RESOURCE,RESOURCE] if self.enabled() and match[2]=='0' else [RESOURCE]
-        pauses=[];failures=[]
+        pauses=[];failures=[];incomplete=[];systemic=[];attempts=[]
         for provider in preferred:
             try:
                 if self.gate:
@@ -275,7 +284,7 @@ class ListingRouter:
                     if cached and (cached.get('mbopEvidence') or {}).get('provider')=='trading':
                         payload=copy.deepcopy(cached);self.event('cache_hit',provider)
                     else:
-                        payload=self.trading(match[1]);metrics['trading_get_item_count']=metrics.get('trading_get_item_count',0)+1
+                        payload=self.trading(match[1])
                 else:
                     payload,calls=self.browse(item_id)
                     for k,v in calls.items():metrics[k]=metrics.get(k,0)+v
@@ -312,33 +321,64 @@ class ListingRouter:
                         if zipcode:
                             fields=f'<ItemID>{match[1]}</ItemID><DestinationCountryCode>{escape(country)}</DestinationCountryCode><DestinationPostalCode>{escape(zipcode)}</DestinationPostalCode><QuantitySold>{quantity}</QuantitySold>'
                             quote=call(self.user_token,'GetItemShipping',fields)
-                            metrics['trading_get_shipping_count']=metrics.get('trading_get_shipping_count',0)+1
                             payload['shippingOptions']=shipping_options(quote,self.settings,quoted=True)
                     if not self.shipping_verified(payload):missing.append('buyer_shipping')
                 if missing and provider==TRADING_RESOURCE:
                     self.event('fallback_missing_'+missing[0],provider)
+                    incomplete.extend(missing)
                     failures.append('Trading incomplete: '+','.join(missing))
                     continue
                 if shipping and not self.shipping_verified(payload):
                     missing.append('buyer_shipping')
                 if payload.get('itemGroupHref') and match[2]=='0':
                     raise EvidenceUnavailable('Exact purchasable variation requires review')
-                if missing:raise EvidenceUnavailable('Required evidence remains unknown: '+','.join(missing))
+                if missing:raise EvidenceUnavailable('Required evidence remains unknown: '+','.join(missing), context={'missing_fields':missing})
                 self.cache[memory_key]=(time.monotonic(),copy.deepcopy(payload))
                 if self.gate:
                     response=requests.Response();response.status_code=200;response._content=json.dumps(payload).encode()
                     self.gate.save(key,response)
                 return payload,metrics
             except (EbayQuotaPaused,EbayRateLimitedError) as error:
-                pauses.append(error);self.event('fallback_capacity',provider)
-            except (TradingError,requests.RequestException,EbayTransientError,EvidenceUnavailable) as error:
-                failures.append(str(error));self.event('fallback_provider_failure',provider)
-        if pauses:
+                if getattr(error, 'reason', '') in ('provider_transport_failure', 'provider_server_failure', 'provider_api_system_failure', 'provider_authorization_failure'):
+                    systemic.append(error)
+                else:
+                    pauses.append(error)
+                if isinstance(error,EbayRateLimitedError):
+                    for k,v in error.metrics.items():metrics[k]=metrics.get(k,0)+v
+                attempts.append({'provider':provider,'classification':'capacity','reason':getattr(error,'reason',str(error)),'retry_at':error.retry_at})
+                self.event('fallback_capacity',provider)
+            except EvidenceUnavailable as error:
+                incomplete.extend(error.context.get('missing_fields',[]))
+                for k,v in error.metrics.items():metrics[k]=metrics.get(k,0)+v
+                failures.append(str(error))
+                attempts.append({'provider':provider,'classification':'incomplete_evidence','message':str(error)})
+                self.event('fallback_incomplete_evidence',provider)
+            except (TradingError,requests.RequestException,EbayTransientError) as error:
+                # eBay documents 17 as item-level inaccessibility (including
+                # wrong ID/environment), not proof of an account-wide outage.
+                if isinstance(error,TradingError) and error.codes and set(error.codes)=={'17'}:
+                    incomplete.append('listing_access')
+                    failures.append(str(error))
+                    attempts.append({'provider':provider,'classification':'incomplete_evidence','codes':error.codes})
+                    continue
+                systemic.append(error);failures.append(str(error))
+                if isinstance(error,EbayTransientError):
+                    for k,v in error.metrics.items():metrics[k]=metrics.get(k,0)+v
+                attempts.append({'provider':provider,'classification':'systemic','message':str(error)})
+                self.event('fallback_provider_failure',provider)
+        context={'ebay_item_id':item_id,'missing_fields':sorted(set(incomplete)), 'provider_attempts':attempts}
+        metrics['failed_enrichment_count']=metrics.get('failed_enrichment_count',0)+1
+        if systemic:
+            raise EbayTransientError('; '.join(failures) or str(systemic[-1]),metrics,context=context)
+        if pauses and not failures:
             error=self.pause(pauses)
             self.event('awaiting_capacity',error.resource)
-            raise EbayRateLimitedError('Listing evidence pending: '+'; '.join(failures+[str(error)]),metrics,
-                                       retry_at=error.retry_at,resource=error.resource)
-        raise EvidenceUnavailable('; '.join(failures) or 'Required listing evidence unavailable')
+            raise EbayRateLimitedError('Listing evidence pending: '+str(error),metrics,
+                retry_at=error.retry_at,resource=error.resource,reason=getattr(error,'reason',None),context=context)
+        retry=self.pause(pauses).retry_at if pauses else None
+        raise EvidenceUnavailable('; '.join(failures) or 'Required listing evidence unavailable',metrics,
+            retry_at=retry,reason='provider_capacity_with_incomplete_evidence' if pauses else 'missing_evidence',context=context)
+
 
 
 _routers={}

@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+const source=ts.createSourceFile('page.tsx',readFileSync(new URL('./page.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+const functions=source.statements.filter(n=>ts.isFunctionDeclaration(n)&&['sourcingRunStatusLabel','sourcingRunMessage'].includes(n.name?.text)).map(n=>n.getText(source)).join('\n');
+const code=ts.transpileModule(functions+'\nexports.status=sourcingRunStatusLabel;exports.message=sourcingRunMessage;',{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+const m={};new Function('exports','sourcingRunStopReason','isQuotaStop','label','sourcingRunQuotaReset','date',code)(m,()=> 'ebay_rate_limited',()=>true,v=>v,()=>null,v=>v);
+assert.equal(m.status({status:'partial'}),'Partial');
+assert.equal(m.message({error_message:'Trading protected capacity; saved checkpoint retained',scored_opportunity_count:20,presented_opportunity_count:2}),'Trading protected capacity; saved checkpoint retained');
+console.log('Partial catalog state and actual failure context remain visible.');

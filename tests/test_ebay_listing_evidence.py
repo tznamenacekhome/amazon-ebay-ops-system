@@ -80,6 +80,29 @@ class NormalizeTests(unittest.TestCase):
             self.assertTrue(evidence.ListingRouter.terminal(evidence.normalize_item(xml(extra),SETTINGS)))
 
 class RouterTests(unittest.TestCase):
+    def test_trading_capacity_with_incomplete_browse_is_listing_deferral(self):
+        def reserve(resource,*a,**kw):
+            if resource==TRADING_RESOURCE:raise EbayQuotaPaused('protected_operational_capacity','2099-01-01T08:00:00Z',TRADING_RESOURCE)
+        self.gate.reserve.side_effect=reserve
+        item=payload();item.pop('estimatedAvailabilities',None)
+        self.router.browse.return_value=(item,{'detail_call_count':1})
+        with self.assertRaises(evidence.EvidenceUnavailable) as result:self.router.get('123456789012')
+        self.assertEqual(result.exception.metrics['detail_call_count'],1)
+        self.assertIn('availability',result.exception.context['missing_fields'])
+        self.assertEqual(result.exception.retry_at,'2099-01-01T08:00:00Z')
+    def test_provider_failure_remains_systemic_with_accumulated_metrics(self):
+        from ebay_provider_errors import EbayTransientError
+        self.router.trading.side_effect=EbayTransientError('Transport failure',{'trading_get_item_count':3})
+        self.router.browse.side_effect=EbayTransientError('Server failure',{'detail_call_count':6})
+        with self.assertRaises(EbayTransientError) as result:self.router.get('123456789012')
+        self.assertEqual(result.exception.metrics['detail_call_count'],6)
+        self.assertEqual(result.exception.metrics['trading_get_item_count'],3)
+    def test_incomplete_evidence_keeps_metrics_and_listing_context(self):
+        item=payload();item['localizedAspects']=[]
+        self.router.trading.return_value=item;self.router.browse.return_value=(item,{'detail_call_count':1})
+        with self.assertRaises(evidence.EvidenceUnavailable) as result:self.router.get('123456789012',required=['localizedAspects.Game Name'])
+        self.assertEqual(result.exception.context['ebay_item_id'],'v1|123456789012|0')
+        self.assertEqual(result.exception.metrics['detail_call_count'],1)
     def setUp(self):
         self.env=patch.dict(os.environ,{'MBOP_EBAY_TRADING_ENRICHMENT':'true'});self.env.start();self.addCleanup(self.env.stop)
         self.gate=Mock();self.gate.app='fixture';self.gate.cached.return_value=None

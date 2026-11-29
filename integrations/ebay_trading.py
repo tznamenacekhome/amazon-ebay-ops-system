@@ -39,6 +39,8 @@ def post(url=ENDPOINT, *, headers, data, timeout=60, priority='essential', **kwa
     for attempt in range(1, 4):
         if gate:
             gate.reserve(TRADING_RESOURCE, operation=method, priority=priority)
+        from ebay_provider_errors import record_attempt
+        record_attempt(method)
         try:
             response = requests.post(url, headers=headers, data=data, timeout=timeout, **kwargs)
         except requests.RequestException:

@@ -14,6 +14,8 @@ from urllib.parse import quote
 
 import requests
 
+from ebay_provider_errors import EbayRateLimitedError, EbayTransientError, EvidenceUnavailable
+
 from sourcing_common import chunked, fetch_settings, get_supabase_client, required_env, to_float
 from score_sourcing_opportunities import (
     conservative_fee_estimate,
@@ -80,6 +82,11 @@ def main() -> int:
         ).eq("sourcing_run_id", args.run_id).execute()
         return 0
     seeds = fetch_seeds(supabase, args.run_id, args.limit, args.offset)
+    if getattr(args, "seed_ids", None):
+        seeds = supabase.table("sourcing_seed_asins").select("*").in_("seed_id", args.seed_ids.split(",")).order("queue_position").execute().data or []
+    if seeds and all(seed.get("coverage_cycle_item_id") for seed in seeds):
+        from sourcing_catalog_recovery import run_chunk
+        return run_chunk(args, supabase, settings, token, seeds)
     from sourcing_platform_policy import platform_eligibility
     keepa_prices_by_asin = fetch_keepa_price_context_by_asin(supabase, [row.get("asin") for row in seeds])
     matching_context = fetch_matching_context(supabase)
@@ -174,6 +181,10 @@ def main() -> int:
                         rate_limit_message = str(error)
                         print(f"eBay sourcing search paused: {rate_limit_message}", flush=True)
                         break
+                    except EvidenceUnavailable as error:
+                        add_metrics(metrics, error.metrics)
+                        print(f"Listing unresolved: {error}", flush=True)
+                        continue
                     except EbayTransientError as error:
                         add_metrics(metrics, error.metrics)
                         transient_error = True
@@ -274,6 +285,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Search eBay Browse for MBOP sourcing candidates.")
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--limit", type=int, default=50, help="Seed ASINs to search.")
+    parser.add_argument("--seed-ids", help="Exact checkpoint chunk IDs, avoiding positional drift")
     parser.add_argument("--offset", type=int, default=0, help="Number of prioritized seed ASINs to skip.")
     parser.add_argument("--max-results-per-asin", type=int, default=200)
     parser.add_argument("--pause-seconds", type=float, default=1.0)
@@ -757,11 +769,10 @@ def enrich_item_with_detail(
     if router.enabled():
         try:
             detail, calls=router.get(str(item_id),summary=item,required=detail_plan.get('fields_missing_before') or [],viable=viable)
-        except ListingUnavailable:
+        except ListingUnavailable as error:
+            record["unavailable"] = True
             detail={**item,'estimatedAvailabilities':[{'estimatedAvailabilityStatus':'OUT_OF_STOCK','estimatedAvailableQuantity':0}]}
-            calls={}
-        except EvidenceUnavailable as error:
-            raise EbayTransientError(str(error)) from error
+            calls=error.metrics
         add_metrics(metrics,calls)
         detail_cache[cache_key]=detail
         record.update(success=True,outcome='success',provider=(detail.get('mbopEvidence') or {}).get('provider','browse'),fields_returned=returned_fields(detail))
@@ -798,19 +809,6 @@ def enrich_item_with_detail(
     record["fields_populated"] = populated_missing_fields(detail_plan.get("fields_missing_before") or [], item, merged)
     record["fields_remaining_missing"] = missing_fields(merged, detail_plan.get("fields_missing_before") or [])
     return merged, record, metrics
-
-
-class EbayRateLimitedError(RuntimeError):
-    def __init__(self, message: str, metrics: dict[str, int] | None = None, *, retry_at=None, resource='buy.browse'):
-        super().__init__(message)
-        self.metrics = metrics or empty_call_metrics()
-        self.retry_at,self.resource=retry_at,resource
-
-
-class EbayTransientError(RuntimeError):
-    def __init__(self, message: str, metrics: dict[str, int] | None = None):
-        super().__init__(message)
-        self.metrics = metrics or empty_call_metrics()
 
 
 def get_with_retries(url: str, *, call_type: str, **kwargs) -> tuple[requests.Response, dict[str, int]]:

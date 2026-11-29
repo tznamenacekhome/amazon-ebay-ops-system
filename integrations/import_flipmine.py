@@ -19,6 +19,7 @@ from run_sourcing_workflow import refresh_buyer_offer_history
 from ebay_sourcing_search import get_access_token, get_with_retries, end_user_context_header, map_item, is_allowed_candidate, EBAY_BROWSE_ITEM_URL, EbayRateLimitedError
 from ebay_browse_budget import production_budget, EbayQuotaPaused
 from ebay_listing_evidence import router_for, ListingUnavailable
+from ebay_provider_errors import EvidenceUnavailable
 from score_sourcing_opportunities import (fetch_matching_context, fetch_historical_status_by_key,
     fetch_keepa_price_context_by_asin, fetch_owned_units_by_asin, score_candidate_batches, snapshot_new_opportunities)
 from cleanup_sourcing_duplicate_asin_opportunities import enforce_one_open_opportunity_per_asin
@@ -34,13 +35,16 @@ def rpc(db, name, **args): return db.rpc(name, args).execute().data
 
 
 def row_capacity_wait(row):
-    wait=(row.get('evaluation') or {}).get('api_wait') or {}
+    evaluation=row.get('evaluation') or {}
+    wait=evaluation.get('api_wait') or evaluation.get('evidence_wait') or {}
+    if int(wait.get('attempts') or 0)>=6:
+        return EbayRateLimitedError('Listing requires operator review after bounded retries',retry_at='9999-01-01T00:00:00+00:00',resource='evidence_review')
     try:
         retry=dt.datetime.fromisoformat(wait['retry_at'].replace('Z','+00:00'))
     except (KeyError,ValueError,TypeError):
         return None
     if retry>dt.datetime.now(dt.UTC):
-        return EbayRateLimitedError('Saved listing verification awaits API capacity',retry_at=wait['retry_at'],resource=wait.get('resource','buy.browse'))
+        return EbayRateLimitedError('Saved listing verification awaits API capacity',retry_at=wait['retry_at'],resource='evidence' if evaluation.get('evidence_wait') else wait.get('resource','buy.browse'))
     return None
 
 
@@ -194,6 +198,8 @@ class FlipmineImporter:
                 if row['status'] in TERMINAL: continue
                 saved_wait=row_capacity_wait(row)
                 if saved_wait:
+                    if saved_wait.resource=='evidence_review':
+                        continue
                     deferred.append(saved_wait)
                     continue
                 self.heartbeat()
@@ -216,6 +222,14 @@ class FlipmineImporter:
                             pass
                     self.progress(tab_id,rows)
                     raise
+                except EvidenceUnavailable as error:
+                    attempts=int((row.get('evaluation') or {}).get('evidence_wait',{}).get('attempts') or 0)+1
+                    retry=error.retry_at or (dt.datetime.now(dt.UTC)+dt.timedelta(minutes=min(60*2**min(attempts-1,5),1440))).isoformat()
+                    self.row_update(tab_id,row,status='pending' if attempts<6 else 'failed',error=safe_error(error),
+                        evaluation={'evidence_wait':dict(error.diagnostic(),attempts=attempts,retry_at=retry)})
+                    if attempts<6:
+                        deferred.append(EbayRateLimitedError('Saved listing evidence unresolved',retry_at=retry,resource='evidence'))
+                    continue
                 except ListingUnavailable as error:
                     self.row_update(tab_id, row, status='excluded', error=safe_error(error))
                 except Exception as error:

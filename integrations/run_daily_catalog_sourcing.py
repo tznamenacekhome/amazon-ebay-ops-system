@@ -37,6 +37,7 @@ from sourcing_coverage_cycle import (
     mark_restricted_cycle_items,
     merge_seed_provenance,
     refresh_cycle_metrics,
+    paginate_cycle_items,
     seed_row_for_run,
 )
 from build_sourcing_seed_asins import fetch_fresh_restricted_asins
@@ -71,6 +72,17 @@ def main() -> int:
         print(f"Browse quota resets: {quota_snapshot.get('reset')}")
         return 0
 
+    args.run_id = args.run_id or str(uuid.uuid4())
+    acquired = supabase.rpc('catalog_executor_lease', {'p_owner':args.run_id,'p_action':'claim'}).execute().data
+    if not acquired:
+        raise RuntimeError('Another catalog executor holds the lease')
+    try:
+        return execute_catalog(args, supabase, settings, quota, quota_snapshot, budget)
+    finally:
+        supabase.rpc('catalog_executor_lease', {'p_owner':args.run_id,'p_action':'release'}).execute()
+
+
+def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
     os.environ["MBOP_CATALOG_DATABASE_GUARD"] = "1"
     wait_for_database(supabase)
     refresh_buyer_offer_history(args.run_id)
@@ -152,6 +164,10 @@ def main() -> int:
             min(args.seed_chunk_size, remaining_budget) if remaining_budget is not None else args.seed_chunk_size,
         )
         if not pending:
+            outstanding = refresh_cycle_metrics(supabase, cycle["coverage_cycle_id"], run_id=run_id)
+            if outstanding.get("remaining_count", 0) > 0:
+                stop_reason = "unresolved_listing_work"
+                break
             cycle_metrics = refresh_cycle_metrics(
                 supabase,
                 cycle["coverage_cycle_id"],
@@ -184,6 +200,8 @@ def main() -> int:
             last_queue_position = None
             continue
 
+        if not supabase.rpc("catalog_executor_lease", {"p_owner":run_id,"p_action":"renew"}).execute().data:
+            raise RuntimeError("Catalog executor lease lost")
         mark_items_status(supabase, [row["cycle_item_id"] for row in pending], "searching")
         chunk_seed_ids = insert_seed_rows(supabase, pending, run_id, cycle["coverage_cycle_id"])
         offset = searched_total
@@ -201,6 +219,7 @@ def main() -> int:
         ]
         if remaining_budget is not None:
             search_step.extend(["--max-api-calls", str(remaining_budget)])
+        search_step.extend(["--seed-ids", ",".join(chunk_seed_ids)])
         search_failed = False
         try:
             run_python(search_step)
@@ -220,26 +239,36 @@ def main() -> int:
                 "message": f"Search chunk failed before writing a summary at offset {offset}",
             }
         merge_ebay_search_summary(ebay_search_summary, search_summary)
-        searched_this_chunk = min(int_value(search_summary.get("searched_seed_count"), 0), search_limit)
-        calls_this_chunk = int_value(search_summary.get("api_call_count"), searched_this_chunk)
-        searched_items = pending[:searched_this_chunk]
+        explicit = search_summary.get('completed_seed_ids')
+        completed_ids = set(explicit) if explicit is not None else set(chunk_seed_ids[:int_value(search_summary.get('searched_seed_count'),0)])
+        attempted_ids = set(search_summary.get('attempted_seed_ids') or chunk_seed_ids[:len(completed_ids)])
+        searched_items = [item for item, sid in zip(pending,chunk_seed_ids) if sid in completed_ids]
+        searched_this_chunk = len(searched_items)
+        calls_this_chunk = int_value(search_summary.get('api_call_count'),0)
         searched_total += searched_this_chunk
         api_calls_used += calls_this_chunk
-        searched_asins_this_run.update(clean_asin(row.get("asin")) for row in searched_items if clean_asin(row.get("asin")))
-        last_queue_position = searched_items[-1]["queue_position"] if searched_items else last_queue_position
-
-        if searched_this_chunk > 0:
-            try:
-                score_chunk(supabase, run_id, chunk_seed_ids[:searched_this_chunk])
-            except (subprocess.CalledProcessError, DatabasePressureError):
-                mark_items_status(supabase, [row["cycle_item_id"] for row in pending], "retryable_failed")
-                stop_reason = "scoring_chunk_failed"
-                break
-            update_cycle_items_after_chunk(supabase, run_id, searched_items, calls_this_chunk)
-        refresh_cycle_metrics(supabase, cycle["coverage_cycle_id"], run_id=run_id)
-
-        if searched_this_chunk < len(pending):
-            mark_items_status(supabase, [row["cycle_item_id"] for row in pending[searched_this_chunk:]], "retryable_failed")
+        searched_asins_this_run.update(clean_asin(row.get('asin')) for row in searched_items if clean_asin(row.get('asin')))
+        last_queue_position = searched_items[-1]['queue_position'] if searched_items else last_queue_position
+        try:
+            # Also score valid discoveries from ASINs with an unresolved listing.
+            score_chunk(supabase,run_id,chunk_seed_ids)
+        except (subprocess.CalledProcessError,DatabasePressureError):
+            mark_items_status(supabase,[row['cycle_item_id'] for row in pending],'retryable_failed')
+            stop_reason='scoring_chunk_failed'
+            break
+        update_cycle_items_after_chunk(supabase,run_id,[item for item,sid in zip(pending,chunk_seed_ids) if sid in attempted_ids],calls_this_chunk,completed_ids=completed_ids,seed_metrics=search_summary.get("seed_metrics"))
+        for item,sid in zip(pending,chunk_seed_ids):
+            if sid in completed_ids:continue
+            status='paused' if sid in attempted_ids and explicit is not None else 'retryable_failed'
+            context=next((d for d in search_summary.get('diagnostics',[]) if d.get('cycle_item_id')==item['cycle_item_id']),None)
+            values={'processing_status':status,'updated_at':now_iso()}
+            if search_summary.get('stop_reason') and sid in attempted_ids:
+                values['next_retry_at']=(context or {}).get('retry_at') or (dt.datetime.now(dt.UTC)+dt.timedelta(minutes=5)).isoformat()
+            if context:
+                import json
+                values.update(last_error=json.dumps(context)[:2000],last_ebay_checked_at=now_iso())
+            supabase.table('sourcing_coverage_cycle_items').update(values).eq('cycle_item_id',item['cycle_item_id']).execute()
+        refresh_cycle_metrics(supabase,cycle['coverage_cycle_id'],run_id=run_id)
         if search_failed or search_summary.get("stop_reason") == "ebay_child_failed":
             stop_reason = str(search_summary.get("stop_reason") or "ebay_child_failed")
             if not daily_run_failed(stop_reason):
@@ -363,7 +392,7 @@ def recover_abandoned_searches(supabase, cycle_id):
 
 
 def daily_run_failed(stop_reason: str) -> bool:
-    return stop_reason in {"ebay_rate_limited", "ebay_transient_error", "ebay_child_failed", "database_pressure", "scoring_chunk_failed"}
+    return stop_reason in {"ebay_rate_limited", "ebay_transient_error", "ebay_child_failed", "database_pressure", "scoring_chunk_failed", "unresolved_listing_work"}
 
 
 def parse_args() -> argparse.Namespace:
@@ -525,7 +554,7 @@ def fetch_pending_cycle_items(supabase, cycle_id: str, limit: int) -> list[dict[
         supabase.table("sourcing_coverage_cycle_items")
         .select("*")
         .eq("coverage_cycle_id", cycle_id)
-        .in_("processing_status", ["pending", "retryable_failed"])
+        .or_(f"processing_status.in.(pending,retryable_failed),and(processing_status.eq.paused,next_retry_at.lte.{now_iso()})")
         .order("queue_position")
         .limit(limit)
         .execute()
@@ -541,7 +570,7 @@ def insert_seed_rows(supabase, items: list[dict[str, Any]], run_id: str, cycle_i
     return [row["seed_id"] for row in seeds]
 
 
-def update_cycle_items_after_chunk(supabase, run_id: str, items: list[dict[str, Any]], calls_used: int) -> None:
+def update_cycle_items_after_chunk(supabase, run_id: str, items: list[dict[str, Any]], calls_used: int, *, completed_ids=None, seed_metrics=None) -> None:
     if not items:
         return
     seed_rows = (
@@ -564,17 +593,21 @@ def update_cycle_items_after_chunk(supabase, run_id: str, items: list[dict[str, 
         updates.append(
             {
                 "cycle_item_id": item["cycle_item_id"],
-                "processing_status": "searched",
+                "processing_status": "searched" if completed_ids is None or seed_id in completed_ids else "paused",
                 "last_ebay_checked_at": now_iso(),
-                "browse_calls_used": base_item_calls + (1 if index < remainder_calls else 0),
-                "candidate_count": candidate_counts.get(seed_id, 0),
-                "qualifying_opportunity_count": opportunity_counts.get(seed_id, 0),
-                "last_error": None,
+                "browse_calls_used": int_value(item.get("browse_calls_used"),0) + (sum((seed_metrics or {}).get(seed_id,{}).get(k,0) for k in ("search_call_count","detail_call_count")) if seed_metrics is not None else base_item_calls + (1 if index < remainder_calls else 0)),
+                "candidate_count": int_value(item.get("candidate_count"),0) + candidate_counts.get(seed_id, 0),
+                "qualifying_opportunity_count": int_value(item.get("qualifying_opportunity_count"),0) + opportunity_counts.get(seed_id, 0),
+                "last_error": None if completed_ids is None or seed_id in completed_ids else item.get("last_error"),
                 "updated_at": now_iso(),
             }
         )
     for update in updates:
         item_id = update.pop("cycle_item_id")
+        if update["processing_status"] != "searched":
+            update.pop("last_error",None)
+        else:
+            update["next_retry_at"]=None
         supabase.table("sourcing_coverage_cycle_items").update(update).eq("cycle_item_id", item_id).execute()
 
 
@@ -681,9 +714,10 @@ def finish_daily_run(
     opportunity_type_counts = fetch_opportunity_type_counts(supabase, run_id)
     end_quota = quota_summary(fetch_browse_quota())
     update = {
-        "status": "failed" if daily_run_failed(stop_reason) else "completed",
+        "status": "failed" if stop_reason in {"ebay_transient_error","ebay_child_failed","database_pressure","scoring_chunk_failed"} else "partial" if metrics.get("remaining_count",0)>0 else "completed",
         "completed_at": now_iso(),
         "stop_reason": stop_reason,
+        "error_message": ((ebay_search_summary or {}).get("message") or "Unfinished catalog coverage retained: " + stop_reason) if metrics.get("remaining_count",0)>0 or daily_run_failed(stop_reason) else None,
         "ending_browse_quota_remaining": end_quota.get("remaining"),
         "asins_searched_this_run": searched_total,
         "cumulative_asins_searched": metrics.get("searched_count"),
@@ -733,6 +767,10 @@ def empty_ebay_search_summary() -> dict[str, Any]:
         "chunks": [],
         "search_call_count": 0,
         "detail_call_count": 0,
+        "trading_get_item_count": 0,
+        "trading_get_shipping_count": 0,
+        "trading_other_call_count": 0,
+        "failed_enrichment_count": 0,
         "retry_http_attempt_count": 0,
         "rate_limited_http_attempt_count": 0,
         "failed_search_call_count": 0,
@@ -777,7 +815,7 @@ def merge_ebay_search_summary(target: dict[str, Any], chunk: dict[str, Any]) -> 
         }
     )
     for key, value in chunk.items():
-        if isinstance(value, int) and key in target:
+        if isinstance(value, int):
             target[key] += value
     reason_counts = chunk.get("detail_reason_counts") or {}
     if isinstance(reason_counts, dict):
@@ -796,6 +834,9 @@ def merge_ebay_search_summary(target: dict[str, Any], chunk: dict[str, Any]) -> 
             )
             for key in ("calls", "missing_data_resolved", "decision_changed", "candidate_retained"):
                 row[key] += int(values.get(key) or 0)
+    if chunk.get("message"):
+        target["message"] = chunk["message"]
+    target.setdefault("diagnostics", []).extend(chunk.get("diagnostics", [])[:max(0,100-len(target.get("diagnostics",[])))])
     records = chunk.get("detail_call_records") or []
     if isinstance(records, list):
         target_records = target.setdefault("detail_call_records", [])
@@ -804,14 +845,7 @@ def merge_ebay_search_summary(target: dict[str, Any], chunk: dict[str, Any]) -> 
 
 
 def fetch_bucket_progress(supabase, cycle_id: str) -> dict[str, dict[str, int]]:
-    rows = (
-        supabase.table("sourcing_coverage_cycle_items")
-        .select("priority_bucket,processing_status")
-        .eq("coverage_cycle_id", cycle_id)
-        .execute()
-        .data
-        or []
-    )
+    rows = paginate_cycle_items(supabase,cycle_id,columns="priority_bucket,processing_status")
     result = {
         PRIORITY_RECENTLY_SOLD: {"total": 0, "searched": 0, "remaining": 0},
         PRIORITY_PURCHASED_NOT_SENT: {"total": 0, "searched": 0, "remaining": 0},
@@ -824,7 +858,7 @@ def fetch_bucket_progress(supabase, cycle_id: str) -> dict[str, dict[str, int]]:
         result[bucket]["total"] += 1
         if row.get("processing_status") == "searched":
             result[bucket]["searched"] += 1
-        if row.get("processing_status") in {"pending", "retryable_failed", "paused"}:
+        if row.get("processing_status") in {"pending", "retryable_failed", "paused", "searching"}:
             result[bucket]["remaining"] += 1
     return result
 

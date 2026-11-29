@@ -26,6 +26,28 @@ def item(title='Mario Kart 8 Deluxe Nintendo Switch', platform='Nintendo Switch'
                 categories=[{'categoryId':'139973','categoryName':'Video Games'}], **kwargs)
 
 class ImportTests(unittest.TestCase):
+    def test_incomplete_evidence_defers_only_that_row_and_never_completes_import(self):
+        from ebay_provider_errors import EvidenceUnavailable
+        tab={**self.tab,'source_hash':'saved'}
+        rows=[{**self.row,'status':'pending'},{**self.row,'row_number':3,'status':'pending'}]
+        def checkpoint_rpc(db,name,**args):
+            self.calls.append((name,copy.deepcopy(args)))
+            if name=='flipmine_claim_tab':return tab
+        with patch.object(fm,'rpc',side_effect=checkpoint_rpc),patch.object(fm,'read_rows',return_value=rows),\
+             patch.object(self.worker,'evaluation_context'),patch.object(self.worker,'heartbeat'),\
+             patch.object(self.worker,'process_row',side_effect=[EvidenceUnavailable('Unknown shipping'), 'evaluated']) as process,\
+             patch.object(fm,'production_budget',return_value=None),patch.object(fm,'wait_for_database'),\
+             patch.object(fm,'enforce_one_open_opportunity_per_asin'),patch.object(fm,'snapshot_new_opportunities'),\
+             patch.dict(os.environ,{'MBOP_EBAY_TRADING_ENRICHMENT':'false'}):
+            with self.assertRaises(fm.EbayRateLimitedError):self.worker.process_tab({'sheet_id':0,'tab_name':'Saved'})
+        self.assertEqual(process.call_count,2)
+        self.assertEqual(rows[0]['status'],'pending');self.assertEqual(rows[1]['status'],'evaluated')
+        self.assertTrue(rows[0]['evaluation']['evidence_wait']['retry_at'])
+        self.assertFalse(any(name=='flipmine_tab_evaluated' for name,_ in self.calls))
+    def test_saved_evidence_review_requires_operator_and_cannot_become_complete(self):
+        row={'evaluation':{'evidence_wait':{'attempts':6,'retry_at':'2000-01-01T00:00:00Z'}}}
+        wait=fm.row_capacity_wait(row)
+        self.assertEqual(wait.resource,'evidence_review')
     def setUp(self):
         self.db = DB(); self.calls = []
         self.tab = dict(tab_id=str(uuid.uuid4()), sourcing_run_id=str(uuid.uuid4()))

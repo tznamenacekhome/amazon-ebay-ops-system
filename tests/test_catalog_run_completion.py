@@ -11,6 +11,25 @@ from score_sourcing_opportunities import scoring_run_update, fetch_candidates
 
 
 class CatalogCompletionTests(unittest.TestCase):
+    def test_bucket_counts_include_second_page_and_inflight(self):
+        import run_daily_catalog_sourcing as catalog
+        db=MagicMock();q=db.table.return_value
+        for method in ('select','eq','order','range'):getattr(q,method).return_value=q
+        q.execute.side_effect=[SimpleNamespace(data=[{'priority_bucket':'3_catalog_remaining','processing_status':'searched'} for _ in range(1000)]),
+            SimpleNamespace(data=[{'priority_bucket':'3_catalog_remaining','processing_status':'searching'}])]
+        counts=catalog.fetch_bucket_progress(db,'cycle')
+        self.assertEqual(counts['3_catalog_remaining'],{'total':1001,'searched':1000,'remaining':1})
+        q.order.assert_called_with('cycle_item_id')
+    def test_parent_preserves_provider_counters_and_failure_context(self):
+        from run_daily_catalog_sourcing import empty_ebay_search_summary,merge_ebay_search_summary
+        summary=empty_ebay_search_summary()
+        merge_ebay_search_summary(summary,{'trading_get_item_count':3,'trading_get_shipping_count':2,
+            'failed_enrichment_count':1,'message':'Missing shipping','stop_reason':'ebay_transient_error',
+            'diagnostics':[{'asin':'B000000001','ebay_item_id':'v1|123|0','retry_at':'2099-01-01T00:00:00Z'}]})
+        self.assertEqual(summary['trading_get_item_count'],3)
+        self.assertEqual(summary['trading_get_shipping_count'],2)
+        self.assertEqual(summary['message'],'Missing shipping')
+        self.assertEqual(summary['diagnostics'][0]['ebay_item_id'],'v1|123|0')
     def test_candidates_are_fetched_lazily_without_skipping_page_boundary(self):
         db = MagicMock()
         query = db.table.return_value

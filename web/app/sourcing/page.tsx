@@ -2514,6 +2514,7 @@ function parseCommaList(value: string) {
 }
 
 function sourcingRunStatusLabel(run: SourcingRun) {
+  if (run.status === "partial") return "Partial";
   const stopReason = sourcingRunStopReason(run);
   if (isQuotaStop(stopReason)) return "Out of quota";
   if (stopReason === "quota_reserve_reached") return "Run budget reached";
@@ -2521,6 +2522,7 @@ function sourcingRunStatusLabel(run: SourcingRun) {
 }
 
 function sourcingRunMessage(run: SourcingRun) {
+  if (run.error_message) return run.error_message;
   const stopReason = sourcingRunStopReason(run);
   if (isQuotaStop(stopReason)) {
     const reset = sourcingRunQuotaReset(run);

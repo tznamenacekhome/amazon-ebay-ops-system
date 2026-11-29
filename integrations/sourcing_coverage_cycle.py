@@ -353,43 +353,15 @@ def dismiss_open_opportunities_for_restricted_asins(supabase, restricted_asins: 
 
 
 def refresh_cycle_metrics(supabase, cycle_id: str, *, run_id: str | None = None, stop_reason: str | None = None) -> dict[str, Any]:
-    rows = paginate_cycle_items(supabase, cycle_id)
-    total = len(rows)
-    searched = len([row for row in rows if row.get("processing_status") == "searched"])
-    failed = len([row for row in rows if row.get("processing_status") == "retryable_failed"])
-    remaining = len([row for row in rows if row.get("processing_status") in {"pending", "retryable_failed", "paused"}])
-    browse_calls = sum(int_value(row.get("browse_calls_used")) for row in rows)
-    candidates = sum(int_value(row.get("candidate_count")) for row in rows)
-    opportunities = sum(int_value(row.get("qualifying_opportunity_count")) for row in rows)
-    counts = {
-        PRIORITY_RECENTLY_SOLD: len([row for row in rows if row.get("priority_bucket") == PRIORITY_RECENTLY_SOLD]),
-        PRIORITY_PURCHASED_NOT_SENT: len([row for row in rows if row.get("priority_bucket") == PRIORITY_PURCHASED_NOT_SENT]),
-        PRIORITY_CATALOG_REMAINING: len([row for row in rows if row.get("priority_bucket") == PRIORITY_CATALOG_REMAINING]),
-    }
-    completion = round((searched / total) * 100, 2) if total else 0
-    update = {
-        "total_eligible_asins": total,
-        "priority_1_count": counts[PRIORITY_RECENTLY_SOLD],
-        "priority_2_count": counts[PRIORITY_PURCHASED_NOT_SENT],
-        "priority_3_count": counts[PRIORITY_CATALOG_REMAINING],
-        "searched_count": searched,
-        "remaining_count": remaining,
-        "failed_count": failed,
-        "total_browse_calls": browse_calls,
-        "total_candidates_found": candidates,
-        "total_qualifying_opportunities": opportunities,
-        "completion_percentage": completion,
-        "updated_at": now_iso(),
-    }
-    if run_id:
-        update["last_run_id"] = run_id
-    if stop_reason:
-        update["last_stop_reason"] = stop_reason
-    if remaining == 0 and total > 0:
-        update["status"] = "completed"
-        update["completed_at"] = now_iso()
-    supabase.table("sourcing_coverage_cycles").update(update).eq("coverage_cycle_id", cycle_id).execute()
-    return update
+    result = supabase.rpc('catalog_cycle_refresh', {'p_cycle':cycle_id}).execute().data
+    if not isinstance(result,dict):
+        raise RuntimeError('Invalid catalog cycle metrics response')
+    updates={}
+    if run_id:updates['last_run_id']=run_id
+    if stop_reason:updates['last_stop_reason']=stop_reason
+    if updates:
+        supabase.table('sourcing_coverage_cycles').update(updates).eq('coverage_cycle_id',cycle_id).execute()
+    return result
 
 
 def int_value(value: Any) -> int:
@@ -399,14 +371,15 @@ def int_value(value: Any) -> int:
         return 0
 
 
-def paginate_cycle_items(supabase, cycle_id: str) -> list[dict[str, Any]]:
+def paginate_cycle_items(supabase, cycle_id: str, columns="*") -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     start = 0
     while True:
         response = (
             supabase.table("sourcing_coverage_cycle_items")
-            .select("*")
+            .select(columns)
             .eq("coverage_cycle_id", cycle_id)
+            .order("cycle_item_id")
             .range(start, start + 999)
             .execute()
         )

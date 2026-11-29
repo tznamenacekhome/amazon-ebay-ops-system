@@ -1,0 +1,147 @@
+"""Durable listing checkpoints for the existing catalog search/evaluation pipeline."""
+from __future__ import annotations
+import datetime as dt
+import json
+
+from ebay_provider_errors import EvidenceUnavailable, EbayRateLimitedError, EbayTransientError, ListingUnavailable
+
+
+def now():
+    return dt.datetime.now(dt.UTC)
+
+
+def checkpoint(db, run, item, listing, **values):
+    return db.rpc('catalog_listing_checkpoint', dict(p_owner=run, p_cycle_item=item,
+                  p_item=listing, p_values=values)).execute().data
+
+
+def listing_work(db, item, *, outstanding=False):
+    query = db.table('sourcing_catalog_listing_work').select('*').eq('cycle_item_id', item)
+    if outstanding:
+        query = query.neq('status', 'resolved')
+    return query.order('ebay_item_id').limit(1000).execute().data or []
+
+
+def defer(db, run, work, error):
+    attempts = int(work.get('attempts') or 0) + 1
+    retry = now() + dt.timedelta(minutes=min(60 * 2 ** min(attempts - 1, 5), 1440))
+    if error.retry_at:
+        retry = max(retry, dt.datetime.fromisoformat(error.retry_at.replace('Z', '+00:00')))
+    return checkpoint(db, run, work['cycle_item_id'], work['ebay_item_id'], attempt=True,
+        status='review' if attempts >= 6 and error.classification == 'incomplete_evidence' else 'pending',
+        next_retry_at=None if attempts >= 6 and error.classification == 'incomplete_evidence' else retry.isoformat(),
+        diagnostics=error.diagnostic())
+
+
+def run_chunk(args, db, settings, token, seeds):
+    # Importing evaluator functions is safe: provider exception identity lives in
+    # ebay_provider_errors, never in this executable module's identity.
+    import ebay_sourcing_search as search
+    from sourcing_platform_policy import platform_eligibility
+    from score_sourcing_opportunities import fetch_keepa_price_context_by_asin, fetch_matching_context
+    prices = fetch_keepa_price_context_by_asin(db, [s['asin'] for s in seeds])
+    matching = fetch_matching_context(db)
+    metrics = search.empty_metrics()
+    completed, attempted, diagnostics = [], [], []
+    cache = {}
+    seed_metrics = {}
+    stop = None
+    for seed in seeds:
+        if not db.rpc('catalog_executor_lease', {'p_owner':args.run_id,'p_action':'renew'}).execute().data:
+            raise RuntimeError('Catalog executor lease lost')
+        cid = seed['coverage_cycle_item_id']
+        item = db.table('sourcing_coverage_cycle_items').select('discovery_completed_at').eq('cycle_item_id',cid).single().execute().data
+        attempted.append(seed['seed_id'])
+        before=dict(metrics)
+        try:
+            if platform_eligibility(seed)['result'] != 'pass':
+                completed.append(seed['seed_id'])
+                continue
+            if not item.get('discovery_completed_at'):
+                for query in search.search_queries_for_seed(seed):
+                    if args.max_api_calls is not None and search.total_browse_calls(metrics) >= args.max_api_calls:
+                        raise EbayRateLimitedError('Catalog discovery budget exhausted')
+                    items, calls = search.search_ebay(token,query,settings,args.max_results_per_asin)
+                    search.add_metrics(metrics,calls)
+                    metrics['search_results_returned_count'] += len(items)
+                    # Save every detail-eligible discovery before enrichment. A
+                    # crash cannot erase later listings already returned by search.
+                    for item_payload in items:
+                        summary = search.tag_search_context(item_payload,query)
+                        row = search.map_item(seed,summary)
+                        decision = search.candidate_decision(row,seed,settings,prices,matching)
+                        if search.should_reject_summary(decision):
+                            search.increment_summary_filter(metrics,decision)
+                            continue
+                        listing = summary.get('itemId')
+                        if not listing:
+                            continue
+                        checkpoint(db,args.run_id,cid,listing,query=query,summary_json=summary)
+                db.table('sourcing_coverage_cycle_items').update({'discovery_completed_at':now().isoformat(),
+                    'last_ebay_checked_at':now().isoformat()}).eq('cycle_item_id',cid).execute()
+            work_rows = listing_work(db,cid,outstanding=True)
+            for work in work_rows:
+                if not db.rpc('catalog_executor_lease', {'p_owner':args.run_id,'p_action':'renew'}).execute().data:
+                    raise RuntimeError('Catalog executor lease lost')
+                if work['status'] == 'review':
+                    continue
+                if work.get('next_retry_at') and dt.datetime.fromisoformat(work['next_retry_at'].replace('Z','+00:00')) > now():
+                    continue
+                summary = work['summary_json']
+                row = search.map_item(seed,summary)
+                decision = search.candidate_decision(row,seed,settings,prices,matching)
+                plan = search.detail_plan_for_candidate(row,decision)
+                record={}
+                try:
+                    # Retry observations must be fresh under normal router TTLs;
+                    # retained discovery context cannot authorize a stale purchase.
+                    if plan['required'] or work['attempts']:
+                        detail, record, calls = search.enrich_item_with_detail(token,summary,seed,work['query'],settings,
+                            plan,cache,viable=lambda p: not search.should_reject_summary(search.candidate_decision(
+                                search.map_item(seed,p),seed,settings,prices,matching)))
+                        search.add_metrics(metrics,calls)
+                        row = search.map_item(seed,detail)
+                        decision = search.candidate_decision(row,seed,settings,prices,matching)
+                    if not search.should_reject_summary(decision) and search.is_allowed_candidate(row,row.get('raw_ebay_json') or {},settings,seed):
+                        # Existing pair uniqueness and normal scoring own decisions,
+                        # opportunity history, holds and actionable deduplication.
+                        db.table('sourcing_ebay_candidates').upsert(row,on_conflict='ebay_item_id,asin').execute()
+                    checkpoint(db,args.run_id,cid,work['ebay_item_id'],status='resolved',attempt=True,
+                               next_retry_at=None,diagnostics={'classification':'unavailable' if record.get('unavailable') else 'evaluated'})
+                except ListingUnavailable as error:
+                    search.add_metrics(metrics,error.metrics)
+                    checkpoint(db,args.run_id,cid,work['ebay_item_id'],status='resolved',attempt=True,
+                               next_retry_at=None,diagnostics={'classification':'unavailable','message':str(error)})
+                except EvidenceUnavailable as error:
+                    error.context.update(asin=seed['asin'],ebay_item_id=work['ebay_item_id'],cycle_item_id=cid,query=work['query'])
+                    search.add_metrics(metrics,error.metrics)
+                    defer(db,args.run_id,work,error)
+                    diagnostics.append(error.diagnostic())
+                    continue
+                except (EbayRateLimitedError,EbayTransientError) as error:
+                    error.context.update(asin=seed['asin'],ebay_item_id=work['ebay_item_id'],cycle_item_id=cid)
+                    defer(db,args.run_id,work,error)
+                    raise
+            unresolved = listing_work(db,cid,outstanding=True)
+            retries = [w['next_retry_at'] for w in unresolved if w.get('next_retry_at')]
+            db.table('sourcing_coverage_cycle_items').update({
+                'next_retry_at':min(retries) if retries else None,
+                'last_error':json.dumps(unresolved[0]['diagnostics'])[:2000] if unresolved else None,
+                'last_ebay_checked_at':now().isoformat()}).eq('cycle_item_id',cid).execute()
+            if not unresolved:
+                completed.append(seed['seed_id'])
+        except (EbayRateLimitedError,EbayTransientError) as error:
+            search.add_metrics(metrics,error.metrics)
+            diagnostics.append(error.diagnostic())
+            stop = 'ebay_rate_limited' if isinstance(error,EbayRateLimitedError) else 'ebay_transient_error'
+            break
+        finally:
+            seed_metrics[seed['seed_id']]={k:int(v)-int(before.get(k) or 0) for k,v in metrics.items() if isinstance(v,int)}
+    summary = dict(metrics, searched_seed_count=len(completed), requested_seed_count=len(seeds),
+        completed_seed_ids=completed,attempted_seed_ids=attempted,seed_metrics=seed_metrics,offset=args.offset,
+        api_call_count=search.total_browse_calls(metrics),stop_reason=stop,
+        rate_limited=stop=='ebay_rate_limited',diagnostics=diagnostics[:100],
+        message=diagnostics[-1]['message'] if diagnostics else None)
+    db.table('sourcing_runs').update({'raw_summary_json':{'ebay_search':summary}}).eq('sourcing_run_id',args.run_id).execute()
+    print('CATALOG_CHUNK '+json.dumps(summary,default=str),flush=True)
+    return 0

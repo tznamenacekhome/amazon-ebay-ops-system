@@ -1634,7 +1634,7 @@ async function fetchLatestSourcingRunIds(sourceMode: string) {
   const { data, error } = await supabase
     .from("sourcing_runs")
     .select("sourcing_run_id,run_type,started_at")
-    .eq("status", "completed")
+    .in("status", ["completed", "partial"])
     .in("run_type", wantedModes)
     .order("started_at", { ascending: false })
     .limit(20);

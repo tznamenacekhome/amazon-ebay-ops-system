@@ -1,0 +1,2498 @@
+{
+  "scope": "104 absent ASINs; bounded read-only current normal eligibility investigation",
+  "classifications": [
+    {
+      "asin": "B00004SVXW",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "NES"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00004SVXW",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 1500.0,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B00004TTTT",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "Game Boy Color"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00004TTTT",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 88.02,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B00004U1PK",
+      "classification": "indeterminate",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "unresolved",
+        "reason": "Sourcing platform or physical format is unresolved; eligibility is not established.",
+        "platforms": [],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00004U1PK",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 99.89,
+      "reason": "Requires complete current normal eligibility checks; no automatic reopening"
+    },
+    {
+      "asin": "B00005AV8W",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "NES"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00005AV8W",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 343.39,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B00005B8FZ",
+      "classification": "indeterminate",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "unresolved",
+        "reason": "Sourcing platform or physical format is unresolved; eligibility is not established.",
+        "platforms": [],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00005B8FZ",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 226.5,
+      "reason": "Requires complete current normal eligibility checks; no automatic reopening"
+    },
+    {
+      "asin": "B00005ME66",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Platform excluded by operator sourcing preference.",
+        "platforms": [
+          "Dreamcast"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00005ME66",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 149.99,
+      "reason": "Platform excluded by operator sourcing preference."
+    },
+    {
+      "asin": "B00005NK1B",
+      "classification": "indeterminate",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "unresolved",
+        "reason": "Sourcing platform or physical format is unresolved; eligibility is not established.",
+        "platforms": [],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00005NK1B",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 100.18,
+      "reason": "Requires complete current normal eligibility checks; no automatic reopening"
+    },
+    {
+      "asin": "B00005NN7C",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "Game Boy Color"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00005NN7C",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 264.46,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B00005Q8LV",
+      "classification": "held_or_suppressed",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Platform excluded by operator sourcing preference.",
+        "platforms": [
+          "Gamecube"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00005Q8LV",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 185.54
+    },
+    {
+      "asin": "B0000631W0",
+      "classification": "indeterminate",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "unresolved",
+        "reason": "Sourcing platform or physical format is unresolved; eligibility is not established.",
+        "platforms": [],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B0000631W0",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 58.05,
+      "reason": "Requires complete current normal eligibility checks; no automatic reopening"
+    },
+    {
+      "asin": "B000069BC8",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "Nintendo 64"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B000069BC8",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 675.0,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B00008RUYZ",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Platform excluded by operator sourcing preference.",
+        "platforms": [
+          "PS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00008RUYZ",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 70.24,
+      "reason": "Platform excluded by operator sourcing preference."
+    },
+    {
+      "asin": "B00009WAUB",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Platform excluded by operator sourcing preference.",
+        "platforms": [
+          "Gamecube"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00009WAUB",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 2678.6,
+      "reason": "Platform excluded by operator sourcing preference."
+    },
+    {
+      "asin": "B00009YEJK",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "Game Boy Advance"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00009YEJK",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 1120.2,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B0000A1HVX",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Platform excluded by operator sourcing preference.",
+        "platforms": [
+          "PS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B0000A1HVX",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 62.55,
+      "reason": "Platform excluded by operator sourcing preference."
+    },
+    {
+      "asin": "B0000AUFQ3",
+      "classification": "held_or_suppressed",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Platform excluded by operator sourcing preference.",
+        "platforms": [
+          "PS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B0000AUFQ3",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 100.0
+    },
+    {
+      "asin": "B0001B167O",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Platform excluded by operator sourcing preference.",
+        "platforms": [
+          "Gamecube"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B0001B167O",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 193.5,
+      "reason": "Platform excluded by operator sourcing preference."
+    },
+    {
+      "asin": "B0002ILS1U",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Platform excluded by operator sourcing preference.",
+        "platforms": [
+          "Gamecube"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B0002ILS1U",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 299.0,
+      "reason": "Platform excluded by operator sourcing preference."
+    },
+    {
+      "asin": "B0002T7ZHA",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "Game Boy Advance"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B0002T7ZHA",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 135.0,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B00069ZIN4",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00069ZIN4",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 43.19,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B0009AGDYS",
+      "classification": "indeterminate",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "unresolved",
+        "reason": "Sourcing platform or physical format is unresolved; eligibility is not established.",
+        "platforms": [],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B0009AGDYS",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 149.96,
+      "reason": "Requires complete current normal eligibility checks; no automatic reopening"
+    },
+    {
+      "asin": "B0009WPT8W",
+      "classification": "indeterminate",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Explicit operator platform preference; normal sourcing safeguards still apply.",
+        "platforms": [
+          "Switch"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B0009WPT8W",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 88.25,
+      "reason": "Requires complete current normal eligibility checks; no automatic reopening"
+    },
+    {
+      "asin": "B000B8J7JQ",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Platform excluded by operator sourcing preference.",
+        "platforms": [
+          "Gamecube"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B000B8J7JQ",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 463.95,
+      "reason": "Platform excluded by operator sourcing preference."
+    },
+    {
+      "asin": "B000BFIASS",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B000BFIASS",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 68.99,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B000BT4ABA",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B000BT4ABA",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 88.19,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B000CC58VM",
+      "classification": "held_or_suppressed",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Platform excluded by operator sourcing preference.",
+        "platforms": [
+          "Gamecube"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B000CC58VM",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 72.45
+    },
+    {
+      "asin": "B000CC5J52",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Platform excluded by operator sourcing preference.",
+        "platforms": [
+          "Gamecube"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B000CC5J52",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 92.93,
+      "reason": "Platform excluded by operator sourcing preference."
+    },
+    {
+      "asin": "B000E4FD9K",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B000E4FD9K",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 50.66,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B000FICVGS",
+      "classification": "indeterminate",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "unresolved",
+        "reason": "Sourcing platform or physical format is unresolved; eligibility is not established.",
+        "platforms": [],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B000FICVGS",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 54.03,
+      "reason": "Requires complete current normal eligibility checks; no automatic reopening"
+    },
+    {
+      "asin": "B000GBMDRG",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "NES"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B000GBMDRG",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 487.32,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B000GE9YDY",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B000GE9YDY",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 35.55,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B000N53WXO",
+      "classification": "indeterminate",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "unresolved",
+        "reason": "Sourcing platform or physical format is unresolved; eligibility is not established.",
+        "platforms": [],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B000N53WXO",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 59.97,
+      "reason": "Requires complete current normal eligibility checks; no automatic reopening"
+    },
+    {
+      "asin": "B000NKPFFM",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B000NKPFFM",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 94.58,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B000OE3MG6",
+      "classification": "indeterminate",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "unresolved",
+        "reason": "Sourcing platform or physical format is unresolved; eligibility is not established.",
+        "platforms": [],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B000OE3MG6",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 72.98,
+      "reason": "Requires complete current normal eligibility checks; no automatic reopening"
+    },
+    {
+      "asin": "B000RGIB08",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B000RGIB08",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 65.55,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B000V1OUU4",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "PS 3"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B000V1OUU4",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 173.96,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B000VXBQ6S",
+      "classification": "indeterminate",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "unresolved",
+        "reason": "Sourcing platform or physical format is unresolved; eligibility is not established.",
+        "platforms": [],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B000VXBQ6S",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 604.98,
+      "reason": "Requires complete current normal eligibility checks; no automatic reopening"
+    },
+    {
+      "asin": "B000WDUGB8",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B000WDUGB8",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 98.55,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B000XJD33E",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B000XJD33E",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 30.55,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B0013RFTAA",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B0013RFTAA",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 26.13,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B0014468XE",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Explicit operator platform preference; normal sourcing safeguards still apply.",
+        "platforms": [
+          "PC"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B0014468XE",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 37.75,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B0017HPSIO",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B0017HPSIO",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 119.0,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B001AZ7RH8",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B001AZ7RH8",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 34.93,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B001BZ691C",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B001BZ691C",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 49.93,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B001C0L7KY",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B001C0L7KY",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 51.55,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B001CJD0HI",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B001CJD0HI",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 30.38,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B001CRO8U8",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B001CRO8U8",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 55.55,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B001EQPDO2",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B001EQPDO2",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 51.55,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B001NJMMHG",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B001NJMMHG",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 505.96,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B001NPLD34",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B001NPLD34",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 55.18,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B001O1OBFY",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B001O1OBFY",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 777.88,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B001PA0FC2",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B001PA0FC2",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 115.14,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B001PGW3IK",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B001PGW3IK",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 85.16,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B001US2N3S",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Platform excluded by operator sourcing preference.",
+        "platforms": [
+          "Gamecube"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B001US2N3S",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 159.98,
+      "reason": "Platform excluded by operator sourcing preference."
+    },
+    {
+      "asin": "B001Y8DJOQ",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B001Y8DJOQ",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 49.89,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B00286JD8O",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00286JD8O",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 159.99,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B002AU0HZQ",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B002AU0HZQ",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 67.55,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B002JQ43BU",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B002JQ43BU",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 31.53,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B002N5KV40",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B002N5KV40",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 705.14,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B002TVBU02",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B002TVBU02",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 59.55,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B0031P6WXK",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B0031P6WXK",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 32.54,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B003FBL86Q",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B003FBL86Q",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 124.99,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B003KPZWNM",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B003KPZWNM",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 42.41,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B003LDKLNO",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B003LDKLNO",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 29.99,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B003MP5JCO",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B003MP5JCO",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 53.55,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B003P8O16S",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "Wii"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B003P8O16S",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 19.72,
+      "reason": "Below existing minimum Amazon price"
+    },
+    {
+      "asin": "B003VKLAAA",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B003VKLAAA",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 53.55,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B003VURYJG",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B003VURYJG",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 85.13,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B004393I0I",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B004393I0I",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 59.39,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B004S0PMWE",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B004S0PMWE",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 51.0,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B0050SVMCC",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B0050SVMCC",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 49.95,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B006GJWXXQ",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B006GJWXXQ",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 83.98,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B008DQF8MI",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B008DQF8MI",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 33.93,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B00B98HHAI",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00B98HHAI",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 37.28,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B00BGGIWZM",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Explicit operator platform preference; normal sourcing safeguards still apply.",
+        "platforms": [
+          "PC"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00BGGIWZM",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 24.98,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B00CW3E950",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Cartridge-based platform excluded by sourcing policy.",
+        "platforms": [
+          "DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00CW3E950",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 64.99,
+      "reason": "Cartridge-based platform excluded by sourcing policy."
+    },
+    {
+      "asin": "B00GQT1LNO",
+      "classification": "held_or_suppressed",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Explicit operator platform preference; normal sourcing safeguards still apply.",
+        "platforms": [
+          "3DS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00GQT1LNO",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 121.97
+    },
+    {
+      "asin": "B00JUFSH5G",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "Xbox One"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00JUFSH5G",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 18.97,
+      "reason": "Below existing minimum Amazon price"
+    },
+    {
+      "asin": "B00KF7BEFS",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "PS 4"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00KF7BEFS",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 25.13,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B00NGJFIAO",
+      "classification": "indeterminate",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "unresolved",
+        "reason": "Sourcing platform or physical format is unresolved; eligibility is not established.",
+        "platforms": [],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00NGJFIAO",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 125.11,
+      "reason": "Requires complete current normal eligibility checks; no automatic reopening"
+    },
+    {
+      "asin": "B00ZJEIVB2",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "PS 4"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00ZJEIVB2",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 21.1,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B01BCMBJKE",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "Xbox One"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B01BCMBJKE",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 14.93,
+      "reason": "Below existing minimum Amazon price"
+    },
+    {
+      "asin": "B07BMHJ1GL",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "Xbox One"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B07BMHJ1GL",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 23.42,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B07D62Y1KQ",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Explicit operator platform preference; normal sourcing safeguards still apply.",
+        "platforms": [
+          "Switch"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B07D62Y1KQ",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 39.98,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B07FYS9TQC",
+      "classification": "held_or_suppressed",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Platform excluded by operator sourcing preference.",
+        "platforms": [
+          "PS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B07FYS9TQC",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 145.94
+    },
+    {
+      "asin": "B07X5GC58X",
+      "classification": "held_or_suppressed",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Explicit operator platform preference; normal sourcing safeguards still apply.",
+        "platforms": [
+          "Switch"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B07X5GC58X",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 59.04
+    },
+    {
+      "asin": "B07YLGXLYQ",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "Xbox One"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B07YLGXLYQ",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0.0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": "2026-11-28"
+      },
+      "keepa_catalog_price": 24.48,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B08C7PWNFV",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "PS 4"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B08C7PWNFV",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0.0,
+        "sales_shipped_last_30_days": 0.0,
+        "snapshot_date": "2026-11-28"
+      },
+      "keepa_catalog_price": 21.64,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B0BDWYGB4K",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Explicit operator platform preference; normal sourcing safeguards still apply.",
+        "platforms": [
+          "Switch"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B0BDWYGB4K",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 24.95,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B0CSF12BDQ",
+      "classification": "held_or_suppressed",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Explicit operator platform preference; normal sourcing safeguards still apply.",
+        "platforms": [
+          "Switch"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B0CSF12BDQ",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 57.99
+    },
+    {
+      "asin": "B0036EBAJ2",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "Wii"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B0036EBAJ2",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 34.04,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B0050SYBL6",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "Xbox 360"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B0050SYBL6",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 73.98,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B00821HMDM",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "Xbox 360"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00821HMDM",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 21.99,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B00M6N2L3I",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "PS 3"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00M6N2L3I",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 73.96,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B00TKLFOO2",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "PS 4"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B00TKLFOO2",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 23.9,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B017L187LE",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "Xbox One"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B017L187LE",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 21.73,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B01GKF7SLW",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "PS 4"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B01GKF7SLW",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 51.98,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B01JCV26KO",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "PS 4"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B01JCV26KO",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 21.63,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B01LVYM8J9",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Platform excluded by operator sourcing preference.",
+        "platforms": [
+          "PS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B01LVYM8J9",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 34.52,
+      "reason": "Platform excluded by operator sourcing preference."
+    },
+    {
+      "asin": "B01LW6D67I",
+      "classification": "no_longer_eligible",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "blocked",
+        "reason": "Platform excluded by operator sourcing preference.",
+        "platforms": [
+          "PS"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B01LW6D67I",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 45.04,
+      "reason": "Platform excluded by operator sourcing preference."
+    },
+    {
+      "asin": "B07BBDZGTN",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Explicit operator platform preference; normal sourcing safeguards still apply.",
+        "platforms": [
+          "Switch"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B07BBDZGTN",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 69.28,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B07DPKY4XP",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "PS 4"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B07DPKY4XP",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 47.08,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B09GXPQMHN",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "PS 4"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B09GXPQMHN",
+        "skip": false,
+        "current_inventory_units": 12,
+        "aged_units_over_30_days": 0.0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": "2026-11-28"
+      },
+      "keepa_catalog_price": 25.3,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    },
+    {
+      "asin": "B006WQR3GA",
+      "classification": "eligible_omitted",
+      "platform": {
+        "version": "sourcing_platform_policy_v3",
+        "result": "pass",
+        "reason": "Platform permitted; normal sourcing safeguards still apply.",
+        "platforms": [
+          "Xbox 360"
+        ],
+        "source": "shared sourcing platform business policy"
+      },
+      "later_seed_runs": [],
+      "inventory_gate": {
+        "asin": "B006WQR3GA",
+        "skip": false,
+        "current_inventory_units": 0,
+        "aged_units_over_30_days": 0,
+        "sales_shipped_last_30_days": 0,
+        "snapshot_date": null
+      },
+      "keepa_catalog_price": 33.94,
+      "reason": "Passes current normal catalog seed builder under ASIN-scoped read-only inputs"
+    }
+  ],
+  "eligible_recovery_asins": [
+    "B000V1OUU4",
+    "B0014468XE",
+    "B0036EBAJ2",
+    "B0050SYBL6",
+    "B006WQR3GA",
+    "B00821HMDM",
+    "B00BGGIWZM",
+    "B00KF7BEFS",
+    "B00M6N2L3I",
+    "B00TKLFOO2",
+    "B00ZJEIVB2",
+    "B017L187LE",
+    "B01GKF7SLW",
+    "B01JCV26KO",
+    "B07BBDZGTN",
+    "B07BMHJ1GL",
+    "B07D62Y1KQ",
+    "B07DPKY4XP",
+    "B07YLGXLYQ",
+    "B08C7PWNFV",
+    "B09GXPQMHN",
+    "B0BDWYGB4K"
+  ]
+}
