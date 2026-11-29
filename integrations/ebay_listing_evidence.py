@@ -297,12 +297,16 @@ class ListingRouter:
                     if provider==TRADING_RESOURCE:
                         self.event('fallback_missing_exact_variation',provider)
                         failures.append('Trading variation requires Browse verification')
+                        incomplete.append('exact_variation')
+                        attempts.append({'provider':provider,'classification':'incomplete_evidence','missing_fields':['exact_variation']})
                         continue
                     raise EvidenceUnavailable('Exact purchasable variation requires review')
                 if (payload.get('price') or {}).get('currency')!='USD' and not self.terminal(payload):
                     if provider==TRADING_RESOURCE:
                         self.event('fallback_missing_currency',provider)
                         failures.append('Trading currency requires Browse verification')
+                        incomplete.append('currency')
+                        attempts.append({'provider':provider,'classification':'incomplete_evidence','missing_fields':['currency']})
                         continue
                     raise EvidenceUnavailable('US pricing currency remains unverified')
                 if self.terminal(payload):
@@ -327,6 +331,7 @@ class ListingRouter:
                     self.event('fallback_missing_'+missing[0],provider)
                     incomplete.extend(missing)
                     failures.append('Trading incomplete: '+','.join(missing))
+                    attempts.append({'provider':provider,'classification':'incomplete_evidence','missing_fields':missing})
                     continue
                 if shipping and not self.shipping_verified(payload):
                     missing.append('buyer_shipping')

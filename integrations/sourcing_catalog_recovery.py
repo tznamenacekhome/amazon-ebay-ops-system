@@ -69,6 +69,7 @@ def run_chunk(args, db, settings, token, seeds):
         item = db.table('sourcing_coverage_cycle_items').select('discovery_completed_at').eq('cycle_item_id',cid).single().execute().data
         attempted.append(seed['seed_id'])
         before=dict(metrics)
+        fresh_summaries={}
         try:
             if platform_eligibility(seed)['result'] != 'pass':
                 completed.append(seed['seed_id'])
@@ -92,6 +93,7 @@ def run_chunk(args, db, settings, token, seeds):
                         listing = summary.get('itemId')
                         if not listing:
                             continue
+                        fresh_summaries[listing]=summary
                         checkpoint(db,args.run_id,cid,listing,query=query,summary_json=summary)
                 db.table('sourcing_coverage_cycle_items').update({'discovery_completed_at':now().isoformat(),
                     'last_ebay_checked_at':now().isoformat()}).eq('cycle_item_id',cid).execute()
@@ -103,7 +105,7 @@ def run_chunk(args, db, settings, token, seeds):
                     continue
                 if work.get('next_retry_at') and dt.datetime.fromisoformat(work['next_retry_at'].replace('Z','+00:00')) > now():
                     continue
-                summary = work['summary_json']
+                summary = fresh_summaries.get(work['ebay_item_id'],work['summary_json'])
                 row = search.map_item(seed,summary)
                 decision = search.candidate_decision(row,seed,settings,prices,matching)
                 plan = search.detail_plan_for_candidate(row,decision)
@@ -113,7 +115,7 @@ def run_chunk(args, db, settings, token, seeds):
                         raise EbayRateLimitedError('Catalog invocation Browse budget exhausted',reason='invocation_budget')
                     # Retry observations must be fresh under normal router TTLs;
                     # retained discovery context cannot authorize a stale purchase.
-                    if plan['required'] or work['attempts']:
+                    if plan['required'] or work['attempts'] or work['ebay_item_id'] not in fresh_summaries:
                         detail, record, calls = search.enrich_item_with_detail(token,summary,seed,work['query'],settings,
                             plan,cache,viable=lambda p: not search.should_reject_summary(search.candidate_decision(
                                 search.map_item(seed,p),seed,settings,prices,matching)))

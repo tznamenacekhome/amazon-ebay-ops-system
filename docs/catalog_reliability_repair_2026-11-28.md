@@ -129,7 +129,13 @@ scoring acknowledgment guards. ECS STOPPED, zero listing checkpoints and no
 sourcing-run record were verified before releasing only that pilot owner's lease.
 Its ECS receipt is retained; no historical run records were erased or rewritten.
 
-The strengthened source gates pass: 334 Python cases, with 30 opt-in database
+Recovery distinguishes current-run discovery summaries from retained context.
+Even a never-attempted retained checkpoint must refresh listing evidence through
+the normal router before purchasing evaluation. Current sufficient search evidence
+still avoids unnecessary detail requests. Provider attempt diagnostics explicitly
+retain Trading incompleteness as well as Browse results.
+
+The strengthened source gates pass: 336 Python cases, with 30 opt-in database
 cases skipped in that invocation; 34 disposable PostgreSQL acceptance cases pass
 separately. The single unrelated baseline wholesale UI assertion remains an
 explicit exclusion, not a claimed passing test. Final worker pin and observed

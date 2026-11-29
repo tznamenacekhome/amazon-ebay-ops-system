@@ -44,7 +44,7 @@ class RecoveryTests(unittest.TestCase):
              patch.object(search,'search_ebay',side_effect=lambda token,q,*a:([{'itemId':q+'bad'},{'itemId':q+'good'}],{'search_call_count':1})),\
              patch.object(search,'map_item',side_effect=lambda s,p:dict(asin=s['asin'],ebay_item_id=p['itemId'],seed_id=s['seed_id'],raw_ebay_json=p)),\
              patch.object(search,'candidate_decision',return_value={}),patch.object(search,'should_reject_summary',return_value=False),\
-             patch.object(search,'detail_plan_for_candidate',return_value={'required':True}),patch.object(search,'is_allowed_candidate',return_value=True),\
+             patch.object(search,'detail_plan_for_candidate',return_value={'required':kw.get('detail_required',True)}),patch.object(search,'is_allowed_candidate',return_value=True),\
              patch.object(search,'enrich_item_with_detail',side_effect=enrich),patch('builtins.print'):
             recovery.run_chunk(args,db,settings(),'token',seeds)
             if kw.get('ack',True):
@@ -63,6 +63,21 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(enrich.call_count,4)
         self.assertEqual(len(db.rows['sourcing_ebay_candidates']),4)
         self.assertTrue(all(w['status']=='resolved' for w in db.rows['sourcing_catalog_listing_work']))
+
+    def test_never_attempted_retained_discovery_is_not_fresh_purchase_evidence(self):
+        seeds,db=fixture();seeds=seeds[:1]
+        db.rows['sourcing_coverage_cycle_items'][0]['discovery_completed_at']='2000-01-01T00:00:00Z'
+        recovery.checkpoint(db,'run','cycle1','saved',summary_json={'itemId':'saved'},query='retained')
+        enrich=Mock(side_effect=lambda token,item,*a,**kw:(item,{},{}))
+        # Even an originally sufficient summary must be refreshed on recovery.
+        self.run_chunk(seeds,db,enrich,detail_required=False)
+        self.assertEqual(enrich.call_count,1)
+
+    def test_current_sufficient_search_evidence_avoids_unneeded_detail_calls(self):
+        seeds,db=fixture();enrich=Mock()
+        self.run_chunk(seeds,db,enrich,detail_required=False)
+        enrich.assert_not_called()
+        self.assertEqual(len(db.rows['sourcing_ebay_candidates']),4)
 
     def test_invocation_budget_is_checked_between_listing_requests(self):
         seeds,db=fixture()
