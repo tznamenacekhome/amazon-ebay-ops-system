@@ -12,3 +12,8 @@ assert.equal(m.flipmineStatus({status:'completed'},[{rows_found:558,summary:{eva
 assert(m.flipmineStatus({status:'partial'},tabs).label.startsWith('Failed'));
 assert(m.pacificTime('2026-11-24T08:00:00Z').includes('12:00:00 AM'));
 console.log('Flipmine paused/resuming/processing/complete/failed states, counts and Pacific reset passed.');
+const breakdown={evaluated:100,newlyPresented:25,businessExcluded:30,nonMatches:45,needsReview:0,matchChecksExcluded:0,qualifiedNotPresented:0,reused:0,invalid:0,failed:0,pending:0,otherExcluded:0};
+assert.equal(m.flipmineOutcomeText(breakdown),'100 evaluated · 25 new Buy List opportunities presented · 30 excluded for business rules · 45 excluded as non-matches');
+const mixed=m.flipmineOutcomeText({...breakdown,needsReview:2,reused:4,qualifiedNotPresented:1});
+assert(mixed.includes('2 need matching/condition review'));assert(mixed.includes('4 previous evaluations reused'));
+assert(mixed.includes('1 qualified but not currently presented'));

@@ -8,6 +8,7 @@ import { runAwsSourcingTask } from '../runs/route';
 import { GET as opportunities } from '../opportunities/route';
 import { presentationCounts } from './presentation';
 import { ebayQuotaOverview } from '../ebayQuota';
+import { importOutcomeSummary } from './outcomes';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -85,7 +86,17 @@ export async function GET(request: NextRequest) {
         run.status = 'completed'; run.summary = summary;
       }
     }
-    return NextResponse.json({ run, tabs, history: runs.slice(1), quota }, { headers: { 'Cache-Control': 'no-store' } });
+    const presentedTabs = await Promise.all(tabs.map(async tab => {
+      if (!['completed','partial','failed'].includes(tab.status)) return tab;
+      try {
+        const outcomes = await importOutcomeSummary(tab.tab_id,tab.rows_found,JSON.stringify(tab.summary),
+          url=>opportunities(new NextRequest(new URL(url,request.url))));
+        return {...tab,outcomes};
+      } catch {
+        return {...tab,outcomeError:'Detailed outcome counts unavailable; source progress is retained. Refresh to retry.'};
+      }
+    }));
+    return NextResponse.json({ run, tabs: presentedTabs, history: runs.slice(1), quota }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
     return NextResponse.json({ error: 'Flipmine status unavailable. Check database connectivity and the Flipmine migration.' }, { status: 503 });
   }

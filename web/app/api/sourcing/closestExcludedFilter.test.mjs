@@ -204,6 +204,10 @@ let unitResponse=await fmEdition();assert.equal(unitResponse.body.summary.total,
 rows[5].matching_diagnostics_json.businessEligibilityChecks[0].result='fail';
 assert.equal((await fmEdition()).body.summary.total,0,'Unresolved unit cannot bypass shipping');
 console.log('Purchase-unit review survives compact CE presentation with a specific reason; independent shipping and economic gates remain required.');
+const summaryResponse=await route.GET({url:'https://mbop.midnightblueenterprises.com/api/sourcing/opportunities?scope=closest_excluded&status=all&format=flipmine-summary&limit=1'});
+assert.equal(summaryResponse.status,200);
+assert.equal(summaryResponse.body.opportunityIds.length,summaryResponse.body.summary.total);
+assert(!('opportunities'in summaryResponse.body),'Outcome summary returns only fully qualified membership, not full listing evidence');
 
 for(const index of [1,2]){
  rows[5].matching_diagnostics_json.businessEligibilityChecks.forEach(check=>check.result='pass');

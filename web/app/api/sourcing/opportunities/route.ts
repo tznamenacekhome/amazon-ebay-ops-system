@@ -310,7 +310,7 @@ export async function GET(request: NextRequest) {
 
 async function getOpportunities(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const listOnly = searchParams.get("format") === "list";
+  const listOnly = ["list", "flipmine-summary"].includes(searchParams.get("format") ?? "");
   const opportunitySelect = listOnly ? LIST_OPPORTUNITY_SELECT : OPPORTUNITY_SELECT;
   const status = searchParams.get("status") ?? "open";
   const type = searchParams.get("type") ?? "all";
@@ -608,6 +608,9 @@ async function getOpportunities(request: NextRequest) {
   // Source counts describe what survives normal global ranking/deduplication.
   const tabIds = tabOpportunityIds ? new Set(tabOpportunityIds) : null;
   const allSortedRows = tabIds ? globallySortedRows.filter(row => tabIds.has(row.opportunityId)) : globallySortedRows;
+  if (searchParams.get("format") === "flipmine-summary") {
+    return jsonNoStore({ summary: { total: allSortedRows.length }, opportunityIds: allSortedRows.map(row => row.opportunityId) });
+  }
   const excluded = scope === "closest_excluded" ? filterExclusions(allSortedRows, searchParams.get("exclusionReason") ?? "all") : null;
   const sortedRows = excluded?.rows ?? allSortedRows;
   const opportunities = sortedRows.slice(0, limit);
