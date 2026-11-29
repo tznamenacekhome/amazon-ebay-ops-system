@@ -1,0 +1,682 @@
+[
+  {
+    "row_number": 2,
+    "status": "evaluated",
+    "error": null,
+    "opportunity_id": "sheet3-row-2",
+    "identity": "match",
+    "identityFallback": null,
+    "platform": "pass",
+    "condition": "pass",
+    "conditionReview": "pass",
+    "contents": "pass",
+    "reason": "profitability",
+    "eligible": false,
+    "hardBlocks": [],
+    "businessChecks": [
+      {
+        "blocking": true,
+        "result": "unknown"
+      },
+      {
+        "blocking": false,
+        "result": "unknown"
+      },
+      {
+        "blocking": false,
+        "result": "unknown"
+      }
+    ]
+  },
+  {
+    "row_number": 3,
+    "status": "excluded",
+    "error": "Blocked by existing MBOP match rules",
+    "opportunity_id": null,
+    "identity": "non-match",
+    "identityFallback": null,
+    "platform": "pass",
+    "condition": "pass",
+    "conditionReview": "pass",
+    "contents": "pass",
+    "reason": "game_name_conflict",
+    "eligible": false,
+    "hardBlocks": [
+      "Supported values differ",
+      "Supported values differ",
+      "video game identity conflict: coreProduct conflict: Amazon tom clancys ghost recon advanced warfighter, eBay tom clancys ghost recon advanced warfighter w key dvd rom; coreGame conflict: Amazon tom clancys ghost recon advanced warfighter 2, eBay tom clancys ghost recon advanced warfighter 2 w key dvd rom"
+    ],
+    "businessChecks": [
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": false,
+        "result": "pass"
+      }
+    ]
+  },
+  {
+    "row_number": 4,
+    "status": "excluded",
+    "error": "Blocked by existing MBOP match rules",
+    "opportunity_id": null,
+    "identity": "non-match",
+    "identityFallback": null,
+    "platform": "pass",
+    "condition": "pass",
+    "conditionReview": "pass",
+    "contents": "review",
+    "reason": "game_name_conflict",
+    "eligible": false,
+    "hardBlocks": [
+      "Supported values differ",
+      "Supported values differ",
+      "video game identity conflict: coreProduct conflict: Amazon skylanders swap force starter pack, eBay skylanders swap force starter pack new blast zone; coreGame conflict: Amazon skylanders swap force starter pack, eBay skylanders swap force starter pack new blast zone"
+    ],
+    "businessChecks": [
+      {
+        "blocking": true,
+        "result": "unknown"
+      },
+      {
+        "blocking": false,
+        "result": "unknown"
+      },
+      {
+        "blocking": false,
+        "result": "unknown"
+      }
+    ]
+  },
+  {
+    "row_number": 5,
+    "status": "excluded",
+    "error": "Cartridge-based platform excluded by sourcing policy.",
+    "opportunity_id": null,
+    "identity": null,
+    "identityFallback": null,
+    "platform": null,
+    "condition": null,
+    "conditionReview": null,
+    "contents": null,
+    "reason": null,
+    "eligible": null,
+    "hardBlocks": null,
+    "businessChecks": []
+  },
+  {
+    "row_number": 6,
+    "status": "excluded",
+    "error": "Blocked by existing MBOP match rules",
+    "opportunity_id": null,
+    "identity": "non-match",
+    "identityFallback": null,
+    "platform": "pass",
+    "condition": "pass",
+    "conditionReview": "pass",
+    "contents": "pass",
+    "reason": "edition_version_conflict",
+    "eligible": false,
+    "hardBlocks": [
+      "excluded keyword: no game",
+      "incomplete listing: no game",
+      "Required game is missing from purchasing unit.",
+      "video game identity conflict: edition conflict: Amazon Day Ichi, eBay None"
+    ],
+    "businessChecks": [
+      {
+        "blocking": true,
+        "result": "unknown"
+      },
+      {
+        "blocking": false,
+        "result": "unknown"
+      },
+      {
+        "blocking": false,
+        "result": "unknown"
+      }
+    ]
+  },
+  {
+    "row_number": 7,
+    "status": "evaluated",
+    "error": null,
+    "opportunity_id": "sheet3-row-7",
+    "identity": "needs_review",
+    "identityFallback": null,
+    "platform": "pass",
+    "condition": "pass",
+    "conditionReview": "pass",
+    "contents": "pass",
+    "reason": "review_threshold",
+    "eligible": false,
+    "hardBlocks": [],
+    "businessChecks": [
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": false,
+        "result": "pass"
+      }
+    ]
+  },
+  {
+    "row_number": 8,
+    "status": "excluded",
+    "error": "Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules",
+    "opportunity_id": null,
+    "identity": null,
+    "identityFallback": null,
+    "platform": null,
+    "condition": null,
+    "conditionReview": null,
+    "contents": null,
+    "reason": null,
+    "eligible": null,
+    "hardBlocks": null,
+    "businessChecks": []
+  },
+  {
+    "row_number": 9,
+    "status": "evaluated",
+    "error": null,
+    "opportunity_id": "sheet3-row-9",
+    "identity": "match",
+    "identityFallback": null,
+    "platform": "pass",
+    "condition": "pass",
+    "conditionReview": "pass",
+    "contents": "pass",
+    "reason": "profitability",
+    "eligible": false,
+    "hardBlocks": [],
+    "businessChecks": [
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": true,
+        "result": "fail"
+      }
+    ]
+  },
+  {
+    "row_number": 10,
+    "status": "excluded",
+    "error": "Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules",
+    "opportunity_id": null,
+    "identity": null,
+    "identityFallback": null,
+    "platform": null,
+    "condition": null,
+    "conditionReview": null,
+    "contents": null,
+    "reason": null,
+    "eligible": null,
+    "hardBlocks": null,
+    "businessChecks": []
+  },
+  {
+    "row_number": 11,
+    "status": "excluded",
+    "error": "Blocked by existing MBOP match rules",
+    "opportunity_id": null,
+    "identity": "non-match",
+    "identityFallback": null,
+    "platform": "pass",
+    "condition": "pass",
+    "conditionReview": "pass",
+    "contents": "pass",
+    "reason": "game_name_conflict",
+    "eligible": false,
+    "hardBlocks": [
+      "Supported values differ",
+      "Supported values differ",
+      "video game identity conflict: coreProduct conflict: Amazon fifa legacy, eBay new fifa legacy; coreGame conflict: Amazon fifa 18 legacy, eBay new fifa 18 legacy"
+    ],
+    "businessChecks": [
+      {
+        "blocking": true,
+        "result": "unknown"
+      },
+      {
+        "blocking": false,
+        "result": "unknown"
+      },
+      {
+        "blocking": false,
+        "result": "unknown"
+      }
+    ]
+  },
+  {
+    "row_number": 12,
+    "status": "excluded",
+    "error": "Blocked by existing MBOP match rules",
+    "opportunity_id": null,
+    "identity": "non-match",
+    "identityFallback": null,
+    "platform": "pass",
+    "condition": "pass",
+    "conditionReview": "pass",
+    "contents": "pass",
+    "reason": "game_name_conflict",
+    "eligible": false,
+    "hardBlocks": [
+      "Supported values differ",
+      "Supported values differ",
+      "video game identity conflict: coreProduct conflict: Amazon star wars battlefront elite trooper, eBay star wars battlefront elite trooper deluxe; coreGame conflict: Amazon star wars battlefront 2 elite trooper, eBay star wars battlefront 2 elite trooper deluxe"
+    ],
+    "businessChecks": [
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": true,
+        "result": "fail"
+      }
+    ]
+  },
+  {
+    "row_number": 13,
+    "status": "evaluated",
+    "error": null,
+    "opportunity_id": "sheet3-row-13",
+    "identity": "needs_review",
+    "identityFallback": null,
+    "platform": "pass",
+    "condition": "pass",
+    "conditionReview": "pass",
+    "contents": "pass",
+    "reason": "edition_not_corroborated",
+    "eligible": false,
+    "hardBlocks": [],
+    "businessChecks": [
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": false,
+        "result": "pass"
+      }
+    ]
+  },
+  {
+    "row_number": 14,
+    "status": "excluded",
+    "error": "Blocked by existing MBOP match rules",
+    "opportunity_id": null,
+    "identity": "non-match",
+    "identityFallback": null,
+    "platform": "pass",
+    "condition": "pass",
+    "conditionReview": "pass",
+    "contents": "pass",
+    "reason": "game_name_conflict",
+    "eligible": false,
+    "hardBlocks": [
+      "Supported values differ",
+      "Supported values differ",
+      "video game identity conflict: coreProduct conflict: Amazon katamari damacy reroll, eBay katamari damacy reroll see photos; coreGame conflict: Amazon katamari damacy reroll, eBay katamari damacy reroll see photos"
+    ],
+    "businessChecks": [
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": true,
+        "result": "fail"
+      },
+      {
+        "blocking": true,
+        "result": "fail"
+      }
+    ]
+  },
+  {
+    "row_number": 15,
+    "status": "excluded",
+    "error": "Blocked by existing MBOP match rules",
+    "opportunity_id": null,
+    "identity": "match",
+    "identityFallback": null,
+    "platform": "pass",
+    "condition": "pass",
+    "conditionReview": "pass",
+    "contents": "pass",
+    "reason": "historical_exact_negative",
+    "eligible": false,
+    "hardBlocks": [
+      "digital/download listing: digital code"
+    ],
+    "businessChecks": [
+      {
+        "blocking": true,
+        "result": "unknown"
+      },
+      {
+        "blocking": false,
+        "result": "unknown"
+      },
+      {
+        "blocking": false,
+        "result": "unknown"
+      }
+    ]
+  },
+  {
+    "row_number": 16,
+    "status": "evaluated",
+    "error": null,
+    "opportunity_id": "sheet3-row-16",
+    "identity": "match",
+    "identityFallback": null,
+    "platform": "pass",
+    "condition": "pass",
+    "conditionReview": "pass",
+    "contents": "pass",
+    "reason": "profitability",
+    "eligible": false,
+    "hardBlocks": [],
+    "businessChecks": [
+      {
+        "blocking": true,
+        "result": "unknown"
+      },
+      {
+        "blocking": false,
+        "result": "unknown"
+      },
+      {
+        "blocking": false,
+        "result": "unknown"
+      }
+    ]
+  },
+  {
+    "row_number": 17,
+    "status": "excluded",
+    "error": "Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules",
+    "opportunity_id": null,
+    "identity": null,
+    "identityFallback": null,
+    "platform": null,
+    "condition": null,
+    "conditionReview": null,
+    "contents": null,
+    "reason": null,
+    "eligible": null,
+    "hardBlocks": null,
+    "businessChecks": []
+  },
+  {
+    "row_number": 18,
+    "status": "excluded",
+    "error": "Blocked by existing MBOP match rules",
+    "opportunity_id": null,
+    "identity": "non-match",
+    "identityFallback": null,
+    "platform": "pass",
+    "condition": "pass",
+    "conditionReview": "pass",
+    "contents": "pass",
+    "reason": "game_name_conflict",
+    "eligible": false,
+    "hardBlocks": [
+      "Supported values differ",
+      "digital/download listing: digital content",
+      "Supported values differ",
+      "Supported values differ",
+      "video game identity conflict: coreProduct conflict: Amazon far cry gold steelbook, eBay far cry steelbook; coreGame conflict: Amazon far cry 6 gold steelbook, eBay far cry 6 steelbook; edition conflict: Amazon Gold Steelbook, eBay Gold Edition"
+    ],
+    "businessChecks": [
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": false,
+        "result": "pass"
+      }
+    ]
+  },
+  {
+    "row_number": 19,
+    "status": "excluded",
+    "error": "Platform excluded by operator sourcing preference.",
+    "opportunity_id": null,
+    "identity": null,
+    "identityFallback": null,
+    "platform": null,
+    "condition": null,
+    "conditionReview": null,
+    "contents": null,
+    "reason": null,
+    "eligible": null,
+    "hardBlocks": null,
+    "businessChecks": []
+  },
+  {
+    "row_number": 20,
+    "status": "evaluated",
+    "error": null,
+    "opportunity_id": "sheet3-row-20",
+    "identity": "needs_review",
+    "identityFallback": null,
+    "platform": "pass",
+    "condition": "pass",
+    "conditionReview": "pass",
+    "contents": "pass",
+    "reason": "review_threshold",
+    "eligible": false,
+    "hardBlocks": [],
+    "businessChecks": [
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": false,
+        "result": "pass"
+      }
+    ]
+  },
+  {
+    "row_number": 21,
+    "status": "excluded",
+    "error": "ListingUnavailable: Listing ended or sold",
+    "opportunity_id": null,
+    "identity": null,
+    "identityFallback": null,
+    "platform": null,
+    "condition": null,
+    "conditionReview": null,
+    "contents": null,
+    "reason": null,
+    "eligible": null,
+    "hardBlocks": null,
+    "businessChecks": []
+  },
+  {
+    "row_number": 22,
+    "status": "excluded",
+    "error": "Blocked by existing MBOP match rules",
+    "opportunity_id": null,
+    "identity": "non-match",
+    "identityFallback": null,
+    "platform": "pass",
+    "condition": "pass",
+    "conditionReview": "pass",
+    "contents": "pass",
+    "reason": "game_name_conflict",
+    "eligible": false,
+    "hardBlocks": [
+      "Supported values differ",
+      "Supported values differ",
+      "video game identity conflict: coreProduct conflict: Amazon marvels avengers, eBay marvels avengers out of print square enix; coreGame conflict: Amazon marvels avengers, eBay marvels avengers out of print square enix"
+    ],
+    "businessChecks": [
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": false,
+        "result": "pass"
+      }
+    ]
+  },
+  {
+    "row_number": 23,
+    "status": "evaluated",
+    "error": null,
+    "opportunity_id": "sheet3-row-23",
+    "identity": "match",
+    "identityFallback": null,
+    "platform": "pass",
+    "condition": "pass",
+    "conditionReview": "pass",
+    "contents": "pass",
+    "reason": "profitability",
+    "eligible": false,
+    "hardBlocks": [],
+    "businessChecks": [
+      {
+        "blocking": true,
+        "result": "unknown"
+      },
+      {
+        "blocking": false,
+        "result": "unknown"
+      },
+      {
+        "blocking": false,
+        "result": "unknown"
+      }
+    ]
+  },
+  {
+    "row_number": 24,
+    "status": "evaluated",
+    "error": null,
+    "opportunity_id": "sheet3-row-24",
+    "identity": "needs_review",
+    "identityFallback": null,
+    "platform": "pass",
+    "condition": "pass",
+    "conditionReview": "pass",
+    "contents": "pass",
+    "reason": "wrong_platform",
+    "eligible": false,
+    "hardBlocks": [],
+    "businessChecks": [
+      {
+        "blocking": true,
+        "result": "unknown"
+      },
+      {
+        "blocking": false,
+        "result": "unknown"
+      },
+      {
+        "blocking": false,
+        "result": "unknown"
+      }
+    ]
+  },
+  {
+    "row_number": 25,
+    "status": "excluded",
+    "error": "Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules",
+    "opportunity_id": null,
+    "identity": null,
+    "identityFallback": null,
+    "platform": null,
+    "condition": null,
+    "conditionReview": null,
+    "contents": null,
+    "reason": null,
+    "eligible": null,
+    "hardBlocks": null,
+    "businessChecks": []
+  },
+  {
+    "row_number": 26,
+    "status": "excluded",
+    "error": "Blocked by existing MBOP match rules",
+    "opportunity_id": null,
+    "identity": "non-match",
+    "identityFallback": null,
+    "platform": "pass",
+    "condition": "pass",
+    "conditionReview": "pass",
+    "contents": "pass",
+    "reason": "game_name_conflict",
+    "eligible": false,
+    "hardBlocks": [
+      "Supported values differ",
+      "Supported values differ",
+      "Supported values differ",
+      "video game identity conflict: coreProduct conflict: Amazon assassins creed mirage launch, eBay assassins creed mirage new vid; coreGame conflict: Amazon assassins creed mirage launch, eBay assassins creed mirage new vid; edition conflict: Amazon Launch Edition, eBay Standard"
+    ],
+    "businessChecks": [
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": false,
+        "result": "pass"
+      },
+      {
+        "blocking": false,
+        "result": "pass"
+      }
+    ]
+  }
+]

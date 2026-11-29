@@ -27,7 +27,7 @@ export function summarizeImportOutcomes(rows: SourceRow[], presented: Set<string
     if (!['evaluated','excluded'].includes(row.status)) throw new Error('Unknown Flipmine source outcome');
     if (row.status==='evaluated' && row.opportunity_id && presented.has(row.opportunity_id)) { result.newlyPresented++; continue; }
     // Catalog/location/availability exclusions are business gates, not identity failures.
-    if (row.platform==='blocked' || /^(?:Cartridge-based platform excluded|Platform excluded|ListingUnavailable:|Excluded by existing catalog eligibility|Excluded by existing sourcing location)/.test(row.error??'')) {
+    if (['blocked','unresolved'].includes(row.platform??'') || /^(?:Cartridge-based platform excluded|Platform excluded|ListingUnavailable:|Excluded by existing catalog eligibility|Excluded by existing sourcing location)/.test(row.error??'')) {
       result.businessExcluded++; continue;
     }
     const identity=row.identity??row.identityFallback;

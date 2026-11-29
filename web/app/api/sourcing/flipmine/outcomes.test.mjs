@@ -25,6 +25,7 @@ assert.equal(result.evaluated,8);assert.equal(result.newlyPresented,0);assert.eq
 assert.equal(result.needsReview,1);assert.equal(result.matchChecksExcluded,1);assert.equal(result.qualifiedNotPresented,1);
 assert.equal(result.otherExcluded,1);assert.equal(result.businessExcluded,2);assert.equal(result.invalid,1);
 assert.equal(result.failed,1);assert.equal(result.pending,1);
+assert.equal(summarize([{status:'excluded',platform:'unresolved'}],new Set()).businessExcluded,1,'Unresolved platform eligibility is a business gate, not a confirmed non-match');
 source=Array.from({length:1001},(_,i)=>({row_number:i+2,status:'evaluated',identity:'match',opportunity_id:`new-${i}`}));
 result=await read('tab',1001,'signature',async url=>{
  assert(url.includes('format=flipmine-summary'));
@@ -34,3 +35,7 @@ assert.equal(reads,3);assert.equal(result.newlyPresented,1001,'Summary must not 
 await assert.rejects(read('tab',1002,'signature',async()=>{}),/reconcile/);
 await assert.rejects(read('tab',1001,'signature',async()=>({ok:false,json:async()=>({})})),/presentation breakdown/);
 console.log('Exclusive Flipmine outcomes reconcile, distinguish reviews/history, and retain complete presentation membership without provider calls.');
+const sheet3=JSON.parse(readFileSync(new URL('../../../../../tests/fixtures/flipmine_sheet3_outcomes_20261128.json',import.meta.url),'utf8'));
+assert.equal(sheet3.filter(r=>r.status==='evaluated').length,8,'Old counter represented only persisted opportunity outcomes');
+const actual=summarize(sheet3,new Set());
+assert.deepEqual(actual,{evaluated:25,newlyPresented:0,businessExcluded:11,nonMatches:9,needsReview:4,matchChecksExcluded:1,qualifiedNotPresented:0,reused:0,invalid:0,failed:0,pending:0,otherExcluded:0});
