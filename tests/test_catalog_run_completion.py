@@ -13,7 +13,8 @@ from score_sourcing_opportunities import scoring_run_update, fetch_candidates
 class CatalogCompletionTests(unittest.TestCase):
     def test_a_finished_next_pass_does_not_hide_an_incomplete_review_cycle(self):
         import run_daily_catalog_sourcing as catalog
-        db=MagicMock();bucket={k:{'searched':0,'remaining':0} for k in ['1_recently_sold','2_purchased_not_sent','3_catalog_remaining']}
+        db=MagicMock();db.rpc.return_value.execute.return_value.data={'total':1}
+        bucket={k:{'searched':0,'remaining':0} for k in ['1_recently_sold','2_purchased_not_sent','3_catalog_remaining']}
         with patch.object(catalog,'refresh_cycle_metrics',return_value={'remaining_count':0,'searched_count':1,'completion_percentage':100}),\
              patch.object(catalog,'fetch_bucket_progress',return_value=bucket),patch.object(catalog,'fetch_opportunity_type_counts',return_value={}),\
              patch.object(catalog,'fetch_browse_quota'),patch.object(catalog,'quota_summary',return_value={}):
@@ -22,6 +23,9 @@ class CatalogCompletionTests(unittest.TestCase):
         payload=db.table.return_value.update.call_args_list[0].args[0]
         self.assertEqual(payload['status'],'partial')
         self.assertIsNotNone(payload['error_message'])
+
+    def test_expected_unresolved_stop_is_partial_not_a_failed_process(self):
+        self.assertFalse(daily_run_failed('unresolved_listing_work'))
     def test_bucket_counts_include_second_page_and_inflight(self):
         import run_daily_catalog_sourcing as catalog
         db=MagicMock();q=db.table.return_value
@@ -60,9 +64,9 @@ class CatalogCompletionTests(unittest.TestCase):
         query.order.assert_called_with("candidate_id")
 
     def test_failed_search_is_not_successful_completion(self):
-        for reason in ("ebay_rate_limited", "ebay_transient_error", "ebay_child_failed"):
+        for reason in ("ebay_transient_error", "ebay_child_failed"):
             self.assertTrue(daily_run_failed(reason))
-        for reason in ("quota_reserve_reached", "manual_chunk_limit", "cycle_completed"):
+        for reason in ("ebay_rate_limited", "quota_reserve_reached", "manual_chunk_limit", "cycle_completed"):
             self.assertFalse(daily_run_failed(reason))
 
     def test_live_quota_refresh_reports_no_budget_at_daily_limit(self):

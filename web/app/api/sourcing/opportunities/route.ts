@@ -772,7 +772,7 @@ async function fetchCoverageCycleOptions() {
   const { data, error } = await supabase
     .from("sourcing_coverage_cycles")
     .select("coverage_cycle_id,cycle_number,status,started_at,completed_at")
-    .in("status", ["active", "completed"])
+    .in("status", ["active", "completed", "completed_with_exceptions"])
     .order("started_at", { ascending: false })
     .limit(50);
   if (error) throw new Error(`Coverage cycle options: ${error.message}`);

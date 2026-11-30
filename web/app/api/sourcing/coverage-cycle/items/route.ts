@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   const { data: cycle, error: cycleError } = await supabase
     .from("sourcing_coverage_cycles")
     .select("coverage_cycle_id")
-    .in("status", ["active", "completed"])
+    .in("status", ["active", "completed", "completed_with_exceptions", "failed"])
     .order("started_at", { ascending: false })
     .limit(1)
     .maybeSingle();

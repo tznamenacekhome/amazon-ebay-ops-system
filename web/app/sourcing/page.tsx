@@ -440,7 +440,7 @@ export default function SourcingPage() {
   );
 }
 
-function Metric({ label, value }: { label: string; value: number }) {
+function Metric({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="rounded-md border border-slate-200 bg-white px-3 py-2 shadow-sm">
       <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</div>
@@ -1801,7 +1801,7 @@ function CoverageCyclePanel() {
           </button>
         </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-7">
-          <Metric label="Coverage" value={Math.round(cycle.completion_percentage ?? 0)} />
+          <Metric label="Coverage" value={`${(cycle.completion_percentage ?? 0).toFixed(2)}%`} />
           <Metric label="Eligible ASINs" value={cycle.total_eligible_asins ?? 0} />
           <Metric label="Searched" value={cycle.searched_count ?? 0} />
           <Metric label="Remaining" value={cycle.remaining_count ?? 0} />
@@ -1815,6 +1815,8 @@ function CoverageCyclePanel() {
           <div>Stop reason: <span className="font-medium text-slate-800">{stopReasonLabel(lastRun?.stop_reason ?? cycle.last_stop_reason ?? "", lastRun)}</span></div>
           <div>Recorded quota reset: <span className="font-medium text-slate-800">{date(lastRun?.browse_quota_reset_at ?? cycle.last_quota_reset_at)}</span></div>
         </div>
+        <div className="mt-2 text-xs text-slate-600">Discovery complete: {summary?.workSummary?.discoveryComplete ?? 0} · Runnable: {summary?.workSummary?.runnable ?? 0} · Listing review: {summary?.workSummary?.review ?? 0} · Deferred: {summary?.workSummary?.deferred ?? 0}</div>
+        <div className="mt-2 text-xs text-slate-600">Retained across passes: {summary?.unresolvedWork?.total ?? 0} unresolved listings ({summary?.unresolvedWork?.review ?? 0} review, {summary?.unresolvedWork?.deferred ?? 0} deferred, {summary?.unresolvedWork?.due ?? 0} due). Next retry: {date(summary?.unresolvedWork?.next_retry_at)}</div>
         <div className="mt-2 text-xs text-slate-500">Calls, quota, and reset time above reflect the last discovery run.</div>
       </div>
 
@@ -1964,13 +1966,13 @@ function CompletedCycleCard({ summary }: { summary: CoverageCycleSnapshot }) {
   return (
     <div className="rounded-md border border-slate-200 p-3">
       <div className="mb-2">
-        <div className="text-sm font-semibold text-slate-900">Cycle {cycle.cycle_number ?? cycle.coverage_cycle_id}</div>
+        <div className="text-sm font-semibold text-slate-900">Cycle {cycle.cycle_number ?? cycle.coverage_cycle_id} · {label(cycle.status ?? "")}</div>
         <div className="text-xs text-slate-500">
           {date(cycle.started_at)} - {date(cycle.completed_at)}
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2 text-xs">
-        <HistoryMetric label="Coverage" value={`${Math.round(cycle.completion_percentage ?? 0)}%`} />
+        <HistoryMetric label="Coverage" value={`${(cycle.completion_percentage ?? 0).toFixed(2)}%`} />
         <HistoryMetric label="Eligible" value={String(cycle.total_eligible_asins ?? 0)} />
         <HistoryMetric label="Searched" value={String(cycle.searched_count ?? 0)} />
         <HistoryMetric label="Remaining" value={String(cycle.remaining_count ?? 0)} />
@@ -2040,6 +2042,8 @@ type CoverageCycleSnapshot = {
     auction: number;
     multiUnit: number;
   };
+  workSummary?: { runnable: number; review: number; deferred: number; discoveryComplete: number };
+  unresolvedWork?: { total: number; review: number; deferred: number; due: number; next_retry_at?: string | null };
   statusMessage: string | null;
 };
 

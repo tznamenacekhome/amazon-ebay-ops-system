@@ -34,11 +34,12 @@ def review_fingerprint(summary,settings,seed):
 
 
 def terminal_reviews(db,seeds):
+    """Canonical unresolved reviews AND deferred retries, scoped to this chunk."""
     rows=[];offset=0
     while True:
         batch=(db.table('sourcing_catalog_listing_work')
-            .select('cycle_item_id,asin,ebay_item_id,query,diagnostics')
-            .in_('asin',[s['asin'] for s in seeds]).eq('status','review')
+            .select('*')
+            .in_('asin',[s['asin'] for s in seeds]).neq('status','resolved')
             .is_('diagnostics->>origin_review','null').order('cycle_item_id').order('ebay_item_id')
             .range(offset,offset+999).execute().data or [])
         rows.extend(batch)
@@ -119,10 +120,9 @@ def run_chunk(args, db, settings, token, seeds):
                 retained={r['ebay_item_id']:r for r in prior_reviews.values()
                           if r['asin']==seed['asin'] and r['diagnostics'].get('review_scope')==review_scope(settings,seed)}
                 for listing,prior in retained.items():
-                    saved=checkpoint(db,args.run_id,cid,listing,query=prior['query'],summary_json={})
-                    if saved['status']=='review' or saved['status']=='pending' and not saved['attempts']:
-                        checkpoint(db,args.run_id,cid,listing,status='review',next_retry_at=None,
-                            diagnostics={**prior['diagnostics'],'origin_review':prior['cycle_item_id']+':'+listing})
+                    db.rpc('catalog_carry_listing_work',dict(p_owner=args.run_id,
+                        p_source=prior['cycle_item_id'],p_target=cid,p_item=listing,
+                        p_scope=review_scope(settings,seed))).execute()
                 for query in search.search_queries_for_seed(seed):
                     if args.max_api_calls is not None and search.total_browse_calls(metrics) >= args.max_api_calls:
                         raise EbayRateLimitedError('Catalog discovery budget exhausted')
@@ -152,7 +152,7 @@ def run_chunk(args, db, settings, token, seeds):
                                 p_summary=summary,p_query=query,p_fingerprint=fingerprint,p_scope=review_scope(settings,seed))).execute().data
                             if not reopened:raise RuntimeError('Changed review evidence could not be safely reopened')
                         prior=prior_reviews.get((seed['asin'],listing,review_fingerprint(summary,settings,seed)))
-                        if prior:
+                        if prior and prior['status']=='review' and saved['status']=='review':
                             checkpoint(db,args.run_id,cid,listing,status='review',next_retry_at=None,
                                 diagnostics={**prior['diagnostics'],'origin_review':prior['cycle_item_id']+':'+listing})
                 db.table('sourcing_coverage_cycle_items').update({'discovery_completed_at':now().isoformat(),
@@ -204,7 +204,8 @@ def run_chunk(args, db, settings, token, seeds):
                     diagnostics.append(error.diagnostic())
                     continue
                 except (EbayRateLimitedError,EbayTransientError) as error:
-                    error.context.update(asin=seed['asin'],ebay_item_id=work['ebay_item_id'],cycle_item_id=cid)
+                    error.context.update(asin=seed['asin'],ebay_item_id=work['ebay_item_id'],cycle_item_id=cid,
+                        review_scope=review_scope(settings,seed),review_fingerprint=review_fingerprint(summary,settings,seed))
                     defer(db,args.run_id,work,error)
                     raise
             unresolved = [w for w in listing_work(db,cid,outstanding=True)

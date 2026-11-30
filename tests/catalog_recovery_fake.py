@@ -42,6 +42,18 @@ class FakeDB:
     def table(self,name):return Query(self,name)
     def rpc(self,name,args):
         if name=='catalog_executor_lease':return SimpleNamespace(execute=lambda:SimpleNamespace(data=True))
+        if name=='catalog_unresolved_summary':
+            rows=[r for r in self.rows.get('sourcing_catalog_listing_work',[]) if r['status']!='resolved' and not r['diagnostics'].get('origin_review')]
+            return SimpleNamespace(execute=lambda:SimpleNamespace(data={'total':len(rows)}))
+        if name=='catalog_carry_listing_work':
+            rows=self.rows['sourcing_catalog_listing_work']
+            old=next(r for r in rows if r['cycle_item_id']==args['p_source'] and r['ebay_item_id']==args['p_item'])
+            row=next((r for r in rows if r['cycle_item_id']==args['p_target'] and r['ebay_item_id']==args['p_item']),None)
+            if row is None:
+                row=copy.deepcopy(old);row['cycle_item_id']=args['p_target']
+                row['diagnostics']['origin_review']=old['diagnostics'].get('origin_review',args['p_source']+':'+args['p_item'])
+                rows.append(row)
+            return SimpleNamespace(execute=lambda:SimpleNamespace(data=copy.deepcopy(row)))
         if name=='catalog_reopen_review':
             row=next(r for r in self.rows['sourcing_catalog_listing_work'] if r['cycle_item_id']==args['p_cycle_item'] and r['ebay_item_id']==args['p_item'])
             ok=row['status']=='review' and row['diagnostics'].get('review_scope')==args['p_scope'] and row['diagnostics'].get('review_fingerprint')!=args['p_fingerprint']

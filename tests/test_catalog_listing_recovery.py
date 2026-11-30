@@ -195,6 +195,31 @@ class RecoveryTests(unittest.TestCase):
         self.run_chunk(changed,db,attempt,material_change=True)
         self.assertEqual(attempt.call_count,4) # changed evidence returns to normal evaluation
 
+    def test_capacity_checkpoint_is_carried_after_utc_rollover_without_early_retry(self):
+        seeds,db=fixture();seeds=seeds[:1]
+        before=dt.datetime(2026,11,29,23,59,tzinfo=dt.UTC)
+        def enrich(token,item,*a,**kw):
+            if item['itemId']=='ASIN1bad':raise EvidenceUnavailable('Capacity with incomplete evidence',
+                retry_at='2026-11-30T08:00:00Z')
+            return item,{},{}
+        with patch.object(recovery,'now',return_value=before):self.run_chunk(seeds,db,enrich)
+        fresh=[dict(seeds[0],seed_id='next-seed',coverage_cycle_item_id='next-cycle')]
+        db.rows['sourcing_coverage_cycle_items'].append(dict(cycle_item_id='next-cycle',asin='ASIN1',discovery_completed_at=None))
+        calls=Mock(side_effect=enrich)
+        with patch.object(recovery,'now',return_value=before+dt.timedelta(minutes=2)):
+            self.run_chunk(fresh,db,calls)
+        self.assertEqual(calls.call_count,1) # only the independent good listing
+        work=next(w for w in db.rows['sourcing_catalog_listing_work'] if w['cycle_item_id']=='next-cycle' and w['ebay_item_id']=='ASIN1bad')
+        self.assertEqual(work['attempts'],1)
+        self.assertTrue(work['next_retry_at'].startswith('2026-11-30T08:00'))
+        self.assertEqual(work['diagnostics']['origin_review'],'cycle1:ASIN1bad')
+        calls.reset_mock()
+        with patch.object(recovery,'now',return_value=dt.datetime(2026,11,30,8,1,tzinfo=dt.UTC)):
+            self.run_chunk(fresh,db,lambda token,item,*a,**kw:(item,{},{}))
+            self.run_chunk(fresh,db,calls)
+        calls.assert_not_called()
+        self.assertEqual(len(db.rows['sourcing_ebay_candidates']),2)
+
     def test_review_reuse_is_scoped_to_asin_buyer_and_source_channel(self):
         summary={'itemId':'listing','title':'Game','price':{'value':'20','currency':'USD'}}
         a=recovery.review_fingerprint(summary,settings(),{'asin':'ASIN1'})
@@ -216,6 +241,13 @@ class RecoveryTests(unittest.TestCase):
 
 
 class CliBoundaryTests(unittest.TestCase):
+    def test_actual_parent_cli_rolls_exceptions_and_does_useful_work_on_successive_runs(self):
+        result=subprocess.run([sys.executable,str(ROOT/'tests/fixtures/catalog_rollover_cli_probe.py')],cwd=ROOT,text=True,capture_output=True,timeout=30)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        self.assertNotIn('Traceback',result.stderr)
+        payload=json.loads(next(l[6:] for l in result.stdout.splitlines() if l.startswith('PROBE ')))
+        self.assertEqual(payload['invocations'],3);self.assertEqual(payload['new_search_chunks'],3)
+
     def test_actual_cli_router_exceptions_have_canonical_identity(self):
         for mode in ('capacity','systemic','evidence'):
             result=subprocess.run([sys.executable,str(ROOT/'tests/fixtures/catalog_cli_probe.py'),mode],cwd=ROOT,text=True,capture_output=True,timeout=30)

@@ -1,3 +1,4 @@
+import { coverageItemState, coveragePercent, coverageStatusMessage } from "../../../../lib/coverageProgress";
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "../../_server";
 
@@ -15,7 +16,7 @@ export async function GET() {
   const { data: cycle, error } = await supabase
     .from("sourcing_coverage_cycles")
     .select("*")
-    .in("status", ["active", "completed"])
+    .in("status", ["active", "completed", "completed_with_exceptions", "failed"])
     .order("started_at", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -26,7 +27,7 @@ export async function GET() {
   const completedResult = await supabase
     .from("sourcing_coverage_cycles")
     .select("*")
-    .eq("status", "completed")
+    .in("status", ["completed", "completed_with_exceptions", "failed"])
     .neq("coverage_cycle_id", cycle.coverage_cycle_id)
     .order("completed_at", { ascending: false })
     .limit(3);
@@ -44,8 +45,11 @@ export async function GET() {
     return noStoreJson({ error: message }, { status: 500 });
   }
 
+  const unresolvedResult = await supabase.rpc("catalog_unresolved_summary");
+  if (unresolvedResult.error) return noStoreJson({ error: unresolvedResult.error.message }, { status: 500 });
   return noStoreJson({
     ...currentSummary,
+    unresolvedWork: unresolvedResult.data,
     completedCycles,
   });
 }
@@ -63,28 +67,34 @@ async function buildCycleSummary(supabase: ReturnType<typeof createServerSupabas
   const items = itemsResult.data;
   const bucketSummary = buckets.map(([bucket, label]) => {
     const rows = items.filter((item) => item.priority_bucket === bucket);
-    const searched = rows.filter((item) => item.processing_status === "searched").length;
-    const remaining = rows.filter((item) => item.processing_status === "pending" || item.processing_status === "retryable_failed" || item.processing_status === "paused").length;
-    const next = rows
-      .filter((item) => item.processing_status === "pending" || item.processing_status === "retryable_failed")
+    const searched = rows.filter(item => item.processing_status === "searched" && !coverageItemState(item).unfinished).length;
+    const remaining = rows.filter(item => coverageItemState(item).unfinished).length;
+    const runnable = rows.filter(item => coverageItemState(item).runnable).length;
+    const review = rows.filter(item => coverageItemState(item).review).length;
+    const deferred = rows.filter(item => coverageItemState(item).deferred).length;
+    const next = rows.filter(item => cycle.status === "active" && coverageItemState(item).runnable)
       .sort((left, right) => (left.queue_position ?? 0) - (right.queue_position ?? 0))[0];
     return {
       priorityBucket: bucket,
       label,
       total: rows.length,
       searched,
-      remaining,
-      progress: rows.length ? Math.round((searched / rows.length) * 1000) / 10 : 0,
+      remaining, runnable, review, deferred,
+      progress: coveragePercent(searched, rows.length, remaining),
       nextItem: next ? { asin: next.asin, amazonTitle: next.amazon_title, queuePosition: next.queue_position } : null,
     };
   });
 
   return {
-    cycle,
+    cycle: { ...cycle, searched_count: bucketSummary.reduce((n,b) => n+b.searched,0),
+      remaining_count: bucketSummary.reduce((n,b) => n+b.remaining,0),
+      completion_percentage: coveragePercent(bucketSummary.reduce((n,b) => n+b.searched,0), items.length, bucketSummary.reduce((n,b) => n+b.remaining,0)) },
+    workSummary: { runnable: bucketSummary.reduce((n,b) => n+b.runnable,0), review: bucketSummary.reduce((n,b) => n+b.review,0),
+      deferred: bucketSummary.reduce((n,b) => n+b.deferred,0), discoveryComplete: items.filter(i => coverageItemState(i).discoveryComplete).length },
     bucketSummary,
     lastRun: lastRunResult.data ?? null,
     opportunitiesPresented,
-    statusMessage: statusMessage(cycle, bucketSummary),
+    statusMessage: coverageStatusMessage(cycle.status, bucketSummary.reduce((n,b) => n+b.runnable,0), bucketSummary.reduce((n,b) => n+b.review,0), bucketSummary.reduce((n,b) => n+b.deferred,0), bucketSummary.reduce((n,b) => n+b.remaining,0)),
   };
 }
 
@@ -114,13 +124,18 @@ async function fetchCycleItems(supabase: ReturnType<typeof createServerSupabaseC
     queue_position: number | null;
     asin: string | null;
     amazon_title: string | null;
+    discovery_completed_at: string | null;
+    next_retry_at: string | null;
+    sourcing_catalog_listing_work: Array<{ status: string; next_retry_at: string | null }>;
   }> = [];
   let start = 0;
 
   while (true) {
     const { data, error } = await supabase
       .from("sourcing_coverage_cycle_items")
-      .select("priority_bucket,processing_status,queue_position,asin,amazon_title")
+      .select("priority_bucket,processing_status,queue_position,asin,amazon_title,discovery_completed_at,next_retry_at,sourcing_catalog_listing_work(status,next_retry_at)")
+      .neq("sourcing_catalog_listing_work.status", "resolved")
+      .order("cycle_item_id")
       .eq("coverage_cycle_id", cycleId)
       .range(start, start + 999);
 
@@ -145,7 +160,7 @@ async function fetchOpportunitiesPresented(supabase: ReturnType<typeof createSer
     .from("sourcing_opportunity_batches")
     .select("batch_id")
     .in("sourcing_run_id", runIds)
-    .eq("status", "completed");
+    .in("status", ["completed", "completed_with_exceptions", "failed"]);
   if (batchError) {
     if (isMissingBatchTableError(batchError.message)) return { total: 0, buyNow: 0, bestOffer: 0, auction: 0, multiUnit: 0 };
     throw new Error(batchError.message);
@@ -183,14 +198,6 @@ async function fetchOpportunitiesPresented(supabase: ReturnType<typeof createSer
 
 function isMissingBatchTableError(message: string) {
   return message.includes("sourcing_opportunity_batches") || message.includes("sourcing_opportunity_batch_items");
-}
-
-function statusMessage(cycle: Record<string, unknown>, bucketSummary: Array<{ label: string; remaining: number }>) {
-  if (cycle.status === "completed") return "Cycle complete; next run starts a fresh pass";
-  const active = bucketSummary.find((bucket) => bucket.remaining > 0);
-  if (!active) return "Cycle complete; next run starts a fresh pass";
-  if (active.label === "Remaining catalog") return `${active.remaining.toLocaleString()} catalog ASINs remain in this coverage cycle`;
-  return `Working through ${active.label}`;
 }
 
 function noStoreJson(body: unknown, init?: ResponseInit) {

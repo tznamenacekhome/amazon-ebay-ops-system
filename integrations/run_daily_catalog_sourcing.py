@@ -130,27 +130,6 @@ def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
 
     batch = create_batch(supabase, run_id, 1, 0)
     batch_id = batch["batch_id"]
-    if budget == 0:
-        stop_reason = "quota_reserve_reached"
-        finish_daily_run(
-            supabase,
-            run_id,
-            cycle["coverage_cycle_id"],
-            batch_id,
-            stop_reason,
-            quota,
-            args.browse_quota_reserve,
-            0,
-            0,
-            added_count=added_count,
-        )
-        print("Daily catalog sourcing")
-        print("----------------------")
-        print(f"Run ID: {run_id}")
-        print(f"Coverage cycle: {cycle['coverage_cycle_id']}")
-        print("Stop reason: quota_reserve_reached")
-        return 0
-
     searched_total = 0
     api_calls_used = 0
     stop_reason = "no_pending_asins"
@@ -174,14 +153,11 @@ def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
                 quota_refreshes,
                 reason="parent_budget_exhausted",
             )
-            if remaining_budget == 0:
-                stop_reason = "quota_reserve_reached"
-                break
 
         pending = fetch_pending_cycle_items(
             supabase,
             cycle["coverage_cycle_id"],
-            min(args.seed_chunk_size, remaining_budget) if remaining_budget is not None else args.seed_chunk_size,
+            max(1,min(args.seed_chunk_size, remaining_budget)) if remaining_budget is not None else args.seed_chunk_size,
         )
         if not pending:
             outstanding = refresh_cycle_metrics(supabase, cycle["coverage_cycle_id"], run_id=run_id)
@@ -195,12 +171,12 @@ def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
                 supabase,
                 cycle["coverage_cycle_id"],
                 run_id=run_id,
-                stop_reason="terminal_listing_review" if review_closed else "cycle_completed",
+                stop_reason="listing_exceptions_retained" if review_closed else "cycle_completed",
             )
             cycles_touched.append(
                 {
                     "coverage_cycle_id": cycle["coverage_cycle_id"],
-                    "status": "failed" if review_closed else "completed",
+                    "status": "completed_with_exceptions" if review_closed else "completed",
                     "searched_count": cycle_metrics.get("searched_count"),
                     "remaining_count": cycle_metrics.get("remaining_count"),
                 }
@@ -222,6 +198,10 @@ def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
             added_count += int(cycle.get("total_eligible_asins") or 0)
             last_queue_position = None
             continue
+
+        if remaining_budget == 0:
+            stop_reason = "quota_reserve_reached"
+            break
 
         if not supabase.rpc("catalog_executor_lease", {"p_owner":run_id,"p_action":"renew"}).execute().data:
             raise RuntimeError("Catalog executor lease lost")
@@ -418,7 +398,7 @@ def recover_abandoned_searches(supabase, cycle_id):
 
 
 def daily_run_failed(stop_reason: str) -> bool:
-    return stop_reason in {"ebay_rate_limited", "ebay_transient_error", "ebay_child_failed", "database_pressure", "scoring_chunk_failed", "unresolved_listing_work"}
+    return stop_reason in {"ebay_transient_error", "ebay_child_failed", "database_pressure", "scoring_chunk_failed"}
 
 
 def parse_args() -> argparse.Namespace:
@@ -739,7 +719,9 @@ def finish_daily_run(
     bucket = fetch_bucket_progress(supabase, cycle_id)
     opportunity_type_counts = fetch_opportunity_type_counts(supabase, run_id)
     end_quota = quota_summary(fetch_browse_quota())
-    had_incomplete_cycles=any(c.get("status")=="failed" and c.get("remaining_count",0)>0 for c in cycles_touched or [])
+    unresolved=supabase.rpc("catalog_unresolved_summary",{}).execute().data
+    if not isinstance(unresolved,dict):raise RuntimeError("Invalid unresolved catalog summary")
+    had_incomplete_cycles=bool(unresolved.get("total",0)) or any(c.get("status") in {"failed","completed_with_exceptions"} and c.get("remaining_count",0)>0 for c in cycles_touched or [])
     update = {
         "status": "failed" if stop_reason in {"ebay_transient_error","ebay_child_failed","database_pressure","scoring_chunk_failed"} else "partial" if metrics.get("remaining_count",0)>0 or had_incomplete_cycles else "completed",
         "completed_at": now_iso(),
@@ -775,6 +757,7 @@ def finish_daily_run(
                 "quota_refreshes": quota_refreshes or [],
                 "bucket_progress": bucket,
                 "cycles_touched": cycles_touched or [],
+                "unresolved_listing_work": unresolved,
             }
         },
     }
