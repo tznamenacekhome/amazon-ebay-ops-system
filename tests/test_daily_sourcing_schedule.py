@@ -24,6 +24,7 @@ class DailySourcingScheduleTests(unittest.TestCase):
                      patch("time.time", return_value=dt.datetime(2026, 10, day, 19, tzinfo=dt.UTC).timestamp()), \
                      patch.object(discovery.subprocess, "run") as run, \
                      patch.object(discovery, 'get_supabase_client',return_value=self.database()), \
+                     patch.object(discovery, 'pending_import_reserve',return_value=0), \
                      patch.object(discovery, "fetch_browse_quota", return_value={}), \
                      patch.object(discovery, "browse_call_budget", return_value=0):
                     self.assertEqual(discovery.main(), 0)

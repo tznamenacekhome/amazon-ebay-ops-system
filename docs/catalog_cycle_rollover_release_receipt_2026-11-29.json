@@ -1,0 +1,1194 @@
+{
+  "recorded_at": "2026-11-30T03:58:08.509308+00:00",
+  "baseline": {
+    "cycle180": {
+      "status": "active",
+      "searched": 1853,
+      "total": 1860,
+      "remaining": 7,
+      "coverage": 99.62
+    },
+    "listing_work": {
+      "resolved": 4196,
+      "review": 5,
+      "pending": 2
+    },
+    "recorded_browse_remaining_before_launch": 1504,
+    "recorded_trading_remaining_before_launch": 408
+  },
+  "deployment": {
+    "worker_commit": "7dda695ab645",
+    "web_commit": "f2a92fa8e2d5",
+    "worker_revision": 193,
+    "worker_image": "297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-scheduler@sha256:f7ce7ccb622695c0fdbd0a3b2791b681f2ebf2bfe55255a4b855b0fd16e7fff9",
+    "web_revision": 244,
+    "web_image": "297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-web@sha256:cbecc0ecb27b471f66cd8ee8ad6f8049e59ee2f01cf51e53d0bb6625b79e306e",
+    "web_rollout": "COMPLETED",
+    "on_demand_purchase_pin": "mbop-scheduler-task:190",
+    "changed_schedule_targets": [
+      "mbop-keepa-catalog-priority",
+      "mbop-sourcing-catalog"
+    ],
+    "other_schedules_preserved": 19,
+    "worker_config_preserved_except_image": true,
+    "web_config_preserved_except_image_and_build": true
+  },
+  "migration": {
+    "project": "froeucjkcepuhgwisped",
+    "version": "20261130030308",
+    "applied_shared_history_count": 57
+  },
+  "tests": {
+    "targeted_python_passed": 226,
+    "python_opt_in_skips_separately_exercised": 34,
+    "distinct_disposable_postgresql_passed": 44,
+    "postgres_test_breakdown": {
+      "catalog": 16,
+      "buyer": 3,
+      "shared_quota": 7,
+      "flipmine": 14,
+      "flipmine_progress": 4
+    },
+    "exact_linux_worker_focused_passed": 47,
+    "python_typescript_platform_parity_cases": 106,
+    "node_contracts_passed": true,
+    "normal_docker_builds_passed": true
+  },
+  "initial_verification": {
+    "observed_at": "2026-11-30T03:48:04.795255+00:00",
+    "launch": {
+      "runId": "e0caef32-a5db-47b8-8165-8b15a95bd10e",
+      "taskDefinition": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:191",
+      "command": [
+        "python",
+        "run_all_syncs.py",
+        "--group",
+        "sourcing-catalog",
+        "--run-id",
+        "e0caef32-a5db-47b8-8165-8b15a95bd10e"
+      ],
+      "requestedAt": "2026-11-30T03:22:08.931709+00:00",
+      "taskArn": "arn:aws:ecs:us-west-2:297464765814:task/mbop-cluster1/66b9873aa4014b5a834668f8e479dd01",
+      "initialStatus": "PROVISIONING"
+    },
+    "task": {
+      "lastStatus": "STOPPED",
+      "taskDefinitionArn": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:191",
+      "stopCode": "EssentialContainerExited",
+      "stoppedReason": "Essential container in task exited",
+      "containers": [
+        {
+          "lastStatus": "STOPPED",
+          "exitCode": 0,
+          "reason": null
+        }
+      ]
+    },
+    "scheduler": [
+      {
+        "run_id": "e0caef32-a5db-47b8-8165-8b15a95bd10e",
+        "status": "degraded",
+        "started_at": "2026-11-30T03:22:37.238359+00:00",
+        "finished_at": "2026-11-30T03:46:32.347357+00:00"
+      }
+    ],
+    "jobs": [
+      {
+        "job_name": "eBay buyer declined offers",
+        "status": "ok",
+        "started_at": "2026-11-30T03:22:37.788597+00:00",
+        "finished_at": "2026-11-30T03:23:22.085558+00:00",
+        "error_summary": null,
+        "external_api_calls": null
+      },
+      {
+        "job_name": "Flipmine saved checkpoint recovery",
+        "status": "ok",
+        "started_at": "2026-11-30T03:23:22.337067+00:00",
+        "finished_at": "2026-11-30T03:23:23.76021+00:00",
+        "error_summary": null,
+        "external_api_calls": null
+      },
+      {
+        "job_name": "Daily catalog sourcing",
+        "status": "failed",
+        "started_at": "2026-11-30T03:23:23.985288+00:00",
+        "finished_at": "2026-11-30T03:43:07.041881+00:00",
+        "error_summary": "Daily catalog sourcing failed with exit code 1",
+        "external_api_calls": null
+      },
+      {
+        "job_name": "Sourcing listing availability",
+        "status": "failed",
+        "started_at": "2026-11-30T03:43:07.256626+00:00",
+        "finished_at": "2026-11-30T03:43:10.131938+00:00",
+        "error_summary": "Sourcing listing availability failed with exit code 1",
+        "external_api_calls": null
+      },
+      {
+        "job_name": "Sourcing listing availability Trading fallback",
+        "status": "ok",
+        "started_at": "2026-11-30T03:43:10.317489+00:00",
+        "finished_at": "2026-11-30T03:43:11.53774+00:00",
+        "error_summary": null,
+        "external_api_calls": null
+      },
+      {
+        "job_name": "Matching intelligence refresh",
+        "status": "ok",
+        "started_at": "2026-11-30T03:43:11.695409+00:00",
+        "finished_at": "2026-11-30T03:46:32.278948+00:00",
+        "error_summary": null,
+        "external_api_calls": null
+      }
+    ],
+    "sourcing_runs": [
+      {
+        "sourcing_run_id": "b9819586-b2f3-4a3c-8bc0-fa2af249d474",
+        "status": "partial",
+        "started_at": "2026-11-30T03:42:26.814953+00:00",
+        "completed_at": "2026-11-30T03:43:06.064306+00:00",
+        "stop_reason": "ebay_rate_limited",
+        "error_message": "Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-11-30T08:00:00+00:00",
+        "api_call_count": 2,
+        "asins_searched_this_run": 1,
+        "candidate_count": 0,
+        "opportunity_count": 0,
+        "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+        "counters": {
+          "api_call_count": 2,
+          "detail_call_count": 0,
+          "search_call_count": 2,
+          "query_variant_count": 0,
+          "searched_seed_count": 1,
+          "duplicate_item_count": 0,
+          "requested_seed_count": 50,
+          "detail_eligible_count": 0,
+          "summary_filtered_count": 107,
+          "trading_get_item_count": 0,
+          "failed_enrichment_count": 1,
+          "failed_detail_call_count": 0,
+          "failed_search_call_count": 0,
+          "retry_http_attempt_count": 0,
+          "trading_other_call_count": 0,
+          "detail_calls_success_count": 0,
+          "trading_get_shipping_count": 0,
+          "skipped_unsourced_seed_count": 0,
+          "search_results_returned_count": 120,
+          "rate_limited_http_attempt_count": 0,
+          "detail_calls_changed_decision_count": 0,
+          "summary_profitability_filtered_count": 6,
+          "detail_calls_candidate_retained_count": 0,
+          "detail_calls_no_decision_change_count": 0,
+          "detail_calls_skipped_not_needed_count": 0,
+          "duplicate_detail_calls_prevented_count": 0,
+          "detail_calls_missing_data_resolved_count": 0,
+          "detail_calls_skipped_shipping_known_count": 0,
+          "detail_calls_missing_data_not_resolved_count": 0,
+          "detail_calls_candidate_rejected_afterward_count": 0
+        },
+        "cycles_touched": []
+      },
+      {
+        "sourcing_run_id": "90fc9b38-f6b4-4f94-bba7-9573498d8dd0",
+        "status": "partial",
+        "started_at": "2026-11-30T03:39:05.692894+00:00",
+        "completed_at": "2026-11-30T03:39:41.16177+00:00",
+        "stop_reason": "ebay_rate_limited",
+        "error_message": "Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-11-30T08:00:00+00:00",
+        "api_call_count": 2,
+        "asins_searched_this_run": 1,
+        "candidate_count": 0,
+        "opportunity_count": 0,
+        "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+        "counters": {
+          "api_call_count": 2,
+          "detail_call_count": 0,
+          "search_call_count": 2,
+          "query_variant_count": 0,
+          "searched_seed_count": 1,
+          "duplicate_item_count": 0,
+          "requested_seed_count": 50,
+          "detail_eligible_count": 0,
+          "summary_filtered_count": 1,
+          "trading_get_item_count": 0,
+          "failed_enrichment_count": 1,
+          "failed_detail_call_count": 0,
+          "failed_search_call_count": 0,
+          "retry_http_attempt_count": 0,
+          "trading_other_call_count": 0,
+          "detail_calls_success_count": 0,
+          "trading_get_shipping_count": 0,
+          "skipped_unsourced_seed_count": 0,
+          "search_results_returned_count": 24,
+          "rate_limited_http_attempt_count": 0,
+          "detail_calls_changed_decision_count": 0,
+          "summary_profitability_filtered_count": 14,
+          "detail_calls_candidate_retained_count": 0,
+          "detail_calls_no_decision_change_count": 0,
+          "detail_calls_skipped_not_needed_count": 0,
+          "duplicate_detail_calls_prevented_count": 0,
+          "detail_calls_missing_data_resolved_count": 0,
+          "detail_calls_skipped_shipping_known_count": 0,
+          "detail_calls_missing_data_not_resolved_count": 0,
+          "detail_calls_candidate_rejected_afterward_count": 0
+        },
+        "cycles_touched": []
+      },
+      {
+        "sourcing_run_id": "d65e7413-078e-42d4-9921-3f271bac0ea3",
+        "status": "partial",
+        "started_at": "2026-11-30T03:35:40.18901+00:00",
+        "completed_at": "2026-11-30T03:36:17.717894+00:00",
+        "stop_reason": "ebay_rate_limited",
+        "error_message": "Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-11-30T08:00:00+00:00",
+        "api_call_count": 2,
+        "asins_searched_this_run": 1,
+        "candidate_count": 0,
+        "opportunity_count": 0,
+        "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+        "counters": {
+          "api_call_count": 2,
+          "detail_call_count": 0,
+          "search_call_count": 2,
+          "query_variant_count": 0,
+          "searched_seed_count": 1,
+          "duplicate_item_count": 0,
+          "requested_seed_count": 50,
+          "detail_eligible_count": 0,
+          "summary_filtered_count": 6,
+          "trading_get_item_count": 0,
+          "failed_enrichment_count": 1,
+          "failed_detail_call_count": 0,
+          "failed_search_call_count": 0,
+          "retry_http_attempt_count": 0,
+          "trading_other_call_count": 0,
+          "detail_calls_success_count": 0,
+          "trading_get_shipping_count": 0,
+          "skipped_unsourced_seed_count": 0,
+          "search_results_returned_count": 46,
+          "rate_limited_http_attempt_count": 0,
+          "detail_calls_changed_decision_count": 0,
+          "summary_profitability_filtered_count": 33,
+          "detail_calls_candidate_retained_count": 0,
+          "detail_calls_no_decision_change_count": 0,
+          "detail_calls_skipped_not_needed_count": 0,
+          "duplicate_detail_calls_prevented_count": 0,
+          "detail_calls_missing_data_resolved_count": 0,
+          "detail_calls_skipped_shipping_known_count": 0,
+          "detail_calls_missing_data_not_resolved_count": 0,
+          "detail_calls_candidate_rejected_afterward_count": 0
+        },
+        "cycles_touched": []
+      },
+      {
+        "sourcing_run_id": "b0f27e82-732f-4a23-bb7e-7fa39395b937",
+        "status": "partial",
+        "started_at": "2026-11-30T03:32:12.124449+00:00",
+        "completed_at": "2026-11-30T03:32:49.18137+00:00",
+        "stop_reason": "ebay_rate_limited",
+        "error_message": "Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-11-30T08:00:00+00:00",
+        "api_call_count": 1,
+        "asins_searched_this_run": 0,
+        "candidate_count": 0,
+        "opportunity_count": 0,
+        "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+        "counters": {
+          "api_call_count": 1,
+          "detail_call_count": 0,
+          "search_call_count": 1,
+          "query_variant_count": 0,
+          "searched_seed_count": 0,
+          "duplicate_item_count": 0,
+          "requested_seed_count": 50,
+          "detail_eligible_count": 0,
+          "summary_filtered_count": 73,
+          "trading_get_item_count": 0,
+          "failed_enrichment_count": 1,
+          "failed_detail_call_count": 0,
+          "failed_search_call_count": 0,
+          "retry_http_attempt_count": 0,
+          "trading_other_call_count": 0,
+          "detail_calls_success_count": 0,
+          "trading_get_shipping_count": 0,
+          "skipped_unsourced_seed_count": 0,
+          "search_results_returned_count": 139,
+          "rate_limited_http_attempt_count": 0,
+          "detail_calls_changed_decision_count": 0,
+          "summary_profitability_filtered_count": 58,
+          "detail_calls_candidate_retained_count": 0,
+          "detail_calls_no_decision_change_count": 0,
+          "detail_calls_skipped_not_needed_count": 0,
+          "duplicate_detail_calls_prevented_count": 0,
+          "detail_calls_missing_data_resolved_count": 0,
+          "detail_calls_skipped_shipping_known_count": 0,
+          "detail_calls_missing_data_not_resolved_count": 0,
+          "detail_calls_candidate_rejected_afterward_count": 0
+        },
+        "cycles_touched": []
+      },
+      {
+        "sourcing_run_id": "df1c6dcb-00aa-487b-832c-5e6737c62f43",
+        "status": "partial",
+        "started_at": "2026-11-30T03:26:18.62612+00:00",
+        "completed_at": "2026-11-30T03:29:27.496817+00:00",
+        "stop_reason": "ebay_rate_limited",
+        "error_message": "Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-11-30T08:00:00+00:00",
+        "api_call_count": 4,
+        "asins_searched_this_run": 1,
+        "candidate_count": 0,
+        "opportunity_count": 0,
+        "coverage_cycle_id": "a58a8ff6-356a-4a73-bbfa-9a8fc2cab236",
+        "counters": {
+          "api_call_count": 4,
+          "detail_call_count": 2,
+          "search_call_count": 2,
+          "query_variant_count": 0,
+          "searched_seed_count": 1,
+          "duplicate_item_count": 0,
+          "requested_seed_count": 51,
+          "detail_eligible_count": 0,
+          "summary_filtered_count": 28,
+          "trading_get_item_count": 0,
+          "failed_enrichment_count": 1,
+          "failed_detail_call_count": 0,
+          "failed_search_call_count": 0,
+          "retry_http_attempt_count": 0,
+          "trading_other_call_count": 0,
+          "detail_calls_success_count": 0,
+          "trading_get_shipping_count": 0,
+          "skipped_unsourced_seed_count": 0,
+          "search_results_returned_count": 119,
+          "rate_limited_http_attempt_count": 0,
+          "detail_calls_changed_decision_count": 0,
+          "summary_profitability_filtered_count": 80,
+          "detail_calls_candidate_retained_count": 0,
+          "detail_calls_no_decision_change_count": 0,
+          "detail_calls_skipped_not_needed_count": 0,
+          "duplicate_detail_calls_prevented_count": 0,
+          "detail_calls_missing_data_resolved_count": 0,
+          "detail_calls_skipped_shipping_known_count": 0,
+          "detail_calls_missing_data_not_resolved_count": 0,
+          "detail_calls_candidate_rejected_afterward_count": 0
+        },
+        "cycles_touched": [
+          {
+            "status": "completed_with_exceptions",
+            "searched_count": 1854,
+            "remaining_count": 7,
+            "coverage_cycle_id": "a58a8ff6-356a-4a73-bbfa-9a8fc2cab236"
+          }
+        ]
+      }
+    ],
+    "cycles": [
+      {
+        "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+        "cycle_number": 181,
+        "status": "active",
+        "searched_count": 3,
+        "remaining_count": 1743,
+        "total_eligible_asins": 1746,
+        "completion_percentage": 0.17,
+        "last_stop_reason": "ebay_rate_limited",
+        "last_run_id": "b9819586-b2f3-4a3c-8bc0-fa2af249d474"
+      },
+      {
+        "coverage_cycle_id": "a58a8ff6-356a-4a73-bbfa-9a8fc2cab236",
+        "cycle_number": 180,
+        "status": "completed_with_exceptions",
+        "searched_count": 1854,
+        "remaining_count": 7,
+        "total_eligible_asins": 1861,
+        "completion_percentage": 99.62,
+        "last_stop_reason": "listing_exceptions_retained",
+        "last_run_id": "df1c6dcb-00aa-487b-832c-5e6737c62f43"
+      }
+    ],
+    "unresolved": {
+      "due": 35,
+      "total": 47,
+      "review": 5,
+      "deferred": 7,
+      "next_retry_at": "2026-11-30T08:00:00+00:00"
+    },
+    "lease": [
+      {
+        "owner": null,
+        "expires_at": null
+      }
+    ],
+    "quotas": [
+      {
+        "resource": "trading",
+        "quota_limit": 5000,
+        "calls_used": 4628,
+        "remaining": 372,
+        "reset_at": "2026-11-30T08:00:00+00:00",
+        "observed_at": "2026-11-30T03:42:38.409397+00:00"
+      },
+      {
+        "resource": "buy.browse",
+        "quota_limit": 5000,
+        "calls_used": 3507,
+        "remaining": 1493,
+        "reset_at": "2026-11-30T08:00:00+00:00",
+        "observed_at": "2026-11-30T03:42:38.263647+00:00"
+      }
+    ]
+  },
+  "final_verification": {
+    "observed_at": "2026-11-30T03:57:55.234782+00:00",
+    "launch": {
+      "runId": "a5e7c9be-412c-42c4-b32e-0298b4882f8d",
+      "taskDefinition": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:193",
+      "command": [
+        "python",
+        "run_all_syncs.py",
+        "--group",
+        "sourcing-catalog",
+        "--run-id",
+        "a5e7c9be-412c-42c4-b32e-0298b4882f8d"
+      ],
+      "requestedAt": "2026-11-30T03:48:18.365188+00:00",
+      "taskArn": "arn:aws:ecs:us-west-2:297464765814:task/mbop-cluster1/86e88186ce71492192662299f3211f3e",
+      "initialStatus": "PROVISIONING"
+    },
+    "task": {
+      "lastStatus": "STOPPED",
+      "taskDefinitionArn": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:193",
+      "stopCode": "EssentialContainerExited",
+      "stoppedReason": "Essential container in task exited",
+      "containers": [
+        {
+          "lastStatus": "STOPPED",
+          "exitCode": 0,
+          "reason": null
+        }
+      ]
+    },
+    "scheduler": [
+      {
+        "run_id": "a5e7c9be-412c-42c4-b32e-0298b4882f8d",
+        "status": "degraded",
+        "started_at": "2026-11-30T03:48:42.139894+00:00",
+        "finished_at": "2026-11-30T03:56:23.983218+00:00"
+      }
+    ],
+    "jobs": [
+      {
+        "job_name": "eBay buyer declined offers",
+        "status": "ok",
+        "started_at": "2026-11-30T03:48:42.708192+00:00",
+        "finished_at": "2026-11-30T03:49:23.54073+00:00",
+        "error_summary": null,
+        "external_api_calls": null
+      },
+      {
+        "job_name": "Flipmine saved checkpoint recovery",
+        "status": "ok",
+        "started_at": "2026-11-30T03:49:24.245286+00:00",
+        "finished_at": "2026-11-30T03:49:25.844863+00:00",
+        "error_summary": null,
+        "external_api_calls": null
+      },
+      {
+        "job_name": "Daily catalog sourcing",
+        "status": "ok",
+        "started_at": "2026-11-30T03:49:26.05506+00:00",
+        "finished_at": "2026-11-30T03:53:01.911404+00:00",
+        "error_summary": null,
+        "external_api_calls": null
+      },
+      {
+        "job_name": "Sourcing listing availability",
+        "status": "failed",
+        "started_at": "2026-11-30T03:53:02.168862+00:00",
+        "finished_at": "2026-11-30T03:53:05.045412+00:00",
+        "error_summary": "Sourcing listing availability failed with exit code 1",
+        "external_api_calls": null
+      },
+      {
+        "job_name": "Sourcing listing availability Trading fallback",
+        "status": "ok",
+        "started_at": "2026-11-30T03:53:05.227345+00:00",
+        "finished_at": "2026-11-30T03:53:06.499234+00:00",
+        "error_summary": null,
+        "external_api_calls": null
+      },
+      {
+        "job_name": "Matching intelligence refresh",
+        "status": "ok",
+        "started_at": "2026-11-30T03:53:06.703202+00:00",
+        "finished_at": "2026-11-30T03:56:23.898613+00:00",
+        "error_summary": null,
+        "external_api_calls": null
+      }
+    ],
+    "sourcing_runs": [
+      {
+        "sourcing_run_id": "13feafd0-72e9-4a1b-9176-eed4cab44070",
+        "status": "partial",
+        "started_at": "2026-11-30T03:52:23.742907+00:00",
+        "completed_at": "2026-11-30T03:53:01.283413+00:00",
+        "stop_reason": "ebay_rate_limited",
+        "error_message": "Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-11-30T08:00:00+00:00",
+        "api_call_count": 1,
+        "asins_searched_this_run": 0,
+        "candidate_count": 0,
+        "opportunity_count": 0,
+        "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+        "counters": {
+          "api_call_count": 1,
+          "detail_call_count": 0,
+          "search_call_count": 1,
+          "query_variant_count": 0,
+          "searched_seed_count": 0,
+          "duplicate_item_count": 0,
+          "requested_seed_count": 50,
+          "detail_eligible_count": 0,
+          "summary_filtered_count": 20,
+          "trading_get_item_count": 0,
+          "failed_enrichment_count": 1,
+          "failed_detail_call_count": 0,
+          "failed_search_call_count": 0,
+          "retry_http_attempt_count": 0,
+          "trading_other_call_count": 0,
+          "detail_calls_success_count": 0,
+          "trading_get_shipping_count": 0,
+          "skipped_unsourced_seed_count": 0,
+          "search_results_returned_count": 39,
+          "rate_limited_http_attempt_count": 0,
+          "detail_calls_changed_decision_count": 0,
+          "summary_profitability_filtered_count": 8,
+          "detail_calls_candidate_retained_count": 0,
+          "detail_calls_no_decision_change_count": 0,
+          "detail_calls_skipped_not_needed_count": 0,
+          "duplicate_detail_calls_prevented_count": 0,
+          "detail_calls_missing_data_resolved_count": 0,
+          "detail_calls_skipped_shipping_known_count": 0,
+          "detail_calls_missing_data_not_resolved_count": 0,
+          "detail_calls_candidate_rejected_afterward_count": 0
+        },
+        "cycles_touched": []
+      }
+    ],
+    "cycles": [
+      {
+        "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+        "cycle_number": 181,
+        "status": "active",
+        "searched_count": 3,
+        "remaining_count": 1743,
+        "total_eligible_asins": 1746,
+        "completion_percentage": 0.17,
+        "last_stop_reason": "ebay_rate_limited",
+        "last_run_id": "13feafd0-72e9-4a1b-9176-eed4cab44070"
+      },
+      {
+        "coverage_cycle_id": "a58a8ff6-356a-4a73-bbfa-9a8fc2cab236",
+        "cycle_number": 180,
+        "status": "completed_with_exceptions",
+        "searched_count": 1854,
+        "remaining_count": 7,
+        "total_eligible_asins": 1861,
+        "completion_percentage": 99.62,
+        "last_stop_reason": "listing_exceptions_retained",
+        "last_run_id": "df1c6dcb-00aa-487b-832c-5e6737c62f43"
+      }
+    ],
+    "unresolved": {
+      "due": 45,
+      "total": 58,
+      "review": 5,
+      "deferred": 8,
+      "next_retry_at": "2026-11-30T08:00:00+00:00"
+    },
+    "lease": [
+      {
+        "owner": null,
+        "expires_at": null
+      }
+    ],
+    "quotas": [
+      {
+        "resource": "trading",
+        "quota_limit": 5000,
+        "calls_used": 4640,
+        "remaining": 360,
+        "reset_at": "2026-11-30T08:00:00+00:00",
+        "observed_at": "2026-11-30T03:48:44.889029+00:00"
+      },
+      {
+        "resource": "buy.browse",
+        "quota_limit": 5000,
+        "calls_used": 3508,
+        "remaining": 1492,
+        "reset_at": "2026-11-30T08:00:00+00:00",
+        "observed_at": "2026-11-30T03:48:44.74113+00:00"
+      }
+    ]
+  },
+  "unique_source_runs": [
+    {
+      "sourcing_run_id": "b9819586-b2f3-4a3c-8bc0-fa2af249d474",
+      "status": "partial",
+      "started_at": "2026-11-30T03:42:26.814953+00:00",
+      "completed_at": "2026-11-30T03:43:06.064306+00:00",
+      "stop_reason": "ebay_rate_limited",
+      "error_message": "Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-11-30T08:00:00+00:00",
+      "api_call_count": 2,
+      "asins_searched_this_run": 1,
+      "candidate_count": 0,
+      "opportunity_count": 0,
+      "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+      "counters": {
+        "api_call_count": 2,
+        "detail_call_count": 0,
+        "search_call_count": 2,
+        "query_variant_count": 0,
+        "searched_seed_count": 1,
+        "duplicate_item_count": 0,
+        "requested_seed_count": 50,
+        "detail_eligible_count": 0,
+        "summary_filtered_count": 107,
+        "trading_get_item_count": 0,
+        "failed_enrichment_count": 1,
+        "failed_detail_call_count": 0,
+        "failed_search_call_count": 0,
+        "retry_http_attempt_count": 0,
+        "trading_other_call_count": 0,
+        "detail_calls_success_count": 0,
+        "trading_get_shipping_count": 0,
+        "skipped_unsourced_seed_count": 0,
+        "search_results_returned_count": 120,
+        "rate_limited_http_attempt_count": 0,
+        "detail_calls_changed_decision_count": 0,
+        "summary_profitability_filtered_count": 6,
+        "detail_calls_candidate_retained_count": 0,
+        "detail_calls_no_decision_change_count": 0,
+        "detail_calls_skipped_not_needed_count": 0,
+        "duplicate_detail_calls_prevented_count": 0,
+        "detail_calls_missing_data_resolved_count": 0,
+        "detail_calls_skipped_shipping_known_count": 0,
+        "detail_calls_missing_data_not_resolved_count": 0,
+        "detail_calls_candidate_rejected_afterward_count": 0
+      },
+      "cycles_touched": []
+    },
+    {
+      "sourcing_run_id": "90fc9b38-f6b4-4f94-bba7-9573498d8dd0",
+      "status": "partial",
+      "started_at": "2026-11-30T03:39:05.692894+00:00",
+      "completed_at": "2026-11-30T03:39:41.16177+00:00",
+      "stop_reason": "ebay_rate_limited",
+      "error_message": "Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-11-30T08:00:00+00:00",
+      "api_call_count": 2,
+      "asins_searched_this_run": 1,
+      "candidate_count": 0,
+      "opportunity_count": 0,
+      "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+      "counters": {
+        "api_call_count": 2,
+        "detail_call_count": 0,
+        "search_call_count": 2,
+        "query_variant_count": 0,
+        "searched_seed_count": 1,
+        "duplicate_item_count": 0,
+        "requested_seed_count": 50,
+        "detail_eligible_count": 0,
+        "summary_filtered_count": 1,
+        "trading_get_item_count": 0,
+        "failed_enrichment_count": 1,
+        "failed_detail_call_count": 0,
+        "failed_search_call_count": 0,
+        "retry_http_attempt_count": 0,
+        "trading_other_call_count": 0,
+        "detail_calls_success_count": 0,
+        "trading_get_shipping_count": 0,
+        "skipped_unsourced_seed_count": 0,
+        "search_results_returned_count": 24,
+        "rate_limited_http_attempt_count": 0,
+        "detail_calls_changed_decision_count": 0,
+        "summary_profitability_filtered_count": 14,
+        "detail_calls_candidate_retained_count": 0,
+        "detail_calls_no_decision_change_count": 0,
+        "detail_calls_skipped_not_needed_count": 0,
+        "duplicate_detail_calls_prevented_count": 0,
+        "detail_calls_missing_data_resolved_count": 0,
+        "detail_calls_skipped_shipping_known_count": 0,
+        "detail_calls_missing_data_not_resolved_count": 0,
+        "detail_calls_candidate_rejected_afterward_count": 0
+      },
+      "cycles_touched": []
+    },
+    {
+      "sourcing_run_id": "d65e7413-078e-42d4-9921-3f271bac0ea3",
+      "status": "partial",
+      "started_at": "2026-11-30T03:35:40.18901+00:00",
+      "completed_at": "2026-11-30T03:36:17.717894+00:00",
+      "stop_reason": "ebay_rate_limited",
+      "error_message": "Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-11-30T08:00:00+00:00",
+      "api_call_count": 2,
+      "asins_searched_this_run": 1,
+      "candidate_count": 0,
+      "opportunity_count": 0,
+      "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+      "counters": {
+        "api_call_count": 2,
+        "detail_call_count": 0,
+        "search_call_count": 2,
+        "query_variant_count": 0,
+        "searched_seed_count": 1,
+        "duplicate_item_count": 0,
+        "requested_seed_count": 50,
+        "detail_eligible_count": 0,
+        "summary_filtered_count": 6,
+        "trading_get_item_count": 0,
+        "failed_enrichment_count": 1,
+        "failed_detail_call_count": 0,
+        "failed_search_call_count": 0,
+        "retry_http_attempt_count": 0,
+        "trading_other_call_count": 0,
+        "detail_calls_success_count": 0,
+        "trading_get_shipping_count": 0,
+        "skipped_unsourced_seed_count": 0,
+        "search_results_returned_count": 46,
+        "rate_limited_http_attempt_count": 0,
+        "detail_calls_changed_decision_count": 0,
+        "summary_profitability_filtered_count": 33,
+        "detail_calls_candidate_retained_count": 0,
+        "detail_calls_no_decision_change_count": 0,
+        "detail_calls_skipped_not_needed_count": 0,
+        "duplicate_detail_calls_prevented_count": 0,
+        "detail_calls_missing_data_resolved_count": 0,
+        "detail_calls_skipped_shipping_known_count": 0,
+        "detail_calls_missing_data_not_resolved_count": 0,
+        "detail_calls_candidate_rejected_afterward_count": 0
+      },
+      "cycles_touched": []
+    },
+    {
+      "sourcing_run_id": "b0f27e82-732f-4a23-bb7e-7fa39395b937",
+      "status": "partial",
+      "started_at": "2026-11-30T03:32:12.124449+00:00",
+      "completed_at": "2026-11-30T03:32:49.18137+00:00",
+      "stop_reason": "ebay_rate_limited",
+      "error_message": "Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-11-30T08:00:00+00:00",
+      "api_call_count": 1,
+      "asins_searched_this_run": 0,
+      "candidate_count": 0,
+      "opportunity_count": 0,
+      "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+      "counters": {
+        "api_call_count": 1,
+        "detail_call_count": 0,
+        "search_call_count": 1,
+        "query_variant_count": 0,
+        "searched_seed_count": 0,
+        "duplicate_item_count": 0,
+        "requested_seed_count": 50,
+        "detail_eligible_count": 0,
+        "summary_filtered_count": 73,
+        "trading_get_item_count": 0,
+        "failed_enrichment_count": 1,
+        "failed_detail_call_count": 0,
+        "failed_search_call_count": 0,
+        "retry_http_attempt_count": 0,
+        "trading_other_call_count": 0,
+        "detail_calls_success_count": 0,
+        "trading_get_shipping_count": 0,
+        "skipped_unsourced_seed_count": 0,
+        "search_results_returned_count": 139,
+        "rate_limited_http_attempt_count": 0,
+        "detail_calls_changed_decision_count": 0,
+        "summary_profitability_filtered_count": 58,
+        "detail_calls_candidate_retained_count": 0,
+        "detail_calls_no_decision_change_count": 0,
+        "detail_calls_skipped_not_needed_count": 0,
+        "duplicate_detail_calls_prevented_count": 0,
+        "detail_calls_missing_data_resolved_count": 0,
+        "detail_calls_skipped_shipping_known_count": 0,
+        "detail_calls_missing_data_not_resolved_count": 0,
+        "detail_calls_candidate_rejected_afterward_count": 0
+      },
+      "cycles_touched": []
+    },
+    {
+      "sourcing_run_id": "df1c6dcb-00aa-487b-832c-5e6737c62f43",
+      "status": "partial",
+      "started_at": "2026-11-30T03:26:18.62612+00:00",
+      "completed_at": "2026-11-30T03:29:27.496817+00:00",
+      "stop_reason": "ebay_rate_limited",
+      "error_message": "Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-11-30T08:00:00+00:00",
+      "api_call_count": 4,
+      "asins_searched_this_run": 1,
+      "candidate_count": 0,
+      "opportunity_count": 0,
+      "coverage_cycle_id": "a58a8ff6-356a-4a73-bbfa-9a8fc2cab236",
+      "counters": {
+        "api_call_count": 4,
+        "detail_call_count": 2,
+        "search_call_count": 2,
+        "query_variant_count": 0,
+        "searched_seed_count": 1,
+        "duplicate_item_count": 0,
+        "requested_seed_count": 51,
+        "detail_eligible_count": 0,
+        "summary_filtered_count": 28,
+        "trading_get_item_count": 0,
+        "failed_enrichment_count": 1,
+        "failed_detail_call_count": 0,
+        "failed_search_call_count": 0,
+        "retry_http_attempt_count": 0,
+        "trading_other_call_count": 0,
+        "detail_calls_success_count": 0,
+        "trading_get_shipping_count": 0,
+        "skipped_unsourced_seed_count": 0,
+        "search_results_returned_count": 119,
+        "rate_limited_http_attempt_count": 0,
+        "detail_calls_changed_decision_count": 0,
+        "summary_profitability_filtered_count": 80,
+        "detail_calls_candidate_retained_count": 0,
+        "detail_calls_no_decision_change_count": 0,
+        "detail_calls_skipped_not_needed_count": 0,
+        "duplicate_detail_calls_prevented_count": 0,
+        "detail_calls_missing_data_resolved_count": 0,
+        "detail_calls_skipped_shipping_known_count": 0,
+        "detail_calls_missing_data_not_resolved_count": 0,
+        "detail_calls_candidate_rejected_afterward_count": 0
+      },
+      "cycles_touched": [
+        {
+          "status": "completed_with_exceptions",
+          "searched_count": 1854,
+          "remaining_count": 7,
+          "coverage_cycle_id": "a58a8ff6-356a-4a73-bbfa-9a8fc2cab236"
+        }
+      ]
+    },
+    {
+      "sourcing_run_id": "13feafd0-72e9-4a1b-9176-eed4cab44070",
+      "status": "partial",
+      "started_at": "2026-11-30T03:52:23.742907+00:00",
+      "completed_at": "2026-11-30T03:53:01.283413+00:00",
+      "stop_reason": "ebay_rate_limited",
+      "error_message": "Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-11-30T08:00:00+00:00",
+      "api_call_count": 1,
+      "asins_searched_this_run": 0,
+      "candidate_count": 0,
+      "opportunity_count": 0,
+      "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+      "counters": {
+        "api_call_count": 1,
+        "detail_call_count": 0,
+        "search_call_count": 1,
+        "query_variant_count": 0,
+        "searched_seed_count": 0,
+        "duplicate_item_count": 0,
+        "requested_seed_count": 50,
+        "detail_eligible_count": 0,
+        "summary_filtered_count": 20,
+        "trading_get_item_count": 0,
+        "failed_enrichment_count": 1,
+        "failed_detail_call_count": 0,
+        "failed_search_call_count": 0,
+        "retry_http_attempt_count": 0,
+        "trading_other_call_count": 0,
+        "detail_calls_success_count": 0,
+        "trading_get_shipping_count": 0,
+        "skipped_unsourced_seed_count": 0,
+        "search_results_returned_count": 39,
+        "rate_limited_http_attempt_count": 0,
+        "detail_calls_changed_decision_count": 0,
+        "summary_profitability_filtered_count": 8,
+        "detail_calls_candidate_retained_count": 0,
+        "detail_calls_no_decision_change_count": 0,
+        "detail_calls_skipped_not_needed_count": 0,
+        "duplicate_detail_calls_prevented_count": 0,
+        "detail_calls_missing_data_resolved_count": 0,
+        "detail_calls_skipped_shipping_known_count": 0,
+        "detail_calls_missing_data_not_resolved_count": 0,
+        "detail_calls_candidate_rejected_afterward_count": 0
+      },
+      "cycles_touched": []
+    }
+  ],
+  "catalog_search_enrichment_consumption": {
+    "search_call_count": 10,
+    "detail_call_count": 2,
+    "trading_get_item_count": 0,
+    "trading_get_shipping_count": 0,
+    "rate_limited_http_attempt_count": 0
+  },
+  "source_pipeline_rows": {
+    "candidates": 0,
+    "opportunities": 0
+  },
+  "newly_checked_cycle_items": [
+    {
+      "asin": "B072KK69WT",
+      "processing_status": "searched",
+      "discovery_completed_at": "2026-11-30T03:26:29.632633+00:00",
+      "last_ebay_checked_at": "2026-11-30T03:26:45.81397+00:00",
+      "coverage_cycle_id": "a58a8ff6-356a-4a73-bbfa-9a8fc2cab236",
+      "browse_calls_used": 2
+    },
+    {
+      "asin": "B07RZ67CVL",
+      "processing_status": "paused",
+      "discovery_completed_at": "2026-11-30T03:29:03.593465+00:00",
+      "last_ebay_checked_at": "2026-11-30T03:29:23.356253+00:00",
+      "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+      "browse_calls_used": 2
+    },
+    {
+      "asin": "B017W16ZNA",
+      "processing_status": "paused",
+      "discovery_completed_at": "2026-11-30T03:32:25.866006+00:00",
+      "last_ebay_checked_at": "2026-11-30T03:32:44.639676+00:00",
+      "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+      "browse_calls_used": 1
+    },
+    {
+      "asin": "B09GJP8BPZ",
+      "processing_status": "searched",
+      "discovery_completed_at": "2026-11-30T03:35:52.051724+00:00",
+      "last_ebay_checked_at": "2026-11-30T03:36:13.164184+00:00",
+      "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+      "browse_calls_used": 1
+    },
+    {
+      "asin": "B0B9H3JDL5",
+      "processing_status": "paused",
+      "discovery_completed_at": "2026-11-30T03:35:53.942219+00:00",
+      "last_ebay_checked_at": "2026-11-30T03:36:13.250944+00:00",
+      "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+      "browse_calls_used": 1
+    },
+    {
+      "asin": "B01GKGVIDK",
+      "processing_status": "searched",
+      "discovery_completed_at": "2026-11-30T03:39:17.023067+00:00",
+      "last_ebay_checked_at": "2026-11-30T03:39:36.944786+00:00",
+      "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+      "browse_calls_used": 1
+    },
+    {
+      "asin": "B07DL353FK",
+      "processing_status": "paused",
+      "discovery_completed_at": "2026-11-30T03:39:18.464399+00:00",
+      "last_ebay_checked_at": "2026-11-30T03:39:37.036961+00:00",
+      "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+      "browse_calls_used": 1
+    },
+    {
+      "asin": "B07XLGKW39",
+      "processing_status": "searched",
+      "discovery_completed_at": "2026-11-30T03:42:40.583258+00:00",
+      "last_ebay_checked_at": "2026-11-30T03:43:01.16243+00:00",
+      "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+      "browse_calls_used": 1
+    },
+    {
+      "asin": "B00ZJ211Q6",
+      "processing_status": "paused",
+      "discovery_completed_at": "2026-11-30T03:42:42.364734+00:00",
+      "last_ebay_checked_at": "2026-11-30T03:43:01.277323+00:00",
+      "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+      "browse_calls_used": 1
+    },
+    {
+      "asin": "B003QPEKHA",
+      "processing_status": "paused",
+      "discovery_completed_at": "2026-11-30T03:52:37.675477+00:00",
+      "last_ebay_checked_at": "2026-11-30T03:52:56.547098+00:00",
+      "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+      "browse_calls_used": 1
+    }
+  ],
+  "original_seven": [
+    {
+      "asin": "B000ZKBJYG",
+      "ebay_item_id": "v1|168810002804|0",
+      "status": "review",
+      "attempts": 2,
+      "next_retry_at": null,
+      "diagnostics": {
+        "classification": "incomplete_evidence",
+        "missing_fields": [
+          "buyer_shipping",
+          "localizedAspects.Game Name"
+        ],
+        "reason": "missing_evidence",
+        "evidence_attempts": 2,
+        "review_fingerprint": "6c9f6f205d9e4dd712dd161b554b44890385d435857cd90edac902ac57ca8950"
+      }
+    },
+    {
+      "asin": "B00008KTRS",
+      "ebay_item_id": "v1|137934850367|0",
+      "status": "review",
+      "attempts": 2,
+      "next_retry_at": null,
+      "diagnostics": {
+        "classification": "incomplete_evidence",
+        "missing_fields": [
+          "buyer_shipping"
+        ],
+        "reason": "missing_evidence",
+        "evidence_attempts": 2,
+        "review_fingerprint": "1cee5c7b6e96e095db989ba7a5e7210337f7e630c67a52c13a739be9b503d637"
+      }
+    },
+    {
+      "asin": "B00025ETC8",
+      "ebay_item_id": "v1|293607597311|0",
+      "status": "review",
+      "attempts": 2,
+      "next_retry_at": null,
+      "diagnostics": {
+        "classification": "incomplete_evidence",
+        "missing_fields": [
+          "localizedAspects.Game Name"
+        ],
+        "reason": "missing_evidence",
+        "evidence_attempts": 2,
+        "review_fingerprint": "60ee4e637cde255b2bae6b8e8e19f54eb46805642b1e0756f881865f1111a939"
+      }
+    },
+    {
+      "asin": "B00T3MEQNI",
+      "ebay_item_id": "v1|377461137397|0",
+      "status": "review",
+      "attempts": 2,
+      "next_retry_at": null,
+      "diagnostics": {
+        "classification": "incomplete_evidence",
+        "missing_fields": [
+          "buyer_shipping"
+        ],
+        "reason": "missing_evidence",
+        "evidence_attempts": 2,
+        "review_fingerprint": "795a79d4b19108b51863640d3d12b8fcd315cdca39c31b83e41e534464d18049"
+      }
+    },
+    {
+      "asin": "B077ZNDMST",
+      "ebay_item_id": "v1|157982747673|0",
+      "status": "pending",
+      "attempts": 1,
+      "next_retry_at": "2026-11-30T08:00:00+00:00",
+      "diagnostics": {
+        "classification": "incomplete_evidence",
+        "missing_fields": [
+          "localizedAspects.Game Name"
+        ],
+        "reason": "provider_capacity_with_incomplete_evidence",
+        "evidence_attempts": 1,
+        "review_fingerprint": "04b516a7dd93558fd6e0c61d977504a9c7bb5c1e7bc432f19d7178cd42e833fc"
+      }
+    },
+    {
+      "asin": "B007V9NHMQ",
+      "ebay_item_id": "v1|860081726504|0",
+      "status": "review",
+      "attempts": 2,
+      "next_retry_at": null,
+      "diagnostics": {
+        "classification": "incomplete_evidence",
+        "missing_fields": [
+          "buyer_shipping"
+        ],
+        "reason": "missing_evidence",
+        "evidence_attempts": 2,
+        "review_fingerprint": "51cc3655ba3e68808c5b70ef3f641b45eb06a01fd35a4d82fd78251cc28eb1b8"
+      }
+    },
+    {
+      "asin": "B086Y24DDB",
+      "ebay_item_id": "v1|233989638895|0",
+      "status": "pending",
+      "attempts": 1,
+      "next_retry_at": "2026-11-30T08:00:00+00:00",
+      "diagnostics": {
+        "classification": "incomplete_evidence",
+        "missing_fields": [
+          "localizedAspects.Game Name"
+        ],
+        "reason": "provider_capacity_with_incomplete_evidence",
+        "evidence_attempts": 1,
+        "review_fingerprint": "0c21033e474b09294ccbedcc892dfc739d0d73806bd6128f1723337c3ed6e466"
+      }
+    }
+  ],
+  "coverage_query_contract": {
+    "cycle": {
+      "coverage_cycle_id": "f586c4f5-6f5c-4c73-96dc-846fac10b38f",
+      "cycle_number": 181,
+      "searched_count": 3,
+      "remaining_count": 1743,
+      "status": "active"
+    },
+    "total": 1746,
+    "searched": 3,
+    "unfinished": 1743,
+    "queue_admissible_asins": 1737,
+    "discovery_complete": 9,
+    "review_asins": 0,
+    "future_deferred_asins": 6,
+    "next_item": "B002AO7DAY",
+    "checked_at": "2026-11-30T03:53:51.996939+00:00",
+    "verification": "Exact production PostgREST query contract; authenticated browser unavailable"
+  },
+  "ancillary_availability_failure": {
+    "events_reviewed": 47,
+    "safe_trace": [
+      "Availability paused: Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-11-30T08:00:00+00:00",
+      "Opportunities checked: 1",
+      "Still active: 0",
+      "No longer available: 0",
+      "Errors: 1"
+    ]
+  },
+  "limits": [
+    "Authenticated browser verification unavailable: CreateProcessWithLogonW failed: 2.",
+    "Live after-midnight retry and positive purchasing-candidate persistence were not observed; reset recovery is covered by disposable PostgreSQL and CLI fixtures.",
+    "Existing ancillary availability job intentionally reports failure on protected capacity; its policy/status behavior was not changed."
+  ],
+  "preservation": {
+    "unrelated_working_diff_excluded": true,
+    "platform_policy": "sourcing_platform_policy_v3",
+    "schedule_commands_cadence_quotas_provider_priorities_cache_and_purchasing_policy_unchanged": true,
+    "no_marketplace_mutations": true
+  },
+  "post_execution_checks": {
+    "candidate_pair_duplicates": 0,
+    "same_run_actionable_opportunity_duplicates": 0,
+    "original_evidence_hashes_unchanged": true,
+    "original_evidence_md5": {
+      "B00008KTRS": "36fe17ef2e2bae884c98465cd8fa51f3",
+      "B00025ETC8": "95c7fddec3bfd8241025c69d10d16f68",
+      "B000ZKBJYG": "de08db99e797dbed6e7d4cfa802820d0",
+      "B007V9NHMQ": "7df4c79f8a14d0a5f30f9117e29818f0",
+      "B00T3MEQNI": "1a4f0de913bdb1bd1857cf5268cd1754",
+      "B077ZNDMST": "ba1eb0d49c37469352f27d22378cfcf4",
+      "B086Y24DDB": "81c449437bc6b9850c15733b9293a4cf"
+    },
+    "flipmine_source_provenance_unchanged": true,
+    "flipmine_provenance": [
+      {
+        "rows": 558,
+        "md5": "25f8f98b305da63e24a03a7d2104ca73"
+      },
+      {
+        "rows": 100,
+        "md5": "d12b7b84af00771b19df241e8749058c"
+      },
+      {
+        "rows": 25,
+        "md5": "0ed395b3f462cd45128ea11d3a8efb9c"
+      }
+    ]
+  }
+}
