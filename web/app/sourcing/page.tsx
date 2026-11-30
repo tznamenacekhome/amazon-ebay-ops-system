@@ -1816,7 +1816,7 @@ function CoverageCyclePanel() {
           <div>Recorded quota reset: <span className="font-medium text-slate-800">{date(lastRun?.browse_quota_reset_at ?? cycle.last_quota_reset_at)}</span></div>
         </div>
         <div className="mt-2 text-xs text-slate-600">Discovery complete: {summary?.workSummary?.discoveryComplete ?? 0} · Runnable: {summary?.workSummary?.runnable ?? 0} · Listing review: {summary?.workSummary?.review ?? 0} · Deferred: {summary?.workSummary?.deferred ?? 0}</div>
-        <div className="mt-2 text-xs text-slate-600">Retained across passes: {summary?.unresolvedWork?.total ?? 0} unresolved listings ({summary?.unresolvedWork?.review ?? 0} review, {summary?.unresolvedWork?.deferred ?? 0} deferred, {summary?.unresolvedWork?.due ?? 0} due). Next retry: {date(summary?.unresolvedWork?.next_retry_at)}</div>
+        <div className="mt-2 text-xs text-slate-600">Retained across passes: {summary?.unresolvedWork?.total ?? 0} unresolved listings ({summary?.unresolvedWork?.review ?? 0} review, {summary?.unresolvedWork?.deferred ?? 0} deferred, {summary?.unresolvedWork?.due ?? 0} awaiting attempt). Next retry: {date(summary?.unresolvedWork?.next_retry_at)}</div>
         <div className="mt-2 text-xs text-slate-500">Calls, quota, and reset time above reflect the last discovery run.</div>
       </div>
 

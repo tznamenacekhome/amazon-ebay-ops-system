@@ -16,8 +16,10 @@ export function coverageItemState(item: CoverageItemState, now = Date.now()) {
   const due = (value: string | null | undefined) => !value || Date.parse(value) <= now;
   const review = work.some(w => w.status === "review");
   const deferred = work.some(w => w.status === "pending" && !due(w.next_retry_at));
-  const runnable = unfinished && item.processing_status !== "searching" &&
-    (!item.discovery_completed_at ? due(item.next_retry_at) && (item.processing_status !== "paused" || !!item.next_retry_at) :
+  const parentReady = ["pending", "retryable_failed"].includes(item.processing_status ?? "") ||
+    item.processing_status === "paused" && !!item.next_retry_at && due(item.next_retry_at);
+  const runnable = unfinished && parentReady &&
+    (!item.discovery_completed_at ? true :
       work.some(w => w.status === "pending" && due(w.next_retry_at)));
   return { unfinished, review, deferred, runnable,
     discoveryComplete: !!item.discovery_completed_at || item.processing_status === "searched" };

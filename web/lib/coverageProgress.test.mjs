@@ -13,9 +13,12 @@ const now=Date.parse('2026-11-30T07:59:00Z');
 const base={processing_status:'paused',discovery_completed_at:'2026-11-29T20:00:00Z'};
 const review={...base,sourcing_catalog_listing_work:[{status:'review',next_retry_at:null}]};
 assert.deepEqual(state(review,now),{unfinished:true,review:true,deferred:false,runnable:false,discoveryComplete:true});
-const deferred={...base,sourcing_catalog_listing_work:[{status:'pending',next_retry_at:'2026-11-30T08:00:00Z'}]};
+const deferred={...base,next_retry_at:'2026-11-30T08:00:00Z',sourcing_catalog_listing_work:[{status:'pending',next_retry_at:'2026-11-30T08:00:00Z'}]};
 assert.equal(state(deferred,now).runnable,false);
 assert.equal(state(deferred,now+61000).runnable,true);
+const mixed={...deferred,sourcing_catalog_listing_work:[...deferred.sourcing_catalog_listing_work,{status:'pending',next_retry_at:null}]};
+assert.equal(state(mixed,now).runnable,false); // untouched listings inherit the parent's capacity pause
+assert.equal(state(mixed,now+61000).runnable,true);
 assert.equal(state({...base,processing_status:'searching'},now).runnable,false);
 assert.equal(state({processing_status:'pending'},now).runnable,true);
 assert.match(message('active',0,5,2,7),/No next runnable item: 5.*2 deferred/);
