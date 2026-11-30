@@ -39,4 +39,3 @@ begin
     status=case when p_csv is not null then 'exported' else 'draft' end,updated_at=now() where id=p_id returning * into b;
   return to_jsonb(b);
 end $$;
-
