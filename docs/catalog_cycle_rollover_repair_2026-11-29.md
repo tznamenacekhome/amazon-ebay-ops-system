@@ -50,6 +50,15 @@ publishing run success or erasing the child receipt before parent finalization.
 A hard interruption therefore leaves Running/recoverable rather than a false
 fully successful run. Other batch workflows keep their existing default behavior.
 
+Live verification also exposed an outer orchestration gap: after a clean
+capacity Partial, `run_daily_sourcing_discovery.py` compared raw Browse remaining
+to zero, ignoring the evaluator's protected-capacity stop. It then started more
+passes and would fail at the five-pass bound. The wrapper now supplies an exact
+child run UUID, reads that child's persisted terminal receipt once and stops
+cleanly for capacity/unresolved waits. Genuine failed/missing receipts fail
+closed. Completed passes with capacity retain the existing continuation policy;
+review exceptions alone do not disable later passes. No quota policy changed.
+
 Coverage API/UI use two decimal places, live checkpoint-derived remaining,
 runnable/review/deferred/discovery counts, an explicit no-next explanation,
 retained backlog and retry timing. Closed exception passes remain discoverable
