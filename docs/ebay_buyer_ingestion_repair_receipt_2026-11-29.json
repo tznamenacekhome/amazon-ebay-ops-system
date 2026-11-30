@@ -1,0 +1,224 @@
+{
+  "deployment": {
+    "runtime_commit": "28aded25b7bc",
+    "worker_revision": 190,
+    "worker_image": "297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-scheduler@sha256:efc9efb02863c5c439de64a1000f3b25b2446579d4d9320e38b581d08ca909d3",
+    "web_revision": 242,
+    "web_image": "297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-web@sha256:174d586011dbbd2287d9518d785e44724010dc2e521b93e4516ae1b6064d3102",
+    "web_rollout": "COMPLETED",
+    "on_demand_purchase_pin": "mbop-scheduler-task:190",
+    "changed_schedule_targets": [
+      "mbop-purchase-ingestion-catchup",
+      "mbop-purchase-ingestion-hourly"
+    ],
+    "other_schedules_preserved": 19,
+    "worker_config_preserved_except_image": true,
+    "web_config_preserved_except_image_build_and_purchase_pin": true
+  },
+  "recovery": {
+    "run_id": "013f2573-34a8-4471-be87-8f1606b0fc24",
+    "task_arn": "arn:aws:ecs:us-west-2:297464765814:task/mbop-cluster1/b0564d7516b641198b8d59200e4e2ae5",
+    "scheduler": [
+      {
+        "run_id": "013f2573-34a8-4471-be87-8f1606b0fc24",
+        "status": "ok",
+        "started_at": "2026-11-30T02:43:15.712116+00:00",
+        "finished_at": "2026-11-30T02:44:31.542697+00:00",
+        "error_summary": null
+      }
+    ],
+    "jobs": [
+      {
+        "job_name": "eBay buyer declined offers",
+        "status": "ok",
+        "started_at": "2026-11-30T02:43:16.352996+00:00",
+        "finished_at": "2026-11-30T02:43:56.389788+00:00",
+        "error_summary": null,
+        "metrics": []
+      },
+      {
+        "job_name": "eBay buyer purchases",
+        "status": "ok",
+        "started_at": "2026-11-30T02:43:56.461977+00:00",
+        "finished_at": "2026-11-30T02:44:07.030166+00:00",
+        "error_summary": null,
+        "metrics": [
+          {
+            "label": "Recent order lookback days",
+            "value": 7
+          },
+          {
+            "label": "No-tracking refresh lookback days",
+            "value": 90
+          },
+          {
+            "label": "Orders retrieved on page 1",
+            "value": 24
+          },
+          {
+            "label": "Total orders retrieved across all pages",
+            "value": 24
+          },
+          {
+            "label": "Buyer orders retrieved",
+            "value": 24
+          },
+          {
+            "label": "Recent orders retrieved",
+            "value": 24
+          },
+          {
+            "label": "No-tracking order IDs checked",
+            "value": 0
+          },
+          {
+            "label": "Inserted",
+            "value": 4
+          },
+          {
+            "label": "Updated",
+            "value": 7
+          },
+          {
+            "label": "Skipped existing with tracking",
+            "value": 13
+          },
+          {
+            "label": "Skipped missing order id",
+            "value": 0
+          },
+          {
+            "label": "Skipped incomplete unpaid checkout",
+            "value": 0
+          },
+          {
+            "label": "Skipped other",
+            "value": 0
+          },
+          {
+            "label": "Deferred optional image lookups",
+            "value": 6
+          }
+        ]
+      },
+      {
+        "job_name": "Sourcing purchase matching",
+        "status": "ok",
+        "started_at": "2026-11-30T02:44:07.169892+00:00",
+        "finished_at": "2026-11-30T02:44:31.417447+00:00",
+        "error_summary": null,
+        "metrics": [
+          {
+            "label": "Purchased opportunities checked",
+            "value": 5000
+          },
+          {
+            "label": "Matched",
+            "value": 4
+          },
+          {
+            "label": "Existing matches enriched",
+            "value": 0
+          },
+          {
+            "label": "Moved to watch after 240h unmatched",
+            "value": 0
+          },
+          {
+            "label": "Skipped",
+            "value": 173
+          },
+          {
+            "label": "Skipped without purchased action",
+            "value": 4823
+          },
+          {
+            "label": "Skipped duplicate purchase item",
+            "value": 0
+          }
+        ]
+      }
+    ],
+    "task_status": "STOPPED",
+    "exit_codes": [
+      0
+    ]
+  },
+  "reconciliation": {
+    "retrieved_orders": 24,
+    "retrieved_lines": 24,
+    "persisted_headers": 24,
+    "persisted_lines": 24,
+    "new_orders_recovered": 4,
+    "existing_exact_line_ids_preserved": 20,
+    "duplicate_order_or_line_ids": 0,
+    "cost_mismatches": [],
+    "quantity_mismatches": [],
+    "tracking_mismatches": [],
+    "existing_metadata_changes": [],
+    "shipment_links_preserved": 13,
+    "fba_links_preserved": 0,
+    "merchant_lots_preserved": 2,
+    "deferred_optional_image_rows": 6,
+    "usage_deltas": [
+      {
+        "resource": "trading",
+        "job_name": "essential:ebay_sync_buyer_purchases.py",
+        "day": "2026-11-29",
+        "attempts": 14,
+        "delta": 1
+      }
+    ],
+    "catalog_cycle_unchanged": true,
+    "flipmine_tabs_unchanged": true,
+    "recovered": [
+      {
+        "order_id": "07-15499-40763",
+        "line_id": "307006187639-10090877489307",
+        "item_id": "d2318559-961f-4745-96c3-4f4e60a76ec3"
+      },
+      {
+        "order_id": "14-15486-12527",
+        "line_id": "128134163144-10086756227214",
+        "item_id": "4d0179b7-3520-4a75-adfd-bc79bc701c15"
+      },
+      {
+        "order_id": "16-15482-81533",
+        "line_id": "306943441384-10086757809216",
+        "item_id": "a19c6935-39c4-46ba-a695-7856a723e83a"
+      },
+      {
+        "order_id": "21-15473-69000",
+        "line_id": "327465282879-10090900574921",
+        "item_id": "d9a766e1-fa16-49f2-b330-777865983d27"
+      }
+    ]
+  },
+  "tests": {
+    "python_passed": 201,
+    "python_opt_in_skipped": 30,
+    "postgres_passed": 40,
+    "existing_node_suites_passed": 3,
+    "unchanged_baseline_failure": "receivingDismiss.test.mjs: mock window.location undefined; reproduced on baseline8a88e6b"
+  },
+  "api": {
+    "guarded_recovery_get_orders": 1,
+    "guarded_recovery_optional_get_item": 0,
+    "guarded_recovery_browse": 0,
+    "companion_offers_trading_calls": 6,
+    "diagnostic_unmetered_get_orders_operations": 1,
+    "diagnostic_http_attempts": "Not separately captured",
+    "diagnostic_probe_guard_corrected": true,
+    "authoritative_usage_records_overwritten": false
+  },
+  "before_failure": {
+    "last_success": "2026-11-29T06:01:20.837033Z",
+    "first_failure": "2026-11-29T12:01:37.232007Z",
+    "failed_executions_before_recovery": 13
+  },
+  "limitations": [
+    "Six optional image URL metadata records remain deferred; no purchase records remain unresolved in the reconciled24-order cohort.",
+    "On-demand refresh pin/contracts verified; no additional on-demand ingestion invoked.",
+    "One local read-only diagnostic GetOrders request used disabled local admission; disclosed separately, probe corrected without another call."
+  ]
+}

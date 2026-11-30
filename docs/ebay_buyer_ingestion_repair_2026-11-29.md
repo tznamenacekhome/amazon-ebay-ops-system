@@ -35,10 +35,18 @@ There is no `__main__` exception-identity mismatch in this failure.
   six order headers and five item rows. Earlier batches also retain references;
   these are surviving references, not an immutable historical write count,
   because subsequent refreshes replace each row's import-batch association.
-- One protected, read-only current GetOrders reconciliation returned24 orders
+- One read-only current GetOrders reconciliation returned24 orders
   and24 line items:20 exact persisted lines/orders, four absent order headers and
   lines,13 existing orders with all known tracking already present. These counts
   must not be interpreted as24 missing orders.
+
+The local reconciliation probe initially used the local default quota guard
+(disabled). It made one GetOrders request outside shared admission. This was an
+investigation mistake, not the production failure mechanism. The probe now
+explicitly enables and asserts admission before any future call; it was not
+rerun just to validate that setting. That one diagnostic request is reported
+separately, and no authoritative quota/usage record was overwritten. Production
+ECS ingestion has the guard enabled and its request delta reconciles below.
 
 The four missing exact order/line pairs before recovery were:
 
@@ -107,3 +115,98 @@ existing shared lock and incremental windows. No actual purchase, offer, return,
 cancellation or marketplace listing mutation is authorized or performed.
 Production success, recovered identities, inventory/tracking/cost reconciliation,
 request counts and final runtime receipts will be appended after observation.
+
+## Observed production recovery and rollout
+
+Runtime `28aded25b7bc` deployed as worker190, image
+`sha256:efc9efb02863c5c439de64a1000f3b25b2446579d4d9320e38b581d08ca909d3`.
+Both purchase-ingestion schedule targets advanced176→190. All19 other schedules
+match their original configuration; worker190 matches176 except image. Catalog
+and Keepa-priority remain pinned to189. The existing manual Flipmine launcher
+follows the latest shared family, whose configuration and sourcing behavior are
+compatible and unchanged by this buyer-only correction.
+
+The on-demand purchase refresh was repinned172→190 through normal web rollout:
+web242, image
+`sha256:174d586011dbbd2287d9518d785e44724010dc2e521b93e4516ae1b6064d3102`.
+ECS reached COMPLETED, desired/running1/1, pending0, with a healthy new target.
+Its task definition matches web241 except image/build-SHA fields and the purchase
+worker pin. No credentials, permissions, command, networking, quota allocation,
+provider priority, cache TTL or schedule timing changed. Temporary ECR auth was
+removed after publishing.
+
+Exactly one normal incremental recovery was launched with existing shared
+ingestion reservation/lock, run013f2573-34a8-4471-be87-8f1606b0fc24,
+taskb0564d7516b641198b8d59200e4e2ae5. Buyer stage ran November29,
+**6:43:56–6:44:07p.m. Pacific**. The whole group finished at6:44:31p.m.,
+ECS STOPPED/exit0 and scheduler `ok`. Declined offers, buyer purchases and sourcing
+purchase matching all finished `ok`.
+
+| Recovery result | Count |
+| --- | ---: |
+| Orders / line items retrieved | 24 /24 |
+| New orders / lines recovered | 4 /4 |
+| Existing orders updated | 7 |
+| Existing orders skipped with tracking already present | 13 |
+| Missing-ID / incomplete-checkout / other skips | 0 /0 /0 |
+| Duplicate order or line identities | 0 |
+| Optional image URL lookups deferred | 6 |
+| New sourcing purchase matches | 4 |
+
+Exact post-run reconciliation found all24 headers and24 unique exact line IDs.
+All20 original item IDs remain unchanged. Provider-quantity mismatches:0;
+provider/manual-authoritative unit-cost mismatches:0; tracking mismatches:0.
+Existing ASINs, Amazon titles, target prices, systems, conditions, manual flags,
+received/verified dates and protected workflow states were preserved. All13
+original shipment links and both MF inventory lots retained quantities/costs and
+identities; there were no FBA links in this bounded cohort. This is an exact
+cohort reconciliation, not a claim about unrelated historical purchases.
+
+Required purchase work has no unresolved records in the reconciled cohort.
+Six optional URL-metadata markers remain deferred until background capacity is
+available (reported reset November30 midnight Pacific,08:00UTC). These are
+not missing orders and are not purchasing/matching evidence. Saved URLs remain
+available; no photograph was downloaded or evaluated. No extra metadata backfill
+or second ingestion was triggered merely to clear these optional markers.
+
+## API accounting and preservation
+
+The recovery buyer child made exactly **one essential Trading GetOrders** call,
+reconciling shared usage13→14. It made zero image GetItem HTTP submissions, zero
+Browse calls and no request retry/429. The background image admission pause was
+logged once and subsequent optional lookups stopped. The normal companion
+declined-offer job consumed six Trading calls (its separate usage64→70), so the
+controlled group used seven metered Trading requests. The earlier diagnostic
+GetOrders call described above is one additional unmetered operation; its HTTP
+retry count was not separately captured. No usage or quota
+record was rewritten to conceal or retrospectively fabricate admission.
+
+Catalog180 remained **1,853/1,860 searched, seven remaining**, with no queue reset
+or lease interference. All Flipmine tab statuses and row totals matched the
+pre-recovery snapshot. Source provenance, manual decisions, purchasing safeguards
+and deployed listing-level catalog recovery remain intact. Deferred policy work
+and all unrelated working-tree files were excluded from the isolated build.
+
+## Final gates and limits
+
+- Python regressions:231 executed,201 passed,30 explicit database cases skipped
+  in that invocation. Includes actual CLI, buyer/refund costs, matching,
+  concurrency lock, shared Trading/quota, offers, Flipmine and catalog recovery.
+- Disposable PostgreSQL:40 passed separately (3 buyer,7 shared quota,
+  12 catalog,14 Flipmine transactions and4 Flipmine progress).
+- Existing ZFI contract, receiving request transport and tracking-scan Node suites
+  passed. The unchanged receiving-dismiss test harness fails because its mock
+  `window.location` is undefined; reproduced on clean baseline8a88e6b. No receiving
+  UI code was changed to satisfy that unrelated test.
+- New worker offline `purchase-ingestion --list` smoke passed. Normal worker and
+  web image builds succeeded; web compilation/TypeScript succeeded.
+- On-demand purchase refresh was not separately invoked: its compatible worker
+  configuration, live pin and existing launch/authorization contract are verified.
+  Actual successful ingestion is established by the normal guarded recovery.
+- Optional metadata remains deferred as above. The read-only local probe guard
+  oversight is explicitly recorded; production recovery admission was verified.
+
+Machine-readable deployment and recovery evidence is in
+`ebay_buyer_ingestion_repair_receipt_2026-11-29.json`. No schema change or broader
+historical replay was required. No actual marketplace purchase, return,
+cancellation, bid, offer or listing change was initiated.
