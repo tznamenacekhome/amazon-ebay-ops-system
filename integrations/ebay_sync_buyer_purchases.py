@@ -4,6 +4,8 @@ import requests
 from ebay_trading import post as trading_post
 import xml.etree.ElementTree as ET
 import argparse
+import json
+from ebay_browse_budget import EbayQuotaPaused
 from decimal import Decimal, ROUND_HALF_UP
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
@@ -58,9 +60,12 @@ SITE_ID = "0"
 ITEM_ASPECT_CACHE = {}
 ITEM_PICTURE_CACHE = {}
 MAX_LISTING_IMAGE_LOOKUPS = 25
+IMAGE_ENRICHMENT_PAUSE = None
+IMAGE_DEFERRED_IDS = set()
 
 
 def transaction_with_listing_images(transaction, access_token, existing_item):
+    global IMAGE_ENRICHMENT_PAUSE
     raw = element_to_dict(transaction)
     item_id = transaction_item_id(transaction)
     saved = image_metadata((existing_item or {}).get("raw_import_json"))
@@ -68,13 +73,24 @@ def transaction_with_listing_images(transaction, access_token, existing_item):
         raw[IMAGE_METADATA_KEY] = saved
         return raw
     # Bound extra provider work per sync; image failures must never stop ingestion.
-    if item_id not in ITEM_PICTURE_CACHE and len(ITEM_PICTURE_CACHE) < MAX_LISTING_IMAGE_LOOKUPS:
+    if not IMAGE_ENRICHMENT_PAUSE and item_id not in ITEM_PICTURE_CACHE and len(ITEM_PICTURE_CACHE) < MAX_LISTING_IMAGE_LOOKUPS:
         ITEM_PICTURE_CACHE[item_id] = []
         try:
             ITEM_PICTURE_CACHE[item_id] = listing_picture_urls(access_token, item_id)
+        except EbayQuotaPaused as exc:
+            # Optional URL metadata must never spend operational reserves or
+            # interrupt required order/line persistence. Stop this background
+            # lookup family for the invocation; essential GetOrders is untouched.
+            IMAGE_ENRICHMENT_PAUSE = {'reason': exc.reason, 'resource': exc.resource, 'retry_at': exc.retry_at}
+            print('Optional listing image metadata deferred; buyer purchase ingestion continues: ' +
+                  json.dumps(IMAGE_ENRICHMENT_PAUSE), flush=True)
         except (requests.RequestException, ET.ParseError) as exc:
             print(f"eBay listing images unavailable for {item_id}: {type(exc).__name__}")
-    return attach_listing_images(raw, item_id, ITEM_PICTURE_CACHE.get(item_id, []))
+    result = attach_listing_images(raw, item_id, ITEM_PICTURE_CACHE.get(item_id, []))
+    if IMAGE_ENRICHMENT_PAUSE and not image_metadata(result):
+        IMAGE_DEFERRED_IDS.add(item_id)
+        result['mbop_listing_image_lookup'] = dict(IMAGE_ENRICHMENT_PAUSE, status='deferred', item_id=item_id)
+    return result
 
 
 def iso(dt):
@@ -1517,7 +1533,16 @@ def main():
     skipped_other = 0
 
     for index, order in enumerate(orders, start=1):
-        result = upsert_purchase(order, import_batch_id, access_token)
+        try:
+            result = upsert_purchase(order, import_batch_id, access_token)
+        except Exception as exc:
+            # Public identifiers and stage only; never log tokens/provider payloads
+            # or convert incomplete required persistence into successful ingestion.
+            print('BUYER_PURCHASE_FAILURE ' + json.dumps({'stage': 'persist_order',
+                'order_id': child_text(order, 'OrderID'),
+                'line_ids': [transaction_line_id(t) for t in extract_transactions(order)],
+                'error_type': type(exc).__name__}), flush=True)
+            raise
 
         if result == "inserted":
             inserted += 1
@@ -1543,6 +1568,7 @@ def main():
     print(f"Skipped missing order id: {skipped_missing_order_id}")
     print(f"Skipped incomplete unpaid checkout: {skipped_incomplete_unpaid_checkout}")
     print(f"Skipped other: {skipped_other}")
+    print(f"Deferred optional image lookups: {len(IMAGE_DEFERRED_IDS)}")
 
 
 if __name__ == "__main__":

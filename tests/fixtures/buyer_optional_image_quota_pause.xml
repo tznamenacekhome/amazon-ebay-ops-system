@@ -1,0 +1,8 @@
+<!-- Sanitized shape: the production failure was optional GetItem admission,
+     not order content. No customer data or listing photographs are retained. -->
+<Transaction>
+  <OrderLineItemID>fixture-line-1</OrderLineItemID>
+  <QuantityPurchased>2</QuantityPurchased>
+  <TransactionPrice currencyID="USD">20.00</TransactionPrice>
+  <Item><ItemID>123456789012</ItemID><Title>Fixture Game PS4</Title></Item>
+</Transaction>

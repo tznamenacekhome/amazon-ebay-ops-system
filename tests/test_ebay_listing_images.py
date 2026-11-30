@@ -9,6 +9,8 @@ from integrations import ebay_sync_buyer_purchases as sync
 class ListingImageTests(unittest.TestCase):
     def setUp(self):
         sync.ITEM_PICTURE_CACHE.clear()
+        sync.IMAGE_ENRICHMENT_PAUSE=None
+        sync.IMAGE_DEFERRED_IDS.clear()
 
     def test_original_item_identity_is_required(self):
         response = Mock(status_code=200, content=b'<GetItemResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><Item><ItemID>999999999999</ItemID><PictureDetails><PictureURL>https://i.ebayimg.com/cover.jpg</PictureURL></PictureDetails></Item></GetItemResponse>')
