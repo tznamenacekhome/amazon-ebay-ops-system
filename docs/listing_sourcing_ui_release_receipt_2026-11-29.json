@@ -1,0 +1,24 @@
+{
+  "runtime_commit": "2dec3dcc9f59",
+  "web_revision": 241,
+  "web_image_digest": "sha256:fa97270c41f38e1783dead2548af0352c0b1497f225b142c2ccd1395fcb6f5d8",
+  "web_rollout": "COMPLETED",
+  "running": 1,
+  "pending": 0,
+  "all_active_targets_healthy": true,
+  "old_targets_draining": 1,
+  "worker_revision": 189,
+  "schedules_unchanged": 21,
+  "shared_migrations_reconciled": 56,
+  "tests": {
+    "node_suites": 11,
+    "postgres_tests": 10,
+    "typescript": "passed",
+    "docker_next_build": "passed"
+  },
+  "verification_limitations": {
+    "authenticated_browser": "Unavailable: Browser Use CreateProcessWithLogonW failed:2; Windows fallback trusted Node kernel exited.",
+    "public_route": "302 to Cognito verified; no authenticated app flow exercised.",
+    "baseline_test": "Unchanged Flipmine route test harness cannot resolve ./outcomes; reproduced on baseline527cb97."
+  }
+}

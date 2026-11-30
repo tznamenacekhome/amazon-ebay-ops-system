@@ -74,3 +74,36 @@ failed before navigation: Browser Use returned `CreateProcessWithLogonW failed:2
 and the Windows fallback's trusted Node kernel exited during initialization.
 Neither path was used to mutate production data. Authenticated UI verification
 remains a stated limitation; ECS and database verification proceed independently.
+
+## Observed deployment
+
+Committed and pushed to main. Application runtime `2dec3dcc9f59` is deployed as
+web241, image
+`sha256:fa97270c41f38e1783dead2548af0352c0b1497f225b142c2ccd1395fcb6f5d8`.
+The normal web Docker build compiled successfully, passed TypeScript and generated
+all48 static pages. ECS reached COMPLETED with desired/running1/1 and pending0;
+the new task's ALB target is healthy. The old target was draining at receipt time
+and no old task remained running. Public `/sourcing` correctly returned302 to
+Cognito; this verifies the authentication boundary, not an authenticated UI flow.
+
+The exact committed migration was applied through the documented linked workflow.
+All56 shared migration versions reconcile. Production metadata verifies nullable
+pre-listing dates, a validated MF completed-date constraint, zero existing invalid
+completed MF batches, and no anonymous/authenticated access to the save RPC.
+Database capacity guard passed with about13.4GB filesystem headroom and1.49GB
+available RAM. No production test batch, listing or candidate action was created.
+
+All21 schedules match the pre-release snapshot exactly; worker189 is unchanged.
+The web task definition matches web240 except for image/build-SHA fields. Quotas,
+permissions, networking, cloud flags and other environment settings are preserved.
+Temporary ECR authentication was deleted after publishing. Every unrelated dirty
+and untracked file was verified byte-for-byte during main integration.
+
+Machine-readable evidence: `listing_sourcing_ui_release_receipt_2026-11-29.json`.
+Browser runtime failure and the unchanged baseline test-loader failure remain the
+explicit verification limits. Refresh the deployed app to load the new UI.
+
+Rollback consideration: once a date-less export exists, restoring web240 would
+reintroduce its assumption that every saved batch has a date. Prefer a forward
+fix or preserve the new nullable-date UI handling. Do not revert the shared
+migration ledger or invent dates to make the old UI accept new rows.
