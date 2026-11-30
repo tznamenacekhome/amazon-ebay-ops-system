@@ -61,18 +61,21 @@ export async function POST(request: NextRequest) {
         const body = await request.json();
         if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.id))
             throw new Error("Valid internal batch ID required.");
-        mfReference(body.local); // Validate wall time without interpreting it as the browser timezone.
+        // The IL batch is known only after CSV import. Draft/export may omit it;
+        // a supplied value and every completion/reference correction must be valid.
+        const local = typeof body.local === "string" && body.local.trim() ? body.local.trim() : null;
+        if (local || ["complete", "reference"].includes(body.action)) mfReference(local || "");
         if (body.action === "complete") {
-            const { data, error } = await db.rpc("mbop_complete_mf_listing", { p_batch: body.id, p_request: body.request_id, p_items: body.items, p_local: body.local });
+            const { data, error } = await db.rpc("mbop_complete_mf_listing", { p_batch: body.id, p_request: body.request_id, p_items: body.items, p_local: local });
             if (error)
                 throw error;
             return NextResponse.json(data);
         }
         if (!["FBA", "MF"].includes(body.method))
             throw new Error("Choose FBA or MF.");
-        const reference = body.method === "MF" ? mfReference(body.local) : (body.reference || "FBA draft").trim();
+        const reference = body.method === "MF" ? (local ? mfReference(local) : "Pending InventoryLab batch") : (body.reference || "FBA draft").trim();
         if (body.action === "reference") {
-            const { data, error } = await db.from("amazon_listing_batches").update({ external_reference: reference, il_batch_local: body.local, updated_at: new Date().toISOString() }).eq("id", body.id).eq("fulfillment_method", body.method).in("status", ["exported", "partially_listed"]).select().single();
+            const { data, error } = await db.from("amazon_listing_batches").update({ external_reference: reference, il_batch_local: local, updated_at: new Date().toISOString() }).eq("id", body.id).eq("fulfillment_method", body.method).in("status", ["exported", "partially_listed"]).select().single();
             if (error)
                 throw error;
             return NextResponse.json(data);
@@ -125,12 +128,12 @@ export async function POST(request: NextRequest) {
                     }
                 }
             }
-            allocations = groups.flatMap(g => g.details.filter(d => quantities[d.item_id]).map(d => ({ ...d, quantity: Number(quantities[d.item_id]), sell_price: g.sell_price })));
+            allocations = groups.flatMap(g => g.details.filter(d => quantities[d.item_id]).map(d => ({ ...d, amazon_title: d.amazon_title || g.title, quantity: Number(quantities[d.item_id]), sell_price: g.sell_price })));
             if (body.method === "MF" && allocations.some(a => a.source_type !== "purchase_item"))
                 throw new Error("Return recovery remains an FBA-only workflow in this phase.");
             csv = listingCsv(inventoryLabExportRows(groups, quantities, body.method));
         }
-        const { data, error } = await db.rpc("mbop_save_listing_batch", { p_id: body.id, p_method: body.method, p_local: body.local, p_reference: reference, p_selection: body.quantities, p_csv: csv, p_allocations: allocations });
+        const { data, error } = await db.rpc("mbop_save_listing_batch", { p_id: body.id, p_method: body.method, p_local: local, p_reference: reference, p_selection: body.quantities, p_csv: csv, p_allocations: allocations });
         if (error)
             throw error;
         return NextResponse.json(data);

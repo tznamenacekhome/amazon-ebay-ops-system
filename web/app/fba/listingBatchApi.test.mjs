@@ -55,3 +55,30 @@ assert.match(generatedSku,/^MF-\d+$/);
 assert.equal(calls.at(-1).args.p_allocations[1].seller_sku,generatedSku);
 assert.ok(calls.at(-1).args.p_csv.includes(`"${generatedSku}"`));
 console.log("Missing MF MSKUs use prefixed FBA or generated numeric identities in both CSV and saved allocations.");
+detail.amazon_title=null;
+response=await request({action:"export",quantities:{[item]:"1"}});
+assert.equal(response.status,200);
+assert.equal(calls.at(-1).args.p_allocations[0].amazon_title,"Game");
+console.log("Allocation snapshots retain the catalog game title when the purchase title is missing.");
+for (const local of ["", null, undefined]) {
+ existing=null;
+ response=await request({action:"export",local,quantities:{[item]:"1"}});
+ assert.equal(response.status,200);
+ assert.equal(calls.at(-1).args.p_local,null);
+ assert.equal(calls.at(-1).args.p_reference,"Pending InventoryLab batch");
+}
+response=await request({action:"draft",local:"",quantities:{[item]:"1"}});
+assert.equal(response.status,200);
+assert.equal(calls.at(-1).args.p_local,null);
+for (const action of ["complete","reference"]) {
+ const before=calls.length;
+ response=await request({action,local:"",items:[],request_id:other});
+ assert.equal(response.status,400);assert.equal(calls.length,before);
+}
+response=await request({action:"export",local:"invalid",quantities:{[item]:"1"}});
+assert.equal(response.status,400);
+response=await request({action:"complete",local:"2026-11-29T15:58",items:[{allocation_id:item,quantity:1,seller_sku:null}],request_id:other});
+assert.equal(response.status,200);
+assert.equal(calls.at(-1).name,"mbop_complete_mf_listing");
+assert.equal(calls.at(-1).args.p_local,"2026-11-29T15:58");
+console.log("Blank dates are accepted only before IL confirmation; listing requires the actual date.");

@@ -10,6 +10,7 @@ let reviews=[];
 let priorRows=[];
 let listingActions=[];
 let flipmineRows=[];
+let flipmineTabs=[];
 let compactDiagnostics=false;
 const cycles=[{coverage_cycle_id:'cycle-2',cycle_number:2,status:'completed',started_at:'2026-10-15T00:00:00Z'}];
 const db={rpc:async()=>({data:reviews,error:null}),from(table){
@@ -18,7 +19,10 @@ const db={rpc:async()=>({data:reviews,error:null}),from(table){
   if(method==='then')return done=>{
    let data=table==='sourcing_opportunities'?(selection.includes('sourcing_runs!inner')?priorRows:rows):
      table==='sourcing_coverage_cycles'?cycles:table==='sourcing_runs'?[{sourcing_run_id:'run-2',coverage_cycle_id:'cycle-2'}]:
-     table==='sourcing_actions'?(listingActions.length?listingActions:reviews.length?[{opportunity_id:'opp-0',action_type:'matching_feedback'}]:[]):table==='sourcing_flipmine_rows'?flipmineRows:[];
+     table==='sourcing_actions'?(listingActions.length?listingActions:reviews.length?[{opportunity_id:'opp-0',action_type:'matching_feedback'}]:[]):table==='sourcing_flipmine_rows'?flipmineRows:table==='sourcing_flipmine_tabs'?flipmineTabs:[];
+   if(table==='sourcing_flipmine_rows') for(const [method,column,value] of filters) {
+    if(method==='eq'&&column==='tab_id')data=data.filter(row=>row.tab_id===value);
+   }
    if(table==='sourcing_opportunities') for(const [method,column,value] of filters) {
     if(method==='eq'&&column==='status')data=data.filter(row=>row.status===value);
     if(method==='in'&&column==='opportunity_id')data=data.filter(row=>value.includes(row.opportunity_id));
@@ -214,3 +218,25 @@ for(const index of [1,2]){
  rows[5].matching_diagnostics_json.businessEligibilityChecks[index].result='fail';
  assert.equal((await fmEdition()).body.summary.total,0,'Purchase-unit review cannot bypass profit/ROI');
 }
+
+const tabA='97fc964e-a4f2-43bb-a5ca-90381d1352b8',tabB='37cb56ed-1a99-45e8-b127-99e292eeea20';
+flipmineTabs=[{tab_id:tabA,tab_name:'Sheet1',status:'completed',started_at:'2026-11-23T16:00:00Z',completed_at:'2026-11-24T16:00:00Z'},
+ {tab_id:tabB,tab_name:'Sheet2',status:'partial',started_at:'2026-11-27T16:00:00Z',completed_at:null}];
+flipmineRows=[{tab_id:tabA,opportunity_id:'opp-20'},{tab_id:tabA,opportunity_id:'opp-22'},
+ {tab_id:tabA,opportunity_id:'opp-20'},{tab_id:tabB,opportunity_id:'opp-21'}];
+rows[20].sourcing_run_id='older-catalog-run-reused-by-flipmine';
+const beforeBatchFilter=(await get('all')).body.summary.total;
+const batchGet=id=>route.GET({url:`https://example.test/api/sourcing/opportunities?scope=closest_excluded&status=all&format=list&limit=1&flipmineTabId=${id}`});
+let batchResponse=await batchGet(tabA);
+assert.equal(batchResponse.status,200,JSON.stringify(batchResponse.body));
+assert.equal(batchResponse.body.summary.total,2,'Batch membership is counted before the visible row limit, without duplicate source rows');
+assert.equal(batchResponse.body.opportunities.length,1);
+assert.equal(batchResponse.body.opportunities[0].opportunityId,'opp-20','Reused evaluations remain visible through original source-tab membership');
+assert.equal(batchResponse.body.exclusionOptions.reduce((n,o)=>n+o.count,0),2);
+assert.deepEqual(batchResponse.body.flipmineBatches.map(b=>[b.tabId,b.tabName,b.status]),[[tabA,'Sheet1','completed'],[tabB,'Sheet2','partial']]);
+batchResponse=await batchGet(tabB);
+assert.equal(batchResponse.body.summary.total,1);
+assert.equal(batchResponse.body.opportunities[0].opportunityId,'opp-21','Another batch cannot leak into the selected import');
+assert.equal((await batchGet('00000000-0000-0000-0000-000000000000')).body.summary.total,0);
+assert.equal((await get('all')).body.summary.total,beforeBatchFilter,'Returning to Latest retains existing qualification/ranking');
+console.log('Flipmine picker metadata and actual GET: exact batch, reused evaluations, deduplication, pre-limit counts, exclusions, empty batch and reset passed.');

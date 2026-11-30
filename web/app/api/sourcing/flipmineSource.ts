@@ -1,5 +1,19 @@
 import { supabase } from './_supabase';
 
+export type FlipmineBatchOption = {
+  tabId: string; tabName: string; status: string;
+  startedAt: string | null; completedAt: string | null;
+};
+
+export async function fetchFlipmineBatchOptions(): Promise<FlipmineBatchOption[]> {
+  const { data, error } = await supabase.from('sourcing_flipmine_tabs')
+    .select('tab_id,tab_name,status,started_at,completed_at')
+    .order('started_at', { ascending: false }).order('tab_id').limit(100);
+  if (error) throw new Error(`Flipmine batch options: ${error.message}`);
+  return (data ?? []).map(row => ({ tabId: row.tab_id, tabName: row.tab_name,
+    status: row.status, startedAt: row.started_at ?? null, completedAt: row.completed_at ?? null }));
+}
+
 /** Source membership only; qualification/ranking remain in the normal list builder. */
 export async function flipmineOpportunityIds(tabId?: string | null): Promise<string[]> {
   if (tabId && !/^[0-9a-f-]{36}$/i.test(tabId)) throw new Error('Invalid Flipmine tab reference.');

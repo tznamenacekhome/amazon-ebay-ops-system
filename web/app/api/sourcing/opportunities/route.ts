@@ -8,7 +8,7 @@ import { fetchLatestReviews } from "../reviewActions";
 import { excludeBlockedOpportunities, fetchBlockedAsins } from "../blockedAsins";
 import { excludeDeclinedOffers } from "../declinedOffers";
 import { excludeActionedListings } from "../actionedListings";
-import { flipmineOpportunityIds } from "../flipmineSource";
+import { fetchFlipmineBatchOptions, flipmineOpportunityIds } from "../flipmineSource";
 import { editionNearMissAllowed } from '../editionPresentation';
 import { platformOpportunityAllowed } from '../platformPolicy';
 
@@ -324,6 +324,7 @@ async function getOpportunities(request: NextRequest) {
   const limit = Math.min(toNumber(searchParams.get("limit"), 100), 250);
   const queryLimit = Math.min(Math.max(limit * 20, 1000), 5000);
   const coverageCycles = scope === "closest_excluded" ? await fetchCoverageCycleOptions() : [];
+  const flipmineBatches = scope === "closest_excluded" ? await fetchFlipmineBatchOptions() : [];
   const selectedCoverageCycle = requestedCoverageCycleId
     ? coverageCycles.find(cycle => cycle.coverageCycleId === requestedCoverageCycleId) ?? null
     : null;
@@ -667,7 +668,7 @@ async function getOpportunities(request: NextRequest) {
     scope,
     summary: summarizeMappedRows(sortedRows, opportunities.length),
     ...(excluded ? { exclusionOptions: excluded.options } : {}),
-    ...(scope === "closest_excluded" ? { coverageCycles, selectedCoverageCycleId: selectedCoverageCycle?.coverageCycleId ?? null } : {}),
+    ...(scope === "closest_excluded" ? { coverageCycles, flipmineBatches, selectedCoverageCycleId: selectedCoverageCycle?.coverageCycleId ?? null } : {}),
     opportunities,
     businessSuppressions: businessMode ? [...activeSuppressionByAsin.values()].filter(hold=>!queryText||hold.asin?.toLowerCase().includes(queryText.toLowerCase())) : [],
     batch: latestBatch,

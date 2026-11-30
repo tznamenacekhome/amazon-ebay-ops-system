@@ -82,6 +82,8 @@ function actionRemovesFromActiveQueue(
     return (
       payload.actionType === "dismiss" ||
       payload.actionType === "block_asin" ||
+      payload.actionType === "purchased" ||
+      payload.actionType === "inventory_snooze" ||
       (payload.actionType === "mark_valid_match" && payload.diagnosticsFeedback?.queueChoice === "move_buy_list")
     );
   }
@@ -108,7 +110,7 @@ export default function SourcingPage() {
           : activeTab === "Purchased Pending Match"
             ? "purchased_pending_match"
             : status;
-  const { rows, summary, batch, loading, error, freshnessError, exclusionOptions, coverageCycles, reload, refreshInBackground, removeRows, setError } = useSourcingOpportunities(
+  const { rows, summary, batch, loading, error, freshnessError, exclusionOptions, coverageCycles, flipmineBatches, reload, refreshInBackground, removeRows, setError } = useSourcingOpportunities(
     effectiveStatus,
     activeTab === "Closest Excluded" ? "all" : type,
     searchText,
@@ -291,9 +293,10 @@ export default function SourcingPage() {
               />
             </div>
             {activeTab === "Closest Excluded" ? (
-              <select aria-label="Coverage cycle" value={coverageCycleId} onChange={event => { setCoverageCycleId(event.target.value); setExclusionReason("all"); }} className="h-9 rounded-md border border-slate-300 bg-white px-2 text-sm">
+              <select aria-label="Sourcing run" value={coverageCycleId} onChange={event => { setCoverageCycleId(event.target.value); setExclusionReason("all"); }} className="h-9 rounded-md border border-slate-300 bg-white px-2 text-sm">
                 <option value="all">Latest sourcing runs</option>
-                {coverageCycles.map(cycle => <option key={cycle.coverageCycleId} value={cycle.coverageCycleId}>Cycle {cycle.cycleNumber ?? cycle.coverageCycleId} · {date(cycle.startedAt)}</option>)}
+                <optgroup label="Catalog cycles">{coverageCycles.map(cycle => <option key={cycle.coverageCycleId} value={cycle.coverageCycleId}>Cycle {cycle.cycleNumber ?? cycle.coverageCycleId} · {date(cycle.startedAt)}</option>)}</optgroup>
+                <optgroup label="Flipmine batches">{flipmineBatches.map(tab => <option key={tab.tabId} value={`flipmine:${tab.tabId}`}>Flipmine · {tab.tabName} · {date(tab.startedAt)} · {label(tab.status)}</option>)}</optgroup>
               </select>
             ) : null}
             {activeTab === "Closest Excluded" ? (
@@ -538,10 +541,12 @@ function ReplenishmentTable({
                 <div className="flex flex-wrap items-center gap-2 normal-case tracking-normal">
                   <span className="text-sm font-medium text-slate-700">{selectedCount} selected</span>
                   {!purchasedMode && !closestExcludedMode && !salesVelocitySuppressedMode ? (
+                    <button disabled={bulkDisabled} onClick={onBulkWatch} className="bulk-button">Watch selected</button>
+                  ) : null}
+                  {!purchasedMode && !salesVelocitySuppressedMode ? (
                     <>
-                      <button disabled={bulkDisabled} onClick={onBulkWatch} className="bulk-button">Watch selected</button>
                       <button disabled={bulkDisabled} onClick={onBulkWaitForSellThrough} className="bulk-button">Wait for sell-through</button>
-                      <button disabled={bulkDisabled} onClick={onBulkPurchased} className="bulk-button">Mark selected purchased / offer made</button>
+                      <button disabled={bulkDisabled} onClick={onBulkPurchased} className="bulk-button">Purchased/Offer Made</button>
 
                     </>
                   ) : null}

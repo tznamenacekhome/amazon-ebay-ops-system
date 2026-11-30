@@ -52,6 +52,7 @@ class ListingTransactions(unittest.TestCase):
         create table fba_shipment_items(fba_shipment_id uuid,item_id uuid,quantity integer,included boolean);
         ''')
         cls.sql((ROOT/'supabase/migrations/20261108035549_mbop_amazon_listing_batches.sql').read_text())
+        cls.sql((ROOT/'supabase/migrations/20261130012723_mbop_defer_inventorylab_batch_date.sql').read_text())
 
     def setUp(self):
         self.batch=str(uuid.uuid4()); self.item=str(uuid.uuid4()); self.purchase=str(uuid.uuid4())
@@ -117,6 +118,39 @@ class ListingTransactions(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=2) as pool:
             list(pool.map(self.sql,[query,query]))
         self.assertEqual(self.sql(f'select count(*) from amazon_merchant_inventory_lots where source_item_id={lit(self.item)}'),'1')
+
+    def test_export_before_il_date_then_require_date_at_completion(self):
+        allocation={'item_id':self.item,'source_type':'purchase_item','purchase_id':self.purchase,'asin':'B07RCCHQLD','condition':'new','unit_cost':12.34,'quantity':4}
+        self.sql(f"select mbop_save_listing_batch({lit(self.batch)},'MF',null,'Pending InventoryLab batch',{js({self.item:'4'})},'EXACT CSV',{js([allocation])});")
+        self.assertEqual(self.sql(f"select il_batch_local is null from amazon_listing_batches where id={lit(self.batch)}"),'t')
+        self.assertEqual(self.sql(f"select current_status from purchase_items where item_id={lit(self.item)}"),'received')
+        aid=self.sql(f"select id from amazon_listing_allocations where batch_id={lit(self.batch)}")
+        payload=[{'allocation_id':aid,'quantity':4,'seller_sku':'ACTUAL-MF-SKU'}]
+        request=str(uuid.uuid4())
+        self.sql(f"select mbop_complete_mf_listing({lit(self.batch)},{lit(request)},{js(payload)},null);",ok=False)
+        self.assertEqual(self.sql(f"select count(*) from amazon_listing_completions where batch_id={lit(self.batch)}"),'0')
+        self.sql(f"select mbop_complete_mf_listing({lit(self.batch)},{lit(request)},{js(payload)},'2026-11-29 15:58');")
+        self.assertEqual(self.sql(f"select external_reference||':'||status from amazon_listing_batches where id={lit(self.batch)}"),'MF 2026-11-29 03:58 PM:completed')
+        self.assertEqual(self.sql(f"select export_csv from amazon_listing_batches where id={lit(self.batch)}"),'EXACT CSV')
+
+    def test_unchecked_exported_item_stays_received_for_next_batch(self):
+        other=str(uuid.uuid4())
+        self.sql(f"insert into purchase_items select (jsonb_populate_record(null::purchase_items,to_jsonb(p)||jsonb_build_object('item_id',{lit(other)},'title','Unchecked game','quantity',1))).* from purchase_items p where item_id={lit(self.item)};")
+        def allocation(item,quantity):
+            return {'item_id':item,'source_type':'purchase_item','purchase_id':self.purchase,'asin':'B07RCCHQLD','condition':'new','unit_cost':12.34,'quantity':quantity,'amazon_title':'Game title'}
+        self.sql(f"select mbop_save_listing_batch({lit(self.batch)},'MF','2026-01-17 17:42','MF original',{js({self.item:'4',other:'1'})},'ORIGINAL CSV',{js([allocation(self.item,4),allocation(other,1)])});")
+        selected=self.sql(f"select id from amazon_listing_allocations where batch_id={lit(self.batch)} and source_key={lit(self.item)}")
+        payload=[{'allocation_id':selected,'quantity':4,'seller_sku':'ACTUAL-MF-SKU'}]
+        request=str(uuid.uuid4())
+        query=f"select mbop_complete_mf_listing({lit(self.batch)},{lit(request)},{js(payload)},'2026-01-17 17:42');"
+        self.sql(query);self.sql(query)  # A completion retry cannot consume the unchecked item.
+        self.assertEqual(self.sql(f"select quantity||':'||current_status from purchase_items where item_id={lit(other)}"),'1:received')
+        self.assertEqual(self.sql(f"select listed_quantity from amazon_listing_allocations where batch_id={lit(self.batch)} and source_key={lit(other)}"),'0')
+        self.assertEqual(self.sql(f"select export_csv from amazon_listing_batches where id={lit(self.batch)}"),'ORIGINAL CSV')
+        next_batch=str(uuid.uuid4())
+        self.sql(f"select mbop_save_listing_batch({lit(next_batch)},'MF','2026-01-18 17:42','MF next',{js({other:'1'})},'NEXT CSV',{js([allocation(other,1)])});")
+        self.assertEqual(self.sql(f"select snapshot->>'amazon_title' from amazon_listing_allocations where batch_id={lit(next_batch)}"),'Game title')
+        self.assertEqual(self.sql(f"select count(*) from amazon_merchant_inventory_lots where source_item_id={lit(other)}"),'0')
 
     def test_multiple_allocations_roll_back_together(self):
         self.export()

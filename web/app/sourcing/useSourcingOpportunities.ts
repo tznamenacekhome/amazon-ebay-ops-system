@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sourcingResources } from "./sourcingResourceCache";
 import type { SourcingBatch, SourcingOpportunity } from "./types";
+import { closestExcludedRunFilter } from "./closestExcludedRunFilter";
+import type { FlipmineBatchOption } from "../api/sourcing/flipmineSource";
 
 export function useSourcingOpportunities(
   status: string,
@@ -23,6 +25,7 @@ export function useSourcingOpportunities(
   const [error, setError] = useState<string | null>(null);
   const [exclusionOptions, setExclusionOptions] = useState<Array<{code: string; label: string; count: number}>>([]);
   const [coverageCycles, setCoverageCycles] = useState<Array<{coverageCycleId: string; cycleNumber: number | null; status: string; startedAt: string | null; completedAt: string | null}>>([]);
+  const [flipmineBatches, setFlipmineBatches] = useState<FlipmineBatchOption[]>([]);
   const [freshnessError, setFreshnessError] = useState<string | null>(null);
   useEffect(() => {
     const update = () => setFreshnessError(sourcingResources.getFreshnessError());
@@ -52,7 +55,7 @@ export function useSourcingOpportunities(
       if (sourceMode !== "all") params.set("sourceMode", sourceMode);
       if (inventoryFilter !== "all") params.set("inventoryFilter", inventoryFilter);
       if (scope === "closest_excluded" && exclusionReason !== "all") params.set("exclusionReason", exclusionReason);
-      if (scope === "closest_excluded" && coverageCycleId !== "all") params.set("coverageCycleId", coverageCycleId);
+      if (scope === "closest_excluded") for (const [key, value] of Object.entries(closestExcludedRunFilter(coverageCycleId))) params.set(key, value);
       if (debouncedSearch.trim()) params.set("q", debouncedSearch.trim());
       const response = await sourcingResources.get(`/api/sourcing/opportunities?${params}`, { fresh: force });
       const payload = await response.json();
@@ -63,6 +66,7 @@ export function useSourcingOpportunities(
       setSummary(payload.summary ?? {});
       setExclusionOptions(payload.exclusionOptions ?? []);
       setCoverageCycles(payload.coverageCycles ?? []);
+      setFlipmineBatches(payload.flipmineBatches ?? []);
       setBatch(payload.batch ?? null);
       if (status === "open" && scope !== "closest_excluded" && payload.cacheVersion !== null) sourcingResources.prefetchAfterBuyList();
     } catch (err) {
@@ -90,5 +94,5 @@ export function useSourcingOpportunities(
     setRows(currentRows => currentRows.filter(row => !ids.has(row.opportunityId)));
   }, []);
 
-  return { rows, businessSuppressions, summary, batch, loading, error, freshnessError, exclusionOptions, coverageCycles, reload, refreshInBackground, removeRows, setError };
+  return { rows, businessSuppressions, summary, batch, loading, error, freshnessError, exclusionOptions, coverageCycles, flipmineBatches, reload, refreshInBackground, removeRows, setError };
 }
