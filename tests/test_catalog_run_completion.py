@@ -11,6 +11,17 @@ from score_sourcing_opportunities import scoring_run_update, fetch_candidates
 
 
 class CatalogCompletionTests(unittest.TestCase):
+    def test_catalog_batch_cannot_publish_success_or_erase_child_receipt_before_parent_finishes(self):
+        import run_sourcing_workflow as workflow
+        db=MagicMock()
+        with patch.object(workflow,'count_run_rows',return_value=1),patch.object(workflow,'batched_count',return_value=1),patch.object(workflow,'quota_summary',return_value={}):
+            workflow.complete_batch(db,'batch','run',1,0,[],{},1,1,0,2,'cycle_completed',preserve_run_status=True)
+        writes=[call.args[0] for call in db.table.return_value.update.call_args_list]
+        self.assertEqual(writes[0]['status'],'completed') # opportunity persistence is finished
+        self.assertNotIn('status',writes[1]) # catalog parent owns job success
+        self.assertNotIn('completed_at',writes[1])
+        self.assertNotIn('raw_summary_json',writes[1]) # failed finalization retains actual child receipt
+
     def test_a_finished_next_pass_does_not_hide_an_incomplete_review_cycle(self):
         import run_daily_catalog_sourcing as catalog
         db=MagicMock();db.rpc.return_value.execute.return_value.data={'total':1}

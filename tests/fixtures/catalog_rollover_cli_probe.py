@@ -17,6 +17,7 @@ def rpc_with_close(name,args):
     return rpc(name,args)
 db.rpc=rpc_with_close
 bucket={k:{'searched':0,'remaining':0} for k in ['1_recently_sold','2_purchased_not_sent','3_catalog_remaining']}
+zero='zero' in sys.argv[1:]
 for invocation in range(3):
     run='run'+str(invocation)
     db.rows['sourcing_runs']=[{'sourcing_run_id':run}]
@@ -31,7 +32,8 @@ for invocation in range(3):
         return [pending]
     def child(command):calls.append(command)
     overrides={'get_supabase_client':db,'fetch_settings':settings(),'fetch_browse_quota':None,
-      'quota_summary':{'remaining':100},'browse_call_budget':100,'wait_for_database':None,
+      'quota_summary':{'remaining':0 if zero else 100},'browse_call_budget':0 if zero else 100,'wait_for_database':None,
+      'refresh_budget_from_live_quota':(0,0),
       'refresh_buyer_offer_history':None,'fetch_fresh_restricted_asins':set(),
       'dismiss_open_opportunities_for_restricted_asins':0,'get_or_create_active_cycle':current,
       'recover_abandoned_searches':0,'mark_restricted_cycle_items':0,'refresh_active_cycle_queue':0,
@@ -58,8 +60,8 @@ for invocation in range(3):
         except SystemExit as result:
             assert result.code==0,result.code
         finally:sys.settrace(None)
-    assert len(calls)==1,calls
+    assert len(calls)==(0 if zero else 1),calls
     result=db.rows['sourcing_runs'][0]
     assert result['status']=='partial',result
     assert result['raw_summary_json']['daily_catalog_sourcing']['cycles_touched'][0]['status']=='completed_with_exceptions'
-print('PROBE '+json.dumps({'invocations':3,'new_search_chunks':3,'retained_unresolved':True,'exit_code':0}))
+print('PROBE '+json.dumps({'invocations':3,'new_search_chunks':0 if zero else 3,'retained_unresolved':True,'exit_code':0}))

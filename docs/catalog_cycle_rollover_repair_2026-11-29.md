@@ -44,6 +44,12 @@ older-cycle work. Expected capacity/unresolved stops exit0; transport, database,
 child and scoring failures still fail. Rollover is possible even with zero
 current Browse capacity; fresh discovery still requires ordinary admission.
 
+The shared opportunity-batch writer also accepts an opt-in catalog ownership
+flag. Catalog batches can finish opportunity persistence without temporarily
+publishing run success or erasing the child receipt before parent finalization.
+A hard interruption therefore leaves Running/recoverable rather than a false
+fully successful run. Other batch workflows keep their existing default behavior.
+
 Coverage API/UI use two decimal places, live checkpoint-derived remaining,
 runnable/review/deferred/discovery counts, an explicit no-next explanation,
 retained backlog and retry timing. Closed exception passes remain discoverable
@@ -74,3 +80,8 @@ the unrelated route export is not changed by this task.
 
 Pending deployment and actual normal catalog execution. Do not interpret this
 document's implementation description as proof of production recovery.
+
+Initial guarded execution on worker191 has already closed cycle180 with
+exceptions after normal refresh added/searched one new ASIN:1,854/1,861 searched,
+seven unresolved,99.62%. The final completion-ownership guard is a follow-up
+worker-only correction; the running verification is not interrupted.

@@ -567,6 +567,8 @@ def complete_batch(
     stop_reason: str,
     quota=None,
     quota_reserve: int = 0,
+    *,
+    preserve_run_status: bool = False,
 ) -> None:
     completed_at = now_iso()
     candidate_count = count_run_rows(supabase, "sourcing_ebay_candidates", run_id)
@@ -598,13 +600,12 @@ def complete_batch(
     execute_with_transient_retry(
         lambda: supabase.table("sourcing_runs").update(
             {
-                "status": "completed",
-                "completed_at": completed_at,
+                **({} if preserve_run_status else {"status": "completed", "completed_at": completed_at}),
                 "search_count": cumulative_seeds,
                 "candidate_count": candidate_count,
                 "opportunity_count": opportunity_count,
                 "api_call_count": api_calls_used,
-                "raw_summary_json": {
+                **({} if preserve_run_status else {"raw_summary_json": {
                     "progressive_batch": {
                         "batch_id": batch_id,
                         "batch_sequence": sequence,
@@ -615,7 +616,7 @@ def complete_batch(
                         "ebay_browse_quota": quota_summary(quota),
                         "ebay_browse_quota_reserve": quota_reserve,
                     }
-                },
+                }}),
             }
         ).eq("sourcing_run_id", run_id).execute(),
         "complete sourcing run batch summary",

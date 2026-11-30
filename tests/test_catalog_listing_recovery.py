@@ -241,6 +241,13 @@ class RecoveryTests(unittest.TestCase):
 
 
 class CliBoundaryTests(unittest.TestCase):
+    def test_actual_parent_cli_rolls_exceptions_even_when_browse_capacity_is_zero(self):
+        result=subprocess.run([sys.executable,str(ROOT/'tests/fixtures/catalog_rollover_cli_probe.py'),'zero'],cwd=ROOT,text=True,capture_output=True,timeout=30)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        self.assertIn('Stop reason: quota_reserve_reached',result.stdout)
+        payload=json.loads(next(l[6:] for l in result.stdout.splitlines() if l.startswith('PROBE ')))
+        self.assertEqual(payload['new_search_chunks'],0)
+
     def test_actual_parent_cli_rolls_exceptions_and_does_useful_work_on_successive_runs(self):
         result=subprocess.run([sys.executable,str(ROOT/'tests/fixtures/catalog_rollover_cli_probe.py')],cwd=ROOT,text=True,capture_output=True,timeout=30)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)

@@ -332,6 +332,7 @@ def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
         stop_reason,
         quota,
         args.browse_quota_reserve,
+        preserve_run_status=True,
     )
     finish_daily_run(
         supabase,
