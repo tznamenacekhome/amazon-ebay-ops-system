@@ -19,6 +19,7 @@ import { incorrectMatchReason, reviewFieldKeys } from "./reviewFields";
 import { dismissReasons } from "./matchingTaxonomy";
 import { mutationHeaders } from "../mutationHeaders";
 import { FlipmineImport } from './FlipmineImport';
+import { EbayApiQuota, type EbayQuotaOverview } from '../system-health/EbayApiQuota';
 import { FlipmineSourceBadge } from './FlipmineSourceBadge';
 import { KeepaPriceIndicator } from "../components/KeepaPriceIndicator";
 
@@ -1789,6 +1790,7 @@ function CoverageCyclePanel() {
 
   return (
     <div className="space-y-4">
+      <EbayApiQuota data={summary?.ebayQuota} />
       <div className="rounded-md border border-slate-200 bg-white p-3 shadow-sm">
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
@@ -2048,6 +2050,7 @@ type CoverageCycleSnapshot = {
 };
 
 type CoverageCycleSummary = CoverageCycleSnapshot & {
+  ebayQuota?: EbayQuotaOverview;
   completedCycles?: CoverageCycleSnapshot[];
 };
 

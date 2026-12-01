@@ -15,7 +15,6 @@ from flipmine_sheet import FlipmineSheet, parse_tab, tab_fingerprint
 from flipmine_context import SourcingContext
 from sourcing_common import get_supabase_client, fetch_settings
 from sourcing_database_guard import wait_for_database
-from run_sourcing_workflow import refresh_buyer_offer_history
 from ebay_sourcing_search import get_access_token, get_with_retries, end_user_context_header, map_item, is_allowed_candidate, EBAY_BROWSE_ITEM_URL, EbayRateLimitedError
 from ebay_browse_budget import production_budget, EbayQuotaPaused
 from ebay_listing_evidence import router_for, ListingUnavailable
@@ -44,7 +43,7 @@ def row_capacity_wait(row):
     except (KeyError,ValueError,TypeError):
         return None
     if retry>dt.datetime.now(dt.UTC):
-        return EbayRateLimitedError('Saved listing verification awaits API capacity',retry_at=wait['retry_at'],resource='evidence' if evaluation.get('evidence_wait') else wait.get('resource','buy.browse'))
+        return EbayRateLimitedError('Saved listing verification awaits API capacity',retry_at=wait['retry_at'],resource='evidence' if evaluation.get('evidence_wait') else wait.get('resource','buy.browse'),reason=wait.get('reason'))
     return None
 
 
@@ -104,7 +103,6 @@ class FlipmineImporter:
 
     def evaluation_context(self):
         if self.matching is None:
-            refresh_buyer_offer_history(None)
             self.matching=fetch_matching_context(self.db)
             self.history=fetch_historical_status_by_key(self.db)
 
@@ -122,8 +120,14 @@ class FlipmineImporter:
         # Already-evaluated exact pairs only gain provenance; no duplicate decisions or hold changes.
         existing = self.db.table('sourcing_ebay_candidates').select('*').eq('asin', asin).eq('ebay_item_id', proposed_id).limit(1).execute().data or []
         if existing:
-            opportunities = self.db.table('sourcing_opportunities').select('opportunity_id,matching_diagnostics_json').eq('candidate_id', existing[0]['candidate_id']).eq('asin', asin).limit(1).execute().data or []
+            opportunities = self.db.table('sourcing_opportunities').select('opportunity_id,status,matching_diagnostics_json').eq('candidate_id', existing[0]['candidate_id']).eq('asin', asin).order('created_at',desc=True).limit(1).execute().data or []
             if opportunities:
+                waiting=(opportunities[0].get('matching_diagnostics_json') or {}).get('offer_history_pending')
+                if waiting and opportunities[0].get('status')=='rejected':
+                    # An unresolved catalog evaluation is not a reusable terminal
+                    # result. Its owner must finish before provenance-only reuse.
+                    raise EbayRateLimitedError('Existing evaluation awaits buyer offer history',
+                        reason='offer_history_pending',resource='trading',retry_at=waiting.get('retry_at'))
                 rpc(self.db, 'flipmine_bind_candidate', p_run=self.run_id, p_tab=tab_id, p_row=row['row_number'], p_candidate=existing[0])
                 return 'duplicate'
         seed = self.context.seed(asin)
@@ -167,6 +171,10 @@ class FlipmineImporter:
                       prices, self.history, self.matching, owned))[0]
         if not scored: raise RuntimeError('Shared sourcing evaluator returned no decision')
         diagnostics = scored['matching_diagnostics_json']
+        if diagnostics.get('offer_history_pending'):
+            state=diagnostics['offer_history_pending']
+            raise EbayRateLimitedError('Buyer offer history pending verification',
+                reason='offer_history_pending',resource='trading',retry_at=state.get('retry_at'))
         if not diagnostics.get('hard_rule_pass', False):
             # Normal Browse discovery discards matching_reject before opportunity persistence.
             self.row_update(tab_id, row, status='excluded', evaluation=diagnostics, error='Blocked by existing MBOP match rules')
@@ -210,6 +218,12 @@ class FlipmineImporter:
                     row['status'] = self.process_row(tab, row)
                 except (EbayRateLimitedError,EbayQuotaPaused) as error:
                     # This is unprocessed work, not a rejected product or failed row.
+                    if getattr(error,'reason',None)=='offer_history_pending':
+                        error.resource='offer_history'
+                        self.row_update(tab_id,row,status='pending',error=safe_error(error),evaluation={
+                            'api_wait':{'resource':'offer_history','reason':'offer_history_pending','retry_at':error.retry_at}})
+                        deferred.append(error)
+                        continue  # Valid Buy Now rows do not depend on account offer history.
                     if getattr(error,'resource',None)=='buy.browse' and os.getenv('MBOP_EBAY_TRADING_ENRICHMENT','false').lower() in ('1','true'):
                         budget=production_budget()
                         try:

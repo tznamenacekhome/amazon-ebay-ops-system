@@ -11,6 +11,11 @@ class Query:
     def eq(self,k,v):self.filters.append(lambda r:r.get(k)==v);return self
     def neq(self,k,v):self.filters.append(lambda r:r.get(k)!=v);return self
     def in_(self,k,vs):self.filters.append(lambda r:r.get(k) in vs);return self
+    def filter(self,k,op,v):
+        if op!='not.is' or v!='null':raise AssertionError('Unexpected fixture filter')
+        col,_,path=k.partition('->')
+        self.filters.append(lambda r:(r.get(col) or {}).get(path) is not None)
+        return self
     def is_(self,k,v):
         col,_,path=k.partition('->>')
         self.filters.append(lambda r:(r.get(col,{}).get(path) if path else r.get(col)) is None)

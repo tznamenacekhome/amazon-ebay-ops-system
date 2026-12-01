@@ -146,8 +146,10 @@ SELECTORS=('ItemID','Title','Description','ConditionID','ConditionDisplayName','
 
 
 class ListingRouter:
-    def __init__(self, token, settings, *, gate=None):
+    def __init__(self, token, settings, *, gate=None, operational=False):
         self.token,self.settings=token,settings
+        self.operational=operational
+        self.priority='background' if operational else None
         self.gate=gate if gate is not None else production_budget()
         self.user_token=None
         self.cache={}
@@ -185,7 +187,7 @@ class ListingRouter:
         response,metrics=get_with_retries(f'https://api.ebay.com/buy/browse/v1/item/{item_id}',call_type='detail',
           headers={'Authorization':f'Bearer {self.token}','X-EBAY-C-MARKETPLACE-ID':'EBAY_US',
                    'X-EBAY-C-ENDUSERCTX':end_user_context_header(self.settings)},
-          params={'quantity_for_shipping_estimate':str(quantity)},timeout=30)
+          params={'quantity_for_shipping_estimate':str(quantity)},timeout=30, priority=self.priority)
         if response.status_code in (404,410):raise ListingUnavailable('Listing unavailable from eBay',metrics)
         if not response.ok:raise EbayTransientError(f'Browse HTTP {response.status_code}',metrics)
         return response.json(),metrics
@@ -196,7 +198,40 @@ class ListingRouter:
             self.user_token=get_access_token()
         fields=f'<ItemID>{legacy}</ItemID><DetailLevel>ReturnAll</DetailLevel><IncludeItemSpecifics>true</IncludeItemSpecifics>'
         fields+=''.join(f'<OutputSelector>{s}</OutputSelector>' for s in SELECTORS)
-        return normalize_item(call(self.user_token,'GetItem',fields),self.settings)
+        return normalize_item(call(self.user_token,'GetItem',fields,priority=self.priority),self.settings)
+
+    def picture_urls(self,item_id):
+        """Optional URL metadata only; never retrieve or interpret image bytes.
+
+        Ended purchases may be absent from Browse, so preserve Trading fallback.
+        This path cannot certify availability or purchase eligibility.
+        """
+        if not re.fullmatch(r'\d{9,15}',str(item_id or '')):return []
+        rest_id=f'v1|{item_id}|0'
+        key=self.key(rest_id)
+        cached=self.gate.cached(key) if self.gate else None
+        payload=cached.json() if cached is not None else None
+        errors=[]
+        providers=[RESOURCE]+([TRADING_RESOURCE] if self.enabled() else [])
+        for provider in ([None] if payload else [])+providers:
+            try:
+                if provider==RESOURCE:payload,_=self.browse(rest_id)
+                elif provider==TRADING_RESOURCE:payload=self.trading(str(item_id))
+                if not payload or payload.get('itemId')!=rest_id:continue
+                urls=[]
+                for entry in [payload.get('image') or {},*(payload.get('additionalImages') or [])]:
+                    url=entry.get('imageUrl','')
+                    if isinstance(url,str) and url.startswith('https://') and url not in urls:urls.append(url)
+                if urls:
+                    if provider is not None and self.gate:
+                        response=requests.Response();response.status_code=200
+                        response._content=json.dumps(payload).encode();self.gate.save(key,response)
+                    return urls[:12]
+            except (ListingUnavailable,EvidenceUnavailable,TradingError,requests.RequestException,
+                    EbayQuotaPaused,EbayRateLimitedError,EbayTransientError) as error:
+                errors.append(error)
+        if errors:raise errors[-1]
+        return []
 
     @staticmethod
     def terminal(payload):
@@ -272,11 +307,12 @@ class ListingRouter:
             self.event('cache_hit');metrics['duplicate_detail_calls_prevented_count']=1
             return copy.deepcopy(cached),metrics
         preferred=[TRADING_RESOURCE,RESOURCE] if self.enabled() and match[2]=='0' else [RESOURCE]
+        if self.operational:preferred=list(reversed(preferred))
         pauses=[];failures=[];incomplete=[];systemic=[];attempts=[]
         for provider in preferred:
             try:
                 if self.gate:
-                    state=self.gate.reserve(provider,peek=True)
+                    state=self.gate.reserve(provider,peek=True,priority=self.priority)
                     expected=2 if provider==TRADING_RESOURCE and shipping and not (cached or summary or {}).get('shippingOptions') else 1
                     if isinstance(state,dict) and state.get('remaining',expected)-state.get('protected',0)<expected:
                         raise EbayQuotaPaused('Insufficient headroom for detail and shipping',state.get('reset'),provider)
@@ -324,7 +360,7 @@ class ListingRouter:
                         country,zipcode,quantity=buyer(self.settings)
                         if zipcode:
                             fields=f'<ItemID>{match[1]}</ItemID><DestinationCountryCode>{escape(country)}</DestinationCountryCode><DestinationPostalCode>{escape(zipcode)}</DestinationPostalCode><QuantitySold>{quantity}</QuantitySold>'
-                            quote=call(self.user_token,'GetItemShipping',fields)
+                            quote=call(self.user_token,'GetItemShipping',fields,priority=self.priority)
                             payload['shippingOptions']=shipping_options(quote,self.settings,quoted=True)
                     if not self.shipping_verified(payload):missing.append('buyer_shipping')
                 if missing and provider==TRADING_RESOURCE:
@@ -393,9 +429,9 @@ class ListingRouter:
 _routers={}
 
 
-def router_for(token,settings):
-    key=(token,buyer(settings))
+def router_for(token,settings,*,operational=False):
+    key=(token,buyer(settings),operational)
     if key not in _routers:
         if len(_routers)>4:_routers.clear()
-        _routers[key]=ListingRouter(token,settings)
+        _routers[key]=ListingRouter(token,settings,operational=operational)
     return _routers[key]

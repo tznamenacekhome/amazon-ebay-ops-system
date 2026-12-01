@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 
 const supabase = createServerSupabaseClient();
 
-type HealthStatus = "ok" | "delayed" | "failed" | "unknown" | "skipped" | "running" | "blocked";
+type HealthStatus = "ok" | "delayed" | "failed" | "unknown" | "skipped" | "running" | "blocked" | "paused";
 
 type JobConfig = {
   id: string;
@@ -1418,6 +1418,7 @@ function latestJobRunsForGroup(runs: SchedulerJobRunRecord[]) {
 }
 
 function healthStatusForJobRun(run: SchedulerJobRunRecord): HealthStatus {
+  if (run.status==='skipped' && run.metadata.work_status==='paused') return 'paused';
   const shipping = objectValue(run.metadata.shipping_reconciliation);
   if (run.status === "ok" && ["backlog", "incomplete", "missing_credentials", "failed"].includes(String(shipping.queue_status))) return "delayed";
   if (run.status === "ok") return "ok";

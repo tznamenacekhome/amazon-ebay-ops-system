@@ -26,6 +26,23 @@ def item(title='Mario Kart 8 Deluxe Nintendo Switch', platform='Nintendo Switch'
                 categories=[{'categoryId':'139973','categoryName':'Video Games'}], **kwargs)
 
 class ImportTests(unittest.TestCase):
+    def test_offer_history_wait_does_not_interrupt_unrelated_buy_now_row(self):
+        tab={**self.tab,'source_hash':'saved'}
+        rows=[{**self.row,'status':'pending'},{**self.row,'row_number':3,'status':'pending'}]
+        def checkpoint_rpc(db,name,**args):
+            self.calls.append((name,copy.deepcopy(args)))
+            if name=='flipmine_claim_tab':return tab
+        error=fm.EbayRateLimitedError('History unavailable',reason='offer_history_pending',retry_at='2099-01-01T08:00:00Z',resource='trading')
+        with patch.object(fm,'rpc',side_effect=checkpoint_rpc),patch.object(fm,'read_rows',return_value=rows),\
+             patch.object(self.worker,'evaluation_context'),patch.object(self.worker,'heartbeat'),\
+             patch.object(self.worker,'process_row',side_effect=[error,'evaluated']) as process,\
+             patch.object(fm,'production_budget',return_value=None),patch.object(fm,'wait_for_database'),\
+             patch.object(fm,'enforce_one_open_opportunity_per_asin'),patch.object(fm,'snapshot_new_opportunities'),\
+             patch.dict(os.environ,{'MBOP_EBAY_TRADING_ENRICHMENT':'false'}):
+            with self.assertRaises(fm.EbayRateLimitedError):self.worker.process_tab({'sheet_id':0,'tab_name':'Saved'})
+        self.assertEqual(process.call_count,2);self.assertEqual(rows[1]['status'],'evaluated')
+        self.assertEqual(rows[0]['status'],'pending');self.assertEqual(rows[0]['evaluation']['api_wait']['resource'],'offer_history')
+        self.assertFalse(any(name=='flipmine_tab_evaluated' for name,_ in self.calls))
     def test_incomplete_evidence_defers_only_that_row_and_never_completes_import(self):
         from ebay_provider_errors import EvidenceUnavailable
         tab={**self.tab,'source_hash':'saved'}
@@ -54,7 +71,7 @@ class ImportTests(unittest.TestCase):
         self.row = dict(row_number=2, asin='B000000001', ebay_legacy_item_id='123456789012', source_evidence={'amazon title':'FALSE', 'ebay price':.01})
         self.seed = seed('Mario Kart 8 Deluxe Nintendo Switch', 'Switch'); self.seed['asin'] = self.row['asin']
         self.context = Mock(); self.context.seed.return_value = self.seed
-        patches = [patch.object(fm,'refresh_buyer_offer_history'),patch.object(fm,'fetch_settings',return_value=settings()), patch.object(fm,'fetch_matching_context',return_value={}),
+        patches = [patch.object(fm,'fetch_settings',return_value=settings()), patch.object(fm,'fetch_matching_context',return_value={}),
                    patch.object(fm,'fetch_historical_status_by_key',return_value={}), patch.object(fm,'get_access_token',return_value='test-token'),
                    patch.object(fm,'fetch_keepa_price_context_by_asin',return_value={}),patch.object(fm,'fetch_owned_units_by_asin',return_value={}),
                    patch.object(fm,'rpc',side_effect=self.rpc),patch('score_sourcing_opportunities.fetch_declines',return_value=[])]
@@ -107,6 +124,21 @@ class ImportTests(unittest.TestCase):
         self.worker.process_row(self.tab,self.row)
         self.fetch.assert_not_called(); self.context.seed.assert_not_called(); self.assertIsNone(self.result())
         self.assertEqual(self.calls[0][0],'flipmine_bind_candidate')
+
+    def test_unresolved_existing_offer_is_pending_not_completed_duplicate(self):
+        self.db.existing=[dict(candidate_id='existing',asin=self.row['asin'],ebay_item_id='v1|123456789012|0',ebay_legacy_item_id='123456789012')]
+        self.db.ops=[dict(opportunity_id='waiting',status='rejected',matching_diagnostics_json={
+            'hard_rule_pass':True,'offer_history_pending':{'retry_at':'2099-01-01T08:00:00Z'}})]
+        with self.assertRaises(fm.EbayRateLimitedError) as caught:self.worker.process_row(self.tab,self.row)
+        self.assertEqual(caught.exception.reason,'offer_history_pending')
+        self.assertEqual(self.calls,[]);self.fetch.assert_not_called()
+
+    def test_new_offer_history_failure_never_writes_or_completes_opportunity(self):
+        result={'matching_diagnostics_json':{'hard_rule_pass':True,'offer_history_pending':{
+            'status':'unresolved','retry_at':'2099-01-01T08:00:00Z'}}}
+        with patch.object(fm,'score_candidate_batches',return_value=iter([result])):
+            with self.assertRaises(fm.EbayRateLimitedError):self.worker.process_row(self.tab,self.row)
+        self.assertIsNone(self.result())
     def test_catalog_exclusion_never_trusts_export(self):
         self.context.seed.return_value=None
         self.worker.process_row(self.tab,self.row)
@@ -185,7 +217,7 @@ class RunTests(unittest.TestCase):
         tabs=[{'sheet_id':0,'tab_name':'Saved','spreadsheet_id':'fixture','source_hash':'immutable'}]
         q.execute.return_value=SimpleNamespace(data=tabs)
         worker=Mock();worker.run.return_value=0
-        with patch.object(sys,'argv',['import_flipmine.py','--resume-due']),patch('sourcing_common.load_environment'),patch.object(fm,'get_supabase_client',return_value=db),patch.object(fm,'rpc',return_value=str(uuid.uuid4())),patch.object(fm,'wait_for_database'),patch.object(fm,'FlipmineSheet') as google,patch.object(fm,'refresh_buyer_offer_history'),patch.object(fm,'FlipmineImporter',return_value=worker) as construct:
+        with patch.object(sys,'argv',['import_flipmine.py','--resume-due']),patch('sourcing_common.load_environment'),patch.object(fm,'get_supabase_client',return_value=db),patch.object(fm,'rpc',return_value=str(uuid.uuid4())),patch.object(fm,'wait_for_database'),patch.object(fm,'FlipmineSheet') as google,patch.object(fm,'FlipmineImporter',return_value=worker) as construct:
             self.assertEqual(fm.main(),0)
         google.assert_not_called();self.assertEqual(construct.call_args.args[2].tabs(),tabs)
         self.assertTrue(worker.resume_only)

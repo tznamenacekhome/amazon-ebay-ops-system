@@ -104,7 +104,6 @@ def record_catalog_failure(db,run_id,error):
 def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
     os.environ["MBOP_CATALOG_DATABASE_GUARD"] = "1"
     wait_for_database(supabase)
-    refresh_buyer_offer_history(args.run_id)
     run_id = args.run_id or str(uuid.uuid4())
     searched_asins_this_run: set[str] = set()
     attempted_asins_this_run: set[str] = set()
@@ -248,20 +247,25 @@ def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
         searched_items = [item for item, sid in zip(pending,chunk_seed_ids) if sid in completed_ids]
         searched_this_chunk = len(searched_items)
         calls_this_chunk = int_value(search_summary.get('api_call_count'),0)
-        searched_total += searched_this_chunk
         api_calls_used += calls_this_chunk
         attempted_asins_this_run.update(clean_asin(row.get('asin')) for row,sid in zip(pending,chunk_seed_ids) if sid in attempted_ids and clean_asin(row.get('asin')))
-        searched_asins_this_run.update(clean_asin(row.get('asin')) for row in searched_items if clean_asin(row.get('asin')))
-        last_queue_position = searched_items[-1]['queue_position'] if searched_items else last_queue_position
         try:
             # Also score valid discoveries from ASINs with an unresolved listing.
             score_chunk(supabase,run_id,chunk_seed_ids)
             from sourcing_catalog_recovery import acknowledge_scored
-            acknowledge_scored(supabase,run_id,pending,set(chunk_seed_ids))
+            deferred=acknowledge_scored(supabase,run_id,pending,set(chunk_seed_ids),search_summary.setdefault('diagnostics',[]))
+            if deferred:
+                completed_ids-=deferred
+                search_summary['stop_reason']='offer_history_pending'
         except (subprocess.CalledProcessError,DatabasePressureError):
             mark_items_status(supabase,[row['cycle_item_id'] for row in pending],'retryable_failed')
             stop_reason='scoring_chunk_failed'
             break
+        searched_items=[item for item,sid in zip(pending,chunk_seed_ids) if sid in completed_ids]
+        searched_this_chunk=len(searched_items)
+        searched_total+=searched_this_chunk
+        searched_asins_this_run.update(clean_asin(row.get('asin')) for row in searched_items if clean_asin(row.get('asin')))
+        last_queue_position=searched_items[-1]['queue_position'] if searched_items else last_queue_position
         update_cycle_items_after_chunk(supabase,run_id,[item for item,sid in zip(pending,chunk_seed_ids) if sid in attempted_ids],calls_this_chunk,completed_ids=completed_ids,seed_metrics=search_summary.get("seed_metrics"))
         for item,sid in zip(pending,chunk_seed_ids):
             if sid in completed_ids:continue

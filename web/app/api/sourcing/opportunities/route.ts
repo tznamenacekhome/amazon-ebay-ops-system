@@ -7,6 +7,7 @@ import { businessExclusion, recordedHoldCheck, selectRecordedHold } from "../bus
 import { fetchLatestReviews } from "../reviewActions";
 import { excludeBlockedOpportunities, fetchBlockedAsins } from "../blockedAsins";
 import { excludeDeclinedOffers } from "../declinedOffers";
+import { guardOfferHistory } from '../offerHistory';
 import { excludeActionedListings } from "../actionedListings";
 import { fetchFlipmineBatchOptions, flipmineOpportunityIds } from "../flipmineSource";
 import { editionNearMissAllowed } from '../editionPresentation';
@@ -312,6 +313,7 @@ async function getOpportunities(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const listOnly = ["list", "flipmine-summary"].includes(searchParams.get("format") ?? "");
   const opportunitySelect = listOnly ? LIST_OPPORTUNITY_SELECT : OPPORTUNITY_SELECT;
+  let offerHistoryWarning:string|null=null;
   const status = searchParams.get("status") ?? "open";
   const type = searchParams.get("type") ?? "all";
   const runId = searchParams.get("runId");
@@ -402,6 +404,8 @@ async function getOpportunities(request: NextRequest) {
   } else {
     rows = await excludeBlockedOpportunities(rows);
     rows = await excludeDeclinedOffers(rows);
+    const history=await guardOfferHistory(rows);
+    rows=history.rows;offerHistoryWarning=history.warning;
     rows = await excludeActionedListings(rows);
     if (status === "open" && scope !== "closest_excluded") rows = rows.filter(row=>!activeSuppressionByAsin.has(row.asin?.toUpperCase()));
   }
@@ -665,6 +669,7 @@ async function getOpportunities(request: NextRequest) {
 
   return jsonNoStore({
     refreshedAt: new Date().toISOString(),
+    offerHistoryWarning,
     scope,
     summary: summarizeMappedRows(sortedRows, opportunities.length),
     ...(excluded ? { exclusionOptions: excluded.options } : {}),

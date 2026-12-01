@@ -71,7 +71,7 @@ def fetch_offers(token: str, max_pages: int = 20, post=trading_post) -> list[dic
             "X-EBAY-API-COMPATIBILITY-LEVEL": "1423",
             "X-EBAY-API-SITEID": "0",
             "X-EBAY-API-IAF-TOKEN": token,
-        }, data=request_body(token, page), timeout=60)
+        }, data=request_body(token, page), timeout=60, priority=None)
         response.raise_for_status()
         page_rows, pages = parse_page(response.text)
         rows.extend(page_rows)
@@ -117,15 +117,14 @@ def main() -> int:
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     load_environment()
+    if args.apply:
+        from ebay_offer_history import ensure_history
+        state=ensure_history(get_supabase_client())
+        print(json.dumps(state))
+        return 0 if state['status']=='fresh' else 2
     rows = fetch_offers(get_access_token())
     evidence = declined_evidence(rows)
     unresolved = unresolved_evidence(rows)
-    if args.apply:
-        db = get_supabase_client()
-        for batch in chunked(evidence, 100):
-            db.rpc("record_sourcing_declined_offers", {"offers": batch}).execute()
-        for batch in chunked(unresolved, 100):
-            db.rpc("record_sourcing_unresolved_offers", {"offers": batch}).execute()
     print(json.dumps({"offers_returned": len(rows), "statuses": dict(Counter(r["status"] for r in rows)),
                       "declined_usd_listings": len(evidence), "unresolved_usd_listings": len(unresolved), "applied": args.apply}))
     return 0

@@ -811,7 +811,7 @@ def enrich_item_with_detail(
     return merged, record, metrics
 
 
-def get_with_retries(url: str, *, call_type: str, **kwargs) -> tuple[requests.Response, dict[str, int]]:
+def get_with_retries(url: str, *, call_type: str, priority=None, **kwargs) -> tuple[requests.Response, dict[str, int]]:
     from ebay_browse_budget import production_budget, EbayQuotaPaused
     budget=production_budget()
     cache_key=budget.cache_key(url,kwargs) if budget and call_type=='detail' else None
@@ -824,7 +824,7 @@ def get_with_retries(url: str, *, call_type: str, **kwargs) -> tuple[requests.Re
     metrics = empty_call_metrics()
     for attempt in range(1, MAX_HTTP_RETRIES + 1):
         if budget:
-            try: budget.reserve(operation=call_type)
+            try: budget.reserve(operation=call_type, priority=priority)
             except EbayQuotaPaused as error:
                 raise EbayRateLimitedError(str(error),metrics,retry_at=error.retry_at,resource=error.resource,reason=error.reason) from error
         metrics[f"{call_type}_call_count"] += 1

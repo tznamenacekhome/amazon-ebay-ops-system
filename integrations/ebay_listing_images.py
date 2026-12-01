@@ -1,4 +1,4 @@
-"""Read original eBay listing photos, including recently ended listings."""
+"""Read listing image URL metadata only; never retrieve image bytes."""
 import re
 import xml.etree.ElementTree as ET
 
@@ -8,7 +8,7 @@ from ebay_trading import post as trading_post
 IMAGE_METADATA_KEY = "mbop_listing_images"
 
 
-def listing_picture_urls(access_token, item_id):
+def trading_picture_urls(access_token, item_id):
     if not re.fullmatch(r"\d{9,15}", str(item_id or "")):
         return []
     root = ET.Element("GetItemRequest", xmlns="urn:ebay:apis:eBLBaseComponents")
@@ -43,6 +43,28 @@ def listing_picture_urls(access_token, item_id):
     return urls[:12]
 
 
+_operational_router=None
+_operational_router_at=0
+
+
+def listing_picture_urls(access_token,item_id):
+    """Browse-first optional metadata; the caller still owns failure isolation."""
+    import time
+    from types import SimpleNamespace
+    from ebay_listing_evidence import router_for
+    from refresh_sourcing_listing_availability import get_access_token
+    global _operational_router,_operational_router_at
+    if not re.fullmatch(r'\d{9,15}',str(item_id or '')):return []
+    if _operational_router is None or time.monotonic()-_operational_router_at>300:
+        # Application OAuth for public Browse evidence; existing user OAuth for
+        # the transitional Trading fallback. Neither grants new permissions.
+        _operational_router=router_for(get_access_token(),SimpleNamespace(
+            buyer_country='US',buyer_zip='',quantity_for_shipping_estimate=1),operational=True)
+        _operational_router_at=time.monotonic()
+    _operational_router.user_token=access_token
+    return _operational_router.picture_urls(item_id)
+
+
 def image_metadata(raw):
     if not isinstance(raw, dict):
         return None
@@ -55,6 +77,6 @@ def attach_listing_images(raw, item_id, urls):
     result = dict(raw) if isinstance(raw, dict) else {}
     if urls:
         result[IMAGE_METADATA_KEY] = {
-            "ItemID": str(item_id), "PictureURL": urls, "source": "ebay_trading_get_item",
+            "ItemID": str(item_id), "PictureURL": urls, "source": "ebay_shared_listing_metadata",
         }
     return result

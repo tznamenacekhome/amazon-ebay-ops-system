@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 import argparse
 import json
 from ebay_browse_budget import EbayQuotaPaused
+from ebay_provider_errors import EbayRateLimitedError
 from decimal import Decimal, ROUND_HALF_UP
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
@@ -69,6 +70,7 @@ def transaction_with_listing_images(transaction, access_token, existing_item):
     raw = element_to_dict(transaction)
     item_id = transaction_item_id(transaction)
     saved = image_metadata((existing_item or {}).get("raw_import_json"))
+    image_error=None
     if saved and saved.get("ItemID") == item_id and saved.get("PictureURL"):
         raw[IMAGE_METADATA_KEY] = saved
         return raw
@@ -77,19 +79,21 @@ def transaction_with_listing_images(transaction, access_token, existing_item):
         ITEM_PICTURE_CACHE[item_id] = []
         try:
             ITEM_PICTURE_CACHE[item_id] = listing_picture_urls(access_token, item_id)
-        except EbayQuotaPaused as exc:
+        except (EbayQuotaPaused, EbayRateLimitedError) as exc:
             # Optional URL metadata must never spend operational reserves or
             # interrupt required order/line persistence. Stop this background
             # lookup family for the invocation; essential GetOrders is untouched.
             IMAGE_ENRICHMENT_PAUSE = {'reason': exc.reason, 'resource': exc.resource, 'retry_at': exc.retry_at}
             print('Optional listing image metadata deferred; buyer purchase ingestion continues: ' +
                   json.dumps(IMAGE_ENRICHMENT_PAUSE), flush=True)
-        except (requests.RequestException, ET.ParseError) as exc:
+        except Exception as exc:
+            image_error={'reason':'optional_metadata_'+type(exc).__name__,
+                'resource':getattr(exc,'resource','buy.browse'),'retry_at':getattr(exc,'retry_at',None)}
             print(f"eBay listing images unavailable for {item_id}: {type(exc).__name__}")
     result = attach_listing_images(raw, item_id, ITEM_PICTURE_CACHE.get(item_id, []))
-    if IMAGE_ENRICHMENT_PAUSE and not image_metadata(result):
+    if (IMAGE_ENRICHMENT_PAUSE or image_error) and not image_metadata(result):
         IMAGE_DEFERRED_IDS.add(item_id)
-        result['mbop_listing_image_lookup'] = dict(IMAGE_ENRICHMENT_PAUSE, status='deferred', item_id=item_id)
+        result['mbop_listing_image_lookup'] = dict(IMAGE_ENRICHMENT_PAUSE or image_error, status='deferred', item_id=item_id)
     return result
 
 

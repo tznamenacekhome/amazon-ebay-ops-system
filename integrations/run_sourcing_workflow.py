@@ -19,7 +19,6 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main() -> int:
     args = parse_args()
-    refresh_buyer_offer_history(args.run_id)
     if not args.single_pass:
         try:
             return run_progressive(args)
@@ -69,8 +68,8 @@ def main() -> int:
 
 def refresh_buyer_offer_history(run_id: str | None) -> None:
     try:
-        # Refresh buyer history before either workflow can score/present repeats.
-        # Failure must stop this run rather than treating unchecked history as new.
+        # Explicit/manual compatibility entry point. Automatic workflows demand
+        # evidence only after independent purchasing checks in the shared scorer.
         run_python(["integrations/sync_ebay_buying_offers.py", "--apply"])
     except Exception as error:
         if run_id:
@@ -482,6 +481,7 @@ def summarize_funnel_from_rows(opportunities: list[dict[str, Any]], *, batch_ite
         "hard_blocked_opportunities": len(hard_blocked),
         "profitability_rejects": max(len(rejected_rows) - len(hard_blocked), 0),
         "review_or_watch": len([row for row in opportunities if row.get("opportunity_type") == "watch"]),
+        "offer_history_pending": sum(bool((row.get('matching_diagnostics_json') or {}).get('offer_history_pending')) for row in opportunities),
     }
 
 
@@ -600,7 +600,7 @@ def complete_batch(
     execute_with_transient_retry(
         lambda: supabase.table("sourcing_runs").update(
             {
-                **({} if preserve_run_status else {"status": "completed", "completed_at": completed_at}),
+                **({} if preserve_run_status else {"status": "partial" if funnel.get('offer_history_pending') else "completed", "completed_at": completed_at}),
                 "search_count": cumulative_seeds,
                 "candidate_count": candidate_count,
                 "opportunity_count": opportunity_count,

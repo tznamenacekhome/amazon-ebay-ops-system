@@ -1,6 +1,7 @@
 import { coverageItemState, coveragePercent, coverageStatusMessage } from "../../../../lib/coverageProgress";
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "../../_server";
+import { ebayQuotaOverview } from '../ebayQuota';
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -50,6 +51,7 @@ export async function GET() {
   return noStoreJson({
     ...currentSummary,
     unresolvedWork: unresolvedResult.data,
+    ebayQuota: await ebayQuotaOverview(),
     completedCycles,
   });
 }

@@ -16,7 +16,7 @@ import {
 import { DataFreshness } from "../DataFreshness";
 import { EbayApiQuota, type EbayQuotaOverview } from './EbayApiQuota';
 
-type HealthStatus = "ok" | "delayed" | "failed" | "unknown" | "skipped" | "running" | "blocked";
+type HealthStatus = "ok" | "delayed" | "failed" | "unknown" | "skipped" | "running" | "blocked" | "paused";
 
 type HealthJob = {
   id: string;
@@ -157,6 +157,7 @@ const STATUS_RANK: Record<HealthStatus, number> = {
   blocked: 1,
   running: 2,
   delayed: 3,
+  paused: 3,
   unknown: 4,
   skipped: 5,
   ok: 6,
@@ -910,6 +911,7 @@ function LegacyGroupPanel({ title, cadence, detail, jobs }: { title: string; cad
 
 function StatusBadge({ status }: { status: HealthStatus }) {
   const config = {
+    paused: { label:'Paused — eBay API capacity', icon:Clock3, className:'border-amber-200 bg-amber-50 text-amber-800' },
     ok: {
       label: "Healthy",
       icon: CheckCircle2,

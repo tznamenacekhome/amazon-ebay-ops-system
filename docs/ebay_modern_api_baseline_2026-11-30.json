@@ -1,0 +1,519 @@
+{
+  "at": "2026-12-01T05:28:44.048881+00:00",
+  "jobs": [
+    {
+      "day": "2026-11-30",
+      "calls": 4493,
+      "job_name": "ebay_sourcing_search.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-30",
+      "calls": 3500,
+      "job_name": "ebay_sourcing_search.py",
+      "resource": "buy.browse"
+    },
+    {
+      "day": "2026-11-30",
+      "calls": 74,
+      "job_name": "essential:sync_ebay_buying_offers.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-30",
+      "calls": 17,
+      "job_name": "essential:ebay_sync_buyer_purchases.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-30",
+      "calls": 12,
+      "job_name": "essential:ebay_sync_order_problem_returns.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-29",
+      "calls": 2856,
+      "job_name": "ebay_sourcing_search.py",
+      "resource": "buy.browse"
+    },
+    {
+      "day": "2026-11-29",
+      "calls": 1829,
+      "job_name": "ebay_sourcing_search.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-29",
+      "calls": 132,
+      "job_name": "essential:sync_ebay_buying_offers.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-29",
+      "calls": 92,
+      "job_name": "refresh_sourcing_listing_availability.py",
+      "resource": "buy.browse"
+    },
+    {
+      "day": "2026-11-29",
+      "calls": 45,
+      "job_name": "refresh_sourcing_listing_availability.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-29",
+      "calls": 18,
+      "job_name": "essential:ebay_sync_buyer_purchases.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-29",
+      "calls": 15,
+      "job_name": "essential:ebay_sync_order_problem_returns.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-28",
+      "calls": 2399,
+      "job_name": "ebay_sourcing_search.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-28",
+      "calls": 570,
+      "job_name": "ebay_sourcing_search.py",
+      "resource": "buy.browse"
+    },
+    {
+      "day": "2026-11-28",
+      "calls": 129,
+      "job_name": "essential:sync_ebay_buying_offers.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-28",
+      "calls": 46,
+      "job_name": "refresh_sourcing_listing_availability.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-28",
+      "calls": 27,
+      "job_name": "import_flipmine.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-28",
+      "calls": 26,
+      "job_name": "essential:ebay_sync_buyer_purchases.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-28",
+      "calls": 21,
+      "job_name": "ebay_sync_buyer_purchases.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-28",
+      "calls": 15,
+      "job_name": "essential:ebay_sync_order_problem_returns.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-28",
+      "calls": 1,
+      "job_name": "import_flipmine.py",
+      "resource": "buy.browse"
+    },
+    {
+      "day": "2026-11-27",
+      "calls": 1585,
+      "job_name": "ebay_sourcing_search.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-27",
+      "calls": 313,
+      "job_name": "ebay_sourcing_search.py",
+      "resource": "buy.browse"
+    },
+    {
+      "day": "2026-11-27",
+      "calls": 74,
+      "job_name": "essential:sync_ebay_buying_offers.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-27",
+      "calls": 60,
+      "job_name": "import_flipmine.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-27",
+      "calls": 48,
+      "job_name": "refresh_sourcing_listing_availability.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-27",
+      "calls": 34,
+      "job_name": "essential:ebay_sync_buyer_purchases.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-27",
+      "calls": 15,
+      "job_name": "essential:ebay_sync_order_problem_returns.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-27",
+      "calls": 5,
+      "job_name": "ebay_sync_buyer_purchases.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-27",
+      "calls": 5,
+      "job_name": "import_flipmine.py",
+      "resource": "buy.browse"
+    },
+    {
+      "day": "2026-11-27",
+      "calls": 1,
+      "job_name": "refresh_sourcing_listing_availability.py",
+      "resource": "buy.browse"
+    },
+    {
+      "day": "2026-11-26",
+      "calls": 4492,
+      "job_name": "ebay_sourcing_search.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-26",
+      "calls": 1672,
+      "job_name": "ebay_sourcing_search.py",
+      "resource": "buy.browse"
+    },
+    {
+      "day": "2026-11-26",
+      "calls": 76,
+      "job_name": "essential:sync_ebay_buying_offers.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-26",
+      "calls": 50,
+      "job_name": "import_flipmine.py",
+      "resource": "buy.browse"
+    },
+    {
+      "day": "2026-11-26",
+      "calls": 49,
+      "job_name": "refresh_sourcing_listing_availability.py",
+      "resource": "buy.browse"
+    },
+    {
+      "day": "2026-11-26",
+      "calls": 34,
+      "job_name": "essential:ebay_sync_buyer_purchases.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-26",
+      "calls": 33,
+      "job_name": "essential:import_flipmine.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-26",
+      "calls": 15,
+      "job_name": "essential:ebay_sync_order_problem_returns.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-25",
+      "calls": 111,
+      "job_name": "import_flipmine.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-25",
+      "calls": 95,
+      "job_name": "essential:sync_ebay_buying_offers.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-25",
+      "calls": 58,
+      "job_name": "refresh_sourcing_listing_availability.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-25",
+      "calls": 34,
+      "job_name": "essential:ebay_sync_buyer_purchases.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-25",
+      "calls": 17,
+      "job_name": "import_flipmine.py",
+      "resource": "buy.browse"
+    },
+    {
+      "day": "2026-11-25",
+      "calls": 15,
+      "job_name": "essential:ebay_sync_order_problem_returns.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-25",
+      "calls": 12,
+      "job_name": "essential:import_flipmine.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-25",
+      "calls": 5,
+      "job_name": "refresh_sourcing_listing_availability.py",
+      "resource": "buy.browse"
+    },
+    {
+      "day": "2026-11-25",
+      "calls": 3,
+      "job_name": "ebay_sourcing_search.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-25",
+      "calls": 2,
+      "job_name": "ebay_sourcing_search.py",
+      "resource": "buy.browse"
+    },
+    {
+      "day": "2026-11-25",
+      "calls": 2,
+      "job_name": "ebay_sync_buyer_purchases.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-24",
+      "calls": 1253,
+      "job_name": "ebay_sourcing_search.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-24",
+      "calls": 271,
+      "job_name": "ebay_sourcing_search.py",
+      "resource": "buy.browse"
+    },
+    {
+      "day": "2026-11-24",
+      "calls": 84,
+      "job_name": "essential:sync_ebay_buying_offers.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-24",
+      "calls": 60,
+      "job_name": "import_flipmine.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-24",
+      "calls": 59,
+      "job_name": "import_flipmine.py",
+      "resource": "buy.browse"
+    },
+    {
+      "day": "2026-11-24",
+      "calls": 56,
+      "job_name": "refresh_sourcing_listing_availability.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-24",
+      "calls": 36,
+      "job_name": "essential:ebay_sync_buyer_purchases.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-24",
+      "calls": 15,
+      "job_name": "essential:ebay_sync_order_problem_returns.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-24",
+      "calls": 1,
+      "job_name": "ebay_sync_buyer_purchases.py",
+      "resource": "trading"
+    },
+    {
+      "day": "2026-11-24",
+      "calls": 1,
+      "job_name": "essential:import_flipmine.py",
+      "resource": "trading"
+    }
+  ],
+  "quotas": [
+    {
+      "limit": 5000,
+      "reason": null,
+      "reset_at": "2026-12-01T08:00:00+00:00",
+      "resource": "buy.browse",
+      "ledger_used": 3500,
+      "observed_at": "2026-12-01T05:00:44.239811+00:00",
+      "observed_count": 3430,
+      "ledger_remaining": 1500,
+      "provider_remaining": 1570
+    },
+    {
+      "limit": 5000,
+      "reason": null,
+      "reset_at": "2026-12-01T08:00:00+00:00",
+      "resource": "buy.browse.item.bulk",
+      "ledger_used": 0,
+      "observed_at": "2026-12-01T05:00:44.303556+00:00",
+      "observed_count": 0,
+      "ledger_remaining": 5000,
+      "provider_remaining": 5000
+    },
+    {
+      "limit": 5000,
+      "reason": null,
+      "reset_at": "2026-12-01T08:00:00+00:00",
+      "resource": "developer.analytics.app_rate_limit",
+      "ledger_used": 50,
+      "observed_at": "2026-12-01T05:00:44.354499+00:00",
+      "observed_count": 50,
+      "ledger_remaining": 4950,
+      "provider_remaining": 4950
+    },
+    {
+      "limit": 5000,
+      "reason": null,
+      "reset_at": "2026-12-01T08:00:00+00:00",
+      "resource": "trading",
+      "ledger_used": 4596,
+      "observed_at": "2026-12-01T05:00:44.405461+00:00",
+      "observed_count": 4540,
+      "ledger_remaining": 404,
+      "provider_remaining": 460
+    }
+  ],
+  "imports": [
+    {
+      "name": "Sheet2",
+      "status": "completed",
+      "tab_id": "37cb56ed-1a99-45e8-b127-99e292eeea20",
+      "summary": {
+        "rows": 100,
+        "valid": 100,
+        "failed": 0,
+        "buyList": 11,
+        "invalid": 0,
+        "excluded": 40,
+        "evaluated": 39,
+        "duplicates": 44,
+        "closestExcluded": 16
+      }
+    },
+    {
+      "name": "Sheet1",
+      "status": "completed",
+      "tab_id": "97fc964e-a4f2-43bb-a5ca-90381d1352b8",
+      "summary": {
+        "rows": 558,
+        "valid": 558,
+        "failed": 0,
+        "buyList": 40,
+        "invalid": 0,
+        "pending": 0,
+        "excluded": 397,
+        "evaluated": 156,
+        "duplicates": 5,
+        "targetedReplay": {
+          "rows": 13,
+          "duplicates": 0,
+          "originalRunId": "c7ba90ae-7cdd-4b87-a831-c2ff33682adf",
+          "unselectedPreserved": 545
+        },
+        "closestExcluded": 75
+      }
+    },
+    {
+      "name": "Sheet3",
+      "status": "completed",
+      "tab_id": "33b49449-f980-4a16-a5d1-e6a6d864a2ea",
+      "summary": {
+        "rows": 25,
+        "valid": 25,
+        "failed": 0,
+        "buyList": 0,
+        "invalid": 0,
+        "excluded": 17,
+        "evaluated": 18,
+        "duplicates": 0,
+        "closestExcluded": 7
+      }
+    },
+    {
+      "name": "Sheet4",
+      "status": "paused",
+      "tab_id": "b5168088-75bc-4bd3-ad40-4b6e27f242c8",
+      "summary": {
+        "rows": 45,
+        "failed": 0,
+        "invalid": 0,
+        "pending": 45,
+        "excluded": 0,
+        "evaluated": 0,
+        "duplicates": 0
+      }
+    }
+  ],
+  "recent_jobs": [
+    {
+      "status": "ok",
+      "job_name": "Daily catalog sourcing",
+      "started_at": "2026-11-30T08:10:54.970626+00:00",
+      "finished_at": "2026-11-30T10:48:22.623282+00:00",
+      "error_summary": null
+    },
+    {
+      "status": "ok",
+      "job_name": "eBay buyer declined offers",
+      "started_at": "2026-12-01T05:00:41.999776+00:00",
+      "finished_at": "2026-12-01T05:01:22.159322+00:00",
+      "error_summary": null
+    },
+    {
+      "status": "ok",
+      "job_name": "eBay buyer purchases",
+      "started_at": "2026-12-01T05:01:22.234623+00:00",
+      "finished_at": "2026-12-01T05:01:33.779044+00:00",
+      "error_summary": null
+    },
+    {
+      "status": "ok",
+      "job_name": "Flipmine saved checkpoint recovery",
+      "started_at": "2026-12-01T05:22:44.622746+00:00",
+      "finished_at": "2026-12-01T05:22:47.546675+00:00",
+      "error_summary": null
+    },
+    {
+      "status": "failed",
+      "job_name": "Sourcing listing availability",
+      "started_at": "2026-11-30T10:48:22.85212+00:00",
+      "finished_at": "2026-11-30T10:48:26.540101+00:00",
+      "error_summary": "Sourcing listing availability failed with exit code 1"
+    }
+  ]
+}

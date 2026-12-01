@@ -6,6 +6,7 @@ import argparse
 import base64
 import datetime as dt
 import time
+import json
 from typing import Any
 from urllib.parse import quote
 
@@ -32,6 +33,7 @@ def main() -> int:
     still_active = 0
     errors = 0
     quota_paused = False
+    pause_details = None
     results_by_item_id: dict[str, dict[str, Any]] = {}
 
     for opportunity in opportunities:
@@ -47,8 +49,9 @@ def main() -> int:
                 results_by_item_id[ebay_item_id] = fetch_listing(token, ebay_item_id, settings)
             except EbayRateLimitedError as error:
                 print(f'Availability paused: {error}',flush=True)
-                errors += 1
                 quota_paused = True
+                checked -= 1
+                pause_details = {'reason':error.reason,'resource':error.resource,'retry_at':error.retry_at}
                 break
             time.sleep(args.pause_seconds)
         result = results_by_item_id[ebay_item_id]
@@ -77,7 +80,11 @@ def main() -> int:
     print(f"Still active: {still_active}")
     print(f"No longer available: {unavailable}")
     print(f"Errors: {errors}")
-    return 1 if quota_paused else 0
+    print('METADATA_JSON: '+json.dumps({'capacity_pause': pause_details,
+          'work_status':'paused' if quota_paused else 'failed' if errors else 'complete',
+          'completed':still_active+unavailable,'remaining':len(opportunities)-still_active-unavailable,
+          'errors':errors}))
+    return 1 if errors else 0
 
 
 def parse_args() -> argparse.Namespace:
@@ -133,7 +140,7 @@ def fetch_active_opportunities(supabase, limit: int) -> list[dict[str, Any]]:
 
 def fetch_listing(token: str, ebay_item_id: str, settings) -> dict[str, Any]:
     from ebay_listing_evidence import router_for, ListingUnavailable, EvidenceUnavailable
-    router=router_for(token,settings)
+    router=router_for(token,settings,operational=True)
     if router.enabled():
         try:
             payload,_=router.get(ebay_item_id,shipping=False)

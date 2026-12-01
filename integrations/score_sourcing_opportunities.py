@@ -38,7 +38,7 @@ def main() -> int:
     matching_context = fetch_matching_context(supabase)
     rows = list(score_candidate_batches(supabase, candidates, seed_by_id, settings,
                                        keepa_prices_by_asin, historical_status_by_key,
-                                       matching_context, owned_units_by_asin))
+                                       matching_context, owned_units_by_asin, verify_offers=not args.dry_run))
     rows = [row for row in rows if row]
     rows.sort(key=lambda row: to_float(row.get("score"), 0), reverse=True)
 
@@ -57,7 +57,8 @@ def main() -> int:
         duplicate_cleanup = enforce_one_open_opportunity_per_asin(supabase)
         snapshots = snapshot_new_opportunities(supabase, args.run_id, seed_ids)
         supabase.table("sourcing_runs").update(
-            scoring_run_update(opportunity_count(supabase, args.run_id) if seed_ids else len(rows), args.preserve_run_status)
+            scoring_run_update(opportunity_count(supabase, args.run_id) if seed_ids else len(rows), args.preserve_run_status,
+                sum(bool(r['matching_diagnostics_json'].get('offer_history_pending')) for r in rows))
         ).eq("sourcing_run_id", args.run_id).execute()
         print(f"Updated: {updated}")
         print(f"Inserted: {inserted}")
@@ -73,7 +74,8 @@ def main() -> int:
     duplicate_cleanup = enforce_one_open_opportunity_per_asin(supabase)
     snapshots = snapshot_new_opportunities(supabase, args.run_id, seed_ids)
     supabase.table("sourcing_runs").update(
-        scoring_run_update(opportunity_count(supabase, args.run_id) if seed_ids else len(rows), args.preserve_run_status)
+        scoring_run_update(opportunity_count(supabase, args.run_id) if seed_ids else len(rows), args.preserve_run_status,
+            sum(bool(r['matching_diagnostics_json'].get('offer_history_pending')) for r in rows))
     ).eq("sourcing_run_id", args.run_id).execute()
     print(f"Duplicate open ASIN opportunities dismissed: {duplicate_cleanup['dismissed_duplicate_opportunities']}")
     print(f"Initial listing snapshots created: {snapshots}")
@@ -81,25 +83,37 @@ def main() -> int:
 
 
 def score_candidate_batches(supabase, candidates, seed_by_id, settings, keepa_prices,
-                            historical_status, matching_context, owned_units):
+                            historical_status, matching_context, owned_units, *, verify_offers=True):
     iterator = iter(candidates)
     while batch := list(islice(iterator, 100)):
         context = {**matching_context, "declined_offers": fetch_declines(supabase, batch)}
+        history_state=None
         if os.environ.get('MBOP_SOURCING_PHASE3') == '1':
             from sourcing_phase3_refresh import scoped_reviews_for_candidates
             context.update(offline_identity_policy='phase3_shadow',
                            offline_scoped_reviews=scoped_reviews_for_candidates(supabase,batch),
                            offline_review_cutoff=dt.datetime.now(dt.UTC).isoformat())
         for candidate in batch:
-            yield score_candidate(candidate, seed_by_id.get(candidate.get("seed_id")), settings,
+            scored=score_candidate(candidate, seed_by_id.get(candidate.get("seed_id")), settings,
                                   keepa_prices, historical_status, context,
                                   owned_units_by_asin=owned_units)
+            from ebay_offer_history import demand_history, defer_opportunity
+            if scored and scored.get('status')=='open' and scored.get('opportunity_type')=='best_offer':
+                if history_state is None:
+                    history_state=demand_history(supabase,candidate,scored) if verify_offers else {
+                        'status':'unresolved','reason':'dry_run_no_history_refresh'}
+                    if history_state['status']=='fresh':
+                        context['declined_offers']=fetch_declines(supabase,batch)
+                        scored=score_candidate(candidate,seed_by_id.get(candidate.get('seed_id')),settings,
+                            keepa_prices,historical_status,context,owned_units_by_asin=owned_units)
+                if history_state['status']!='fresh':scored=defer_opportunity(scored,history_state)
+            yield scored
 
 
-def scoring_run_update(count: int, preserve_run_status: bool) -> dict[str, Any]:
+def scoring_run_update(count: int, preserve_run_status: bool, unresolved: int=0) -> dict[str, Any]:
     update = {"opportunity_count": count}
     if not preserve_run_status:
-        update.update(status="completed", completed_at=dt.datetime.now(dt.UTC).isoformat())
+        update.update(status="partial" if unresolved else "completed", completed_at=dt.datetime.now(dt.UTC).isoformat())
     return update
 
 

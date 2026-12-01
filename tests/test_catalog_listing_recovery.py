@@ -25,6 +25,28 @@ def fixture():
 
 
 class RecoveryTests(unittest.TestCase):
+    def test_pending_offer_history_is_not_acknowledged_as_completed_scoring(self):
+        seeds,db=fixture();seed=seeds[0]
+        recovery.checkpoint(db,'run',seed['coverage_cycle_item_id'],'listing',status='pending',query='fixture',summary_json={},
+            diagnostics={'classification':'ready_for_scoring','seed_id':seed['seed_id']})
+        db.rows['sourcing_opportunities']=[{'sourcing_run_id':'run','seed_id':seed['seed_id'],
+            'ebay_item_id':'listing','matching_diagnostics_json':{'offer_history_pending':{'retry_at':'2099-01-01T08:00:00Z'}}}]
+        deferred=recovery.acknowledge_scored(db,'run',[{'cycle_item_id':seed['coverage_cycle_item_id']}],{seed['seed_id']})
+        self.assertEqual(deferred,{seed['seed_id']})
+        work=db.rows['sourcing_catalog_listing_work'][0]
+        self.assertEqual(work['status'],'pending');self.assertEqual(work['next_retry_at'],'2099-01-01T08:00:00Z')
+
+    def test_scoring_ack_paginates_unresolved_offers_without_silent_bypass(self):
+        db=Mock();q=db.table.return_value
+        for name in ('select','eq','in_','filter','order','range','neq','limit'):getattr(q,name).return_value=q
+        pending=[{'seed_id':'seed','ebay_item_id':str(i),'offer_history_pending':{'retry_at':'2099-01-01T08:00:00Z'}} for i in range(1001)]
+        work={'cycle_item_id':'cycle','ebay_item_id':'1000','diagnostics':{'classification':'ready_for_scoring','seed_id':'seed'}}
+        q.execute.side_effect=[SimpleNamespace(data=pending[:500]),SimpleNamespace(data=pending[500:1000]),SimpleNamespace(data=pending[1000:]),SimpleNamespace(data=[work])]
+        deferred=recovery.acknowledge_scored(db,'run',[{'cycle_item_id':'cycle'}],{'seed'})
+        self.assertEqual(deferred,{'seed'})
+        self.assertEqual(q.range.call_count,3)
+        self.assertEqual(db.rpc.call_args.args[1]['p_values']['status'],'pending')
+
     def test_retry_wait_survives_utc_midnight(self):
         seeds,db=fixture()
         before=dt.datetime(2026,11,28,23,59,tzinfo=dt.UTC)

@@ -109,7 +109,7 @@ JOBS: tuple[SyncJob, ...] = (
     SyncJob(
         name="eBay buyer declined offers",
         command=static_command("integrations/sync_ebay_buying_offers.py", "--apply"),
-        groups=("core", "purchases", "dashboard", "purchase-ingestion", "daily", "catalog", "sourcing-catalog"),
+        groups=("buyer-offer-history-manual",),
         blocking=False,
         timeout_seconds=5 * 60,
     ),
@@ -825,6 +825,7 @@ def main() -> int:
 
     failures: list[str] = []
     nonblocking_failures: list[str] = []
+    capacity_pauses: list[str] = []
     try:
         if not args.skip_supabase_probe:
             probe_supabase()
@@ -846,7 +847,8 @@ def main() -> int:
                 from integrations.sourcing_database_guard import wait_for_database
                 wait_for_database(telemetry_client())
             try:
-                run_job(job, group=args.group, run_id=run_id)
+                if run_job(job, group=args.group, run_id=run_id)=='paused':
+                    capacity_pauses.append(job.name)
             except RuntimeError as error:
                 if job.blocking:
                     failures.append(str(error))
@@ -873,14 +875,14 @@ def main() -> int:
             )
             return 1
 
-        if nonblocking_failures:
+        if nonblocking_failures or capacity_pauses:
             print("\nSync group completed in degraded state.")
             print(now_iso())
             finish_scheduler_run(
                 run_id=run_id,
                 status="degraded",
                 started_at=started_at,
-                error_summary="; ".join(nonblocking_failures),
+                error_summary="; ".join([*nonblocking_failures,*[f'{name}: paused for eBay API capacity; saved work retained' for name in capacity_pauses]]),
             )
             return 0
 
@@ -929,7 +931,7 @@ def jobs_for_group(group: str, *, include_disabled: bool = False) -> list[SyncJo
     return jobs
 
 
-def run_job(job: SyncJob, *, group: str, run_id: str) -> None:
+def run_job(job: SyncJob, *, group: str, run_id: str) -> str | None:
     command = job.command()
     started_at = now_iso()
     print(f"\n--- Running [{job.name}] {' '.join(command)} ---")
@@ -1007,17 +1009,24 @@ def run_job(job: SyncJob, *, group: str, run_id: str) -> None:
         )
         raise RuntimeError(message)
 
-    record_job(job=job, command=command, group=group, run_id=run_id, status="ok", started_at=started_at)
+    paused=(metrics.get('metadata') or {}).get('work_status')=='paused'
+    job_status='skipped' if paused else 'ok'
+    pause_details=(metrics.get('metadata') or {}).get('capacity_pause') or {}
+    pause_message=(f"Paused — {pause_details.get('resource','eBay')}: {pause_details.get('reason','API capacity')}; "
+        f"{(metrics.get('metadata') or {}).get('remaining','unknown')} pending; retry {pause_details.get('retry_at') or 'next scheduled check'}") if paused else None
+    record_job(job=job, command=command, group=group, run_id=run_id, status=job_status, started_at=started_at,message=pause_message)
     finish_scheduler_job(
         job=job,
         command=command,
         group=group,
         run_id=run_id,
-        status="ok",
+        status=job_status,
         started_at=started_at,
+        error_summary=pause_message,
         metrics=metrics,
         log_bytes=log_bytes,
     )
+    return 'paused' if paused else 'ok'
 
 
 def run_streamed_process(command: list[str], timeout: float):

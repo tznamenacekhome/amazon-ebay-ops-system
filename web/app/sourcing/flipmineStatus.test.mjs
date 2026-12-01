@@ -19,3 +19,4 @@ assert(mixed.includes('2 need matching/condition review'));assert(mixed.includes
 assert(mixed.includes('1 qualified but not currently presented'));
 
 assert(m.flipmineStatus({status:"paused",paused_resource:"evidence"},tabs).label.includes("listing evidence unresolved"));
+assert(m.flipmineStatus({status:'paused',paused_resource:'offer_history'},tabs).label.includes('buyer offer history unavailable'));

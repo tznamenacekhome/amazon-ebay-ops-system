@@ -27,6 +27,7 @@ export function useSourcingOpportunities(
   const [coverageCycles, setCoverageCycles] = useState<Array<{coverageCycleId: string; cycleNumber: number | null; status: string; startedAt: string | null; completedAt: string | null}>>([]);
   const [flipmineBatches, setFlipmineBatches] = useState<FlipmineBatchOption[]>([]);
   const [freshnessError, setFreshnessError] = useState<string | null>(null);
+  const [offerHistoryWarning,setOfferHistoryWarning]=useState<string|null>(null);
   useEffect(() => {
     const update = () => setFreshnessError(sourcingResources.getFreshnessError());
     update();
@@ -68,6 +69,7 @@ export function useSourcingOpportunities(
       setCoverageCycles(payload.coverageCycles ?? []);
       setFlipmineBatches(payload.flipmineBatches ?? []);
       setBatch(payload.batch ?? null);
+      setOfferHistoryWarning(payload.offerHistoryWarning ?? null);
       if (status === "open" && scope !== "closest_excluded" && payload.cacheVersion !== null) sourcingResources.prefetchAfterBuyList();
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -94,5 +96,5 @@ export function useSourcingOpportunities(
     setRows(currentRows => currentRows.filter(row => !ids.has(row.opportunityId)));
   }, []);
 
-  return { rows, businessSuppressions, summary, batch, loading, error, freshnessError, exclusionOptions, coverageCycles, flipmineBatches, reload, refreshInBackground, removeRows, setError };
+  return { rows, businessSuppressions, summary, batch, loading, error, freshnessError:freshnessError||offerHistoryWarning, exclusionOptions, coverageCycles, flipmineBatches, reload, refreshInBackground, removeRows, setError };
 }

@@ -15,7 +15,7 @@ def xml(status="Declined", amount="60.00", currency="USD", pages=1, ack="Success
 
 
 class BuyingOfferTests(unittest.TestCase):
-    def test_on_demand_checks_history_before_progressive_run(self):
+    def test_startup_does_not_fetch_history_before_progressive_run(self):
         import run_sourcing_workflow as workflow
         from types import SimpleNamespace
         args = SimpleNamespace(single_pass=False, run_id="run")
@@ -24,20 +24,19 @@ class BuyingOfferTests(unittest.TestCase):
              patch.object(workflow, "run_python", side_effect=lambda step: calls.append(step)), \
              patch.object(workflow, "run_progressive", side_effect=lambda value: calls.append("score") or 0):
             self.assertEqual(workflow.main(), 0)
-        self.assertEqual(calls, [["integrations/sync_ebay_buying_offers.py", "--apply"], "score"])
+        self.assertEqual(calls, ["score"])
 
-    def test_failed_history_check_does_not_run_sourcing(self):
+    def test_unavailable_history_startup_does_not_interrupt_unrelated_discovery(self):
         import run_sourcing_workflow as workflow
         from types import SimpleNamespace
-        for single in [False, True]:
+        for single in [False]:
             with patch.object(workflow, "parse_args", return_value=SimpleNamespace(single_pass=single, run_id="run")), \
                  patch.object(workflow, "run_python", side_effect=RuntimeError("eBay unavailable")), \
                  patch.object(workflow, "mark_run_failed") as failed, \
-                 patch.object(workflow, "run_progressive") as score:
-                with self.assertRaisesRegex(RuntimeError, "eBay unavailable"):
-                    workflow.main()
-                score.assert_not_called()
-                failed.assert_called_once()
+                 patch.object(workflow, "run_progressive", return_value=0) as score:
+                self.assertEqual(workflow.main(),0)
+                score.assert_called_once()
+                failed.assert_not_called()
 
     def test_live_status_omitted_offer_is_retained_without_inventing_decline(self):
         for item, amount in [("137887648197", "17.0"), ("403002608732", "19.0")]:
@@ -63,10 +62,10 @@ class BuyingOfferTests(unittest.TestCase):
             return {"123": 60}
         def score(candidate, seed, settings, keepa, history, context, **kwargs):
             self.assertEqual(context["declined_offers"], {"123": 60})
-            return candidate["candidate_id"]
+            return {'candidate_id':candidate['candidate_id'],'status':'rejected'}
         with patch("score_sourcing_opportunities.fetch_declines", side_effect=lookup), patch("score_sourcing_opportunities.score_candidate", side_effect=score):
             result = list(score_candidate_batches(None, candidates, {"seed": {}}, None, {}, {}, {}, {}))
-        self.assertEqual(result, list(range(205)))
+        self.assertEqual([r['candidate_id'] for r in result], list(range(205)))
         self.assertEqual(batch_sizes, [100, 100, 5])
 
     def test_explicit_declines_only(self):
