@@ -21,8 +21,8 @@ implemented safeguards, and migration work that still requires acceptance.
 - Preserve the original 558 source pairs and current recovery. At the baseline,
   Sheet4 already contained 45 saved pending rows; this release does not import tabs.
 
-Release hashes, deployed revisions, final checks and bounded production results
-are recorded in the accompanying release receipt after deployment.
+Final runtime **42fd55ea8258**, worker **195**, web **246**, deployment verification
+and bounded production results are in the [release receipt](ebay_modern_api_release_2026-11-30.md).
 
 ## 1. Dependency inventory
 
@@ -336,6 +336,12 @@ order problems 15, availability 92 Browse +45 Trading. The largest provider
 consumer is sourcing, while repeated offer startup is the largest avoidable
 operational Trading consumer. Post-Order and direct manual diagnostics are not
 fully represented in this ledger, and were not silently assigned zero use.
+
+The later operation counters reconcile the sourcing totals: **1,574 Browse
+searches +1,926 Browse details =3,500**, and **2,662 Trading GetItem +1,831
+GetItemShipping =4,493**. Shipping is required contextual evidence, not an assumed
+redundant call. After the successful 10 p.m. ingestion, buyer GetOrders was 18
+for the day, order-problem GetOrders 15, and GetMyeBayBuying remained 74.
 
 Assessment probes used only token/authorization metadata, one App Insights query,
 seven bounded buyer GraphQL queries and three admission-protected listing attempts.

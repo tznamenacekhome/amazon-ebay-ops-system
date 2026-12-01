@@ -1,0 +1,548 @@
+{
+  "recorded_at": "2026-12-01T06:05:50.569378+00:00",
+  "runtime_commit": "42fd55ea825862fdcdb42e0317a7145bebb815f6",
+  "initial_commit": "b4641b53ef74",
+  "aws": {
+    "account": "297464765814",
+    "region": "us-west-2",
+    "worker_revision": 195,
+    "worker_image": "297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-scheduler@sha256:7cc063a55fd66445f591d87fae631076c50355db5b9d3f66157bef9d15018ea5",
+    "web_revision": 246,
+    "web_image": "297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-web@sha256:f4bb9419236619bed22463b2764b03ae793a01e518a94ce82f11772d4ea86233",
+    "web_build": "42fd55ea8258",
+    "web_state": "COMPLETED",
+    "web_desired": 1,
+    "web_running": 1,
+    "web_pending": 0,
+    "target_health": [
+      "draining",
+      "healthy"
+    ],
+    "changed_schedules": [
+      {
+        "name": "mbop-keepa-catalog-priority",
+        "before": "193",
+        "after": "195"
+      },
+      {
+        "name": "mbop-purchase-ingestion-catchup",
+        "before": "190",
+        "after": "195"
+      },
+      {
+        "name": "mbop-sourcing-catalog",
+        "before": "193",
+        "after": "195"
+      },
+      {
+        "name": "mbop-purchase-ingestion-hourly",
+        "before": "190",
+        "after": "195"
+      }
+    ],
+    "unchanged_schedule_count": 17,
+    "schedule_input_timing_permissions_verified": true,
+    "on_demand_purchase_worker": "mbop-scheduler-task:195",
+    "first_post_release_purchase_worker_revision": 195
+  },
+  "database": {
+    "project": "froeucjkcepuhgwisped",
+    "matching_applied_shared_migrations": 58,
+    "migration": "20261201050950_mbop_ebay_operational_routing_offer_demand.sql"
+  },
+  "tests": {
+    "targeted_python": {
+      "run": 278,
+      "executed": 244,
+      "skipped": 34,
+      "failures": 0,
+      "errors": 0,
+      "test_ids_sha256": "7c0d9f3846da6253901a1b0c0da90967a592c04b7c4d642727a9f3bb1f72820d"
+    },
+    "disposable_postgres_distinct": 56,
+    "final_postgres_suite": 12,
+    "final_linux_image_tests": 174,
+    "web_assertion_files": 6,
+    "typescript": "passed",
+    "production_docker_builds": "passed"
+  },
+  "operational_browse_probe": {
+    "at": "2026-12-01T05:55:34.351737+00:00",
+    "listing": "v1|196539820759|0",
+    "marketplace": "EBAY_US",
+    "buyer_country": "US",
+    "quantity": 1,
+    "buyer_context_preserved": true,
+    "result": "verified",
+    "metrics": {
+      "search_call_count": 0,
+      "detail_call_count": 1,
+      "retry_http_attempt_count": 0,
+      "rate_limited_http_attempt_count": 0,
+      "failed_search_call_count": 0,
+      "failed_detail_call_count": 0,
+      "duplicate_detail_calls_prevented_count": 0
+    },
+    "provider": "browse",
+    "fields": {
+      "title": true,
+      "condition": true,
+      "seller": true,
+      "price": {
+        "value": "10.00",
+        "currency": "USD"
+      },
+      "buying_options": [
+        "FIXED_PRICE"
+      ],
+      "availability": [
+        {
+          "deliveryOptions": [
+            "SHIP_TO_HOME"
+          ],
+          "estimatedAvailabilityStatus": "IN_STOCK",
+          "estimatedAvailableQuantity": 1,
+          "estimatedSoldQuantity": 0,
+          "estimatedRemainingQuantity": 1
+        }
+      ],
+      "shipping_verified": true,
+      "image_url_count": 2
+    }
+  },
+  "production_server_queries": {
+    "at": "2026-12-01T06:01:00.140Z",
+    "verification": "production-backed server helpers; no authenticated HTTP/UI verification",
+    "resources": [
+      {
+        "app_key": "b11ca1570fc438bd04e56e4d",
+        "resource": "buy.browse",
+        "quota_limit": 5000,
+        "calls_used": 3510,
+        "remaining": 1490,
+        "observed_count": 3430,
+        "observed_remaining": 1570,
+        "reset_at": "2026-12-01T08:00:00+00:00",
+        "window_seconds": 86400,
+        "observed_at": "2026-12-01T06:00:42.993388+00:00",
+        "blocked_until": null,
+        "reason": null,
+        "operationalReserve": 250,
+        "discoveryReserve": 0,
+        "fairShare": true,
+        "detailBacklog": 0,
+        "operationalAvailable": 1490,
+        "backgroundAvailable": 1240,
+        "catalogAvailable": 0,
+        "flipmineAvailable": 1240,
+        "catalogSearchAvailable": 0,
+        "locallyReserved": 80,
+        "utilization": 70,
+        "status": "Catalog share protected; Flipmine capacity available"
+      },
+      {
+        "app_key": "b11ca1570fc438bd04e56e4d",
+        "resource": "trading",
+        "quota_limit": 5000,
+        "calls_used": 4600,
+        "remaining": 400,
+        "observed_count": 4550,
+        "observed_remaining": 450,
+        "reset_at": "2026-12-01T08:00:00+00:00",
+        "window_seconds": 86400,
+        "observed_at": "2026-12-01T06:00:43.159421+00:00",
+        "blocked_until": null,
+        "reason": null,
+        "operationalReserve": 500,
+        "discoveryReserve": 0,
+        "fairShare": true,
+        "detailBacklog": 0,
+        "operationalAvailable": 400,
+        "backgroundAvailable": 0,
+        "catalogAvailable": 0,
+        "flipmineAvailable": 0,
+        "catalogSearchAvailable": 0,
+        "locallyReserved": 50,
+        "utilization": 92,
+        "status": "Operational reserve / sourcing share protected"
+      }
+    ],
+    "offer_history_gate": "fresh",
+    "marketplace_requests": 0,
+    "candidate_writes": 0
+  },
+  "modern_quota_observation": {
+    "at": "2026-12-01T05:05:27.176812+00:00",
+    "limits": [
+      {
+        "apiName": "Cancellation",
+        "rateLimitTarget": "contractCancellation",
+        "rates": [
+          {
+            "__typename": "RateLimitWindowByCount",
+            "resetAt": "2026-12-01T08:00:00.000Z",
+            "timeWindow": 86400,
+            "count": 0,
+            "limit": 5000,
+            "remaining": 5000
+          }
+        ]
+      },
+      {
+        "apiName": "Order Inquiry",
+        "rateLimitTarget": "orderInquiry",
+        "rates": [
+          {
+            "__typename": "RateLimitWindowByCount",
+            "resetAt": "2026-12-01T08:00:00.000Z",
+            "timeWindow": 86400,
+            "count": 0,
+            "limit": 5000,
+            "remaining": 5000
+          }
+        ]
+      },
+      {
+        "apiName": "Order",
+        "rateLimitTarget": "ordersByIds",
+        "rates": [
+          {
+            "__typename": "RateLimitWindowByCount",
+            "resetAt": "2026-12-01T08:00:00.000Z",
+            "timeWindow": 86400,
+            "count": 0,
+            "limit": 5000,
+            "remaining": 5000
+          }
+        ]
+      },
+      {
+        "apiName": "Order",
+        "rateLimitTarget": "orders",
+        "rates": [
+          {
+            "__typename": "RateLimitWindowByCount",
+            "resetAt": "2026-12-01T08:00:00.000Z",
+            "timeWindow": 86400,
+            "count": 0,
+            "limit": 5000,
+            "remaining": 5000
+          }
+        ]
+      },
+      {
+        "apiName": "Return",
+        "rateLimitTarget": "orderReturn",
+        "rates": [
+          {
+            "__typename": "RateLimitWindowByCount",
+            "resetAt": "2026-12-01T08:00:00.000Z",
+            "timeWindow": 86400,
+            "count": 0,
+            "limit": 5000,
+            "remaining": 5000
+          }
+        ]
+      },
+      {
+        "apiName": "Offer",
+        "rateLimitTarget": "buyerNegotiationHistory",
+        "rates": [
+          {
+            "__typename": "RateLimitWindowByCount",
+            "resetAt": "2026-12-01T08:00:00.000Z",
+            "timeWindow": 86400,
+            "count": 0,
+            "limit": 4000000,
+            "remaining": 4000000
+          }
+        ]
+      },
+      {
+        "apiName": "App Insights",
+        "rateLimitTarget": "applicationApiRateLimits",
+        "rates": [
+          {
+            "__typename": "RateLimitWindowByCount",
+            "resetAt": "2026-12-01T08:00:00.000Z",
+            "timeWindow": 86400,
+            "count": 0,
+            "limit": 5000,
+            "remaining": 5000
+          }
+        ]
+      },
+      {
+        "apiName": "Item Commitment",
+        "rateLimitTarget": "itemCommitments",
+        "rates": [
+          {
+            "__typename": "RateLimitWindowByCount",
+            "resetAt": "2026-12-01T08:00:00.000Z",
+            "timeWindow": 86400,
+            "count": 0,
+            "limit": 5000,
+            "remaining": 5000
+          }
+        ]
+      },
+      {
+        "apiName": "Item Commitment",
+        "rateLimitTarget": "itemCommitmentsByIds",
+        "rates": [
+          {
+            "__typename": "RateLimitWindowByCount",
+            "resetAt": "2026-12-01T08:00:00.000Z",
+            "timeWindow": 86400,
+            "count": 0,
+            "limit": 5000,
+            "remaining": 5000
+          }
+        ]
+      },
+      {
+        "apiName": "Order",
+        "rateLimitTarget": "orderLineItemsByIds",
+        "rates": [
+          {
+            "__typename": "RateLimitWindowByCount",
+            "resetAt": "2026-12-01T08:00:00.000Z",
+            "timeWindow": 86400,
+            "count": 0,
+            "limit": 5000,
+            "remaining": 5000
+          }
+        ]
+      }
+    ]
+  },
+  "modern_buyer_access_probes": [
+    {
+      "operation": "orders",
+      "http": 200,
+      "retry_after": null,
+      "errors": [
+        {
+          "message": "Insufficient permissions to fulfill the request.",
+          "extensions": {
+            "errorCode": "FORBIDDEN"
+          }
+        }
+      ],
+      "has_data": false
+    },
+    {
+      "operation": "buyerNegotiationHistory",
+      "http": 200,
+      "retry_after": null,
+      "errors": [
+        {
+          "message": "Insufficient permissions to fulfill the request.",
+          "extensions": {
+            "errorCode": "FORBIDDEN"
+          }
+        }
+      ],
+      "has_data": false
+    },
+    {
+      "operation": "itemCommitments",
+      "http": 200,
+      "retry_after": null,
+      "errors": [
+        {
+          "message": "Insufficient permissions to fulfill the request.",
+          "extensions": {
+            "errorCode": "FORBIDDEN"
+          }
+        }
+      ],
+      "has_data": false
+    },
+    {
+      "operation": "orderReturn",
+      "http": 200,
+      "retry_after": null,
+      "errors": [
+        {
+          "message": "Insufficient permissions to fulfill the request.",
+          "extensions": {
+            "errorCode": "FORBIDDEN"
+          }
+        }
+      ],
+      "has_data": false
+    },
+    {
+      "operation": "orderInquiry",
+      "http": 200,
+      "retry_after": null,
+      "errors": [
+        {
+          "message": "Insufficient permissions to fulfill the request.",
+          "extensions": {
+            "errorCode": "FORBIDDEN"
+          }
+        }
+      ],
+      "has_data": true
+    },
+    {
+      "operation": "ordersByIds",
+      "http": 200,
+      "retry_after": null,
+      "errors": [
+        {
+          "message": "Insufficient permissions to fulfill the request.",
+          "extensions": {
+            "errorCode": "FORBIDDEN"
+          }
+        }
+      ],
+      "has_data": false
+    },
+    {
+      "operation": "orderLineItemsByIds",
+      "http": 200,
+      "retry_after": null,
+      "errors": [
+        {
+          "message": "Insufficient permissions to fulfill the request.",
+          "extensions": {
+            "errorCode": "FORBIDDEN"
+          }
+        }
+      ],
+      "has_data": false
+    }
+  ],
+  "production": {
+    "at": "2026-12-01T06:04:59.704847+00:00",
+    "jobs": [
+      {
+        "status": "ok",
+        "job_name": "eBay order problem returns/inquiries",
+        "started_at": "2026-12-01T06:00:28.035692+00:00",
+        "finished_at": "2026-12-01T06:00:52.250837+00:00",
+        "rows_updated": 4,
+        "error_summary": null
+      },
+      {
+        "status": "ok",
+        "job_name": "eBay buyer purchases",
+        "started_at": "2026-12-01T06:00:43.259381+00:00",
+        "finished_at": "2026-12-01T06:01:07.587435+00:00",
+        "rows_updated": 16,
+        "error_summary": null
+      },
+      {
+        "status": "ok",
+        "job_name": "Sourcing purchase matching",
+        "started_at": "2026-12-01T06:01:07.664759+00:00",
+        "finished_at": "2026-12-01T06:01:31.8661+00:00",
+        "rows_updated": null,
+        "error_summary": null
+      }
+    ],
+    "usage": [
+      {
+        "attempts": 15,
+        "job_name": "ebay_sync_buyer_purchases.py",
+        "resource": "buy.browse"
+      },
+      {
+        "attempts": 1,
+        "job_name": "modern_operational_read_probe",
+        "resource": "buy.browse"
+      },
+      {
+        "attempts": 18,
+        "job_name": "essential:ebay_sync_buyer_purchases.py",
+        "resource": "trading"
+      },
+      {
+        "attempts": 74,
+        "job_name": "essential:sync_ebay_buying_offers.py",
+        "resource": "trading"
+      }
+    ],
+    "offer_history": [
+      {
+        "status": "fresh",
+        "attempted_at": "2026-12-01T05:00:41.999776+00:00",
+        "completed_at": "2026-12-01T05:01:22.159322+00:00",
+        "attempted_day": "2026-11-30",
+        "error_category": null,
+        "successful_day": "2026-11-30"
+      }
+    ],
+    "source_counts": [
+      {
+        "rows": 5,
+        "status": "duplicate",
+        "tab_name": "Sheet1"
+      },
+      {
+        "rows": 156,
+        "status": "evaluated",
+        "tab_name": "Sheet1"
+      },
+      {
+        "rows": 397,
+        "status": "excluded",
+        "tab_name": "Sheet1"
+      },
+      {
+        "rows": 44,
+        "status": "duplicate",
+        "tab_name": "Sheet2"
+      },
+      {
+        "rows": 16,
+        "status": "evaluated",
+        "tab_name": "Sheet2"
+      },
+      {
+        "rows": 40,
+        "status": "excluded",
+        "tab_name": "Sheet2"
+      },
+      {
+        "rows": 8,
+        "status": "evaluated",
+        "tab_name": "Sheet3"
+      },
+      {
+        "rows": 17,
+        "status": "excluded",
+        "tab_name": "Sheet3"
+      },
+      {
+        "rows": 45,
+        "status": "pending",
+        "tab_name": "Sheet4"
+      }
+    ],
+    "pending_import": [
+      {
+        "tab": "Sheet4",
+        "status": "paused",
+        "next_retry_at": "2026-12-01T08:00:00+00:00",
+        "paused_resource": "trading"
+      }
+    ],
+    "latest_purchase_group": {
+      "status": "ok",
+      "schedule": "mbop-purchase-ingestion-hourly",
+      "started_at": "2026-12-01T06:00:42.75304+00:00",
+      "finished_at": "2026-12-01T06:01:31.941512+00:00",
+      "ecs_task_arn": "arn:aws:ecs:us-west-2:297464765814:task/mbop-cluster1/82edee51730b4c7c849258719441d520"
+    }
+  },
+  "verification_limits": {
+    "authenticated_browser": "Unverified: browser access host unavailable; native Chrome selection stopped because current URL could not be determined confidently.",
+    "modern_buyer_field_parity": "Unverified: missing required read scopes / FORBIDDEN.",
+    "full_catalog_cycle_after_release": "Not run manually or observed yet; normal midnight schedule retained.",
+    "new_daily_offer_fetch": "Not forced: strict complete same-day legacy refresh adopted; concurrent/failure/empty behavior verified in fixtures and disposable PostgreSQL."
+  }
+}
