@@ -20,6 +20,7 @@ assert.equal(result.resources[0].operationalAvailable,4800);
 activeImports=[{run_id:'pending'}];jobs=[{resource:'trading',job_name:'catalog',attempts:2250}];
 result=await out.ebayQuotaOverview();assert.equal(result.resources[0].catalogAvailable,0);
 assert.equal(result.resources[0].flipmineAvailable,2250);
+assert.equal(result.resources[0].backgroundAvailable,4300);
 assert.match(result.resources[0].status,/protected/);
 activeImports=[];jobs=[];resource.resource='buy.browse';resource.remaining=300;backlog=40;
 result=await out.ebayQuotaOverview();assert.equal(result.resources[0].operationalReserve,250);

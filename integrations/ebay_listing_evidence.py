@@ -149,7 +149,9 @@ class ListingRouter:
     def __init__(self, token, settings, *, gate=None, operational=False):
         self.token,self.settings=token,settings
         self.operational=operational
-        self.priority='background' if operational else None
+        # Operational reads are outside sourcing class shares, but remain
+        # nonessential and cannot consume the protected operational reserve.
+        self.priority='operational' if operational else None
         self.gate=gate if gate is not None else production_budget()
         self.user_token=None
         self.cache={}

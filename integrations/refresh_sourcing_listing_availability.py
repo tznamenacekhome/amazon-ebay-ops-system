@@ -153,6 +153,7 @@ def fetch_listing(token: str, ebay_item_id: str, settings) -> dict[str, Any]:
     response, _metrics = get_with_retries(
         f"{EBAY_BROWSE_ITEM_URL}/{ebay_item_id}",
         call_type='detail',
+        priority='operational',
         headers={
             "Authorization": f"Bearer {token}",
             "X-EBAY-C-MARKETPLACE-ID": "EBAY_US",

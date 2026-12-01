@@ -32,7 +32,7 @@ export async function ebayQuotaOverview() {
     const searchHeadroom=q.resource==='buy.browse' ? Math.max(Number(backlog.data ?? 0),1) : 0;
     const search=capacity(operationalReserve);
     return { ...q, operationalReserve, discoveryReserve, fairShare, detailBacklog:Number(backlog.data ?? 0),
-    operationalAvailable:capacity(0), backgroundAvailable:catalogAvailable, catalogAvailable, flipmineAvailable,
+    operationalAvailable:capacity(0), backgroundAvailable:detail, catalogAvailable, flipmineAvailable,
     catalogSearchAvailable:search===null ? null : Math.min(Math.max(search-searchHeadroom,0),classCapacity(false)),
     locallyReserved: Math.max(Number(q.calls_used) - Number(q.observed_count ?? 0), 0),
     utilization: q.quota_limit ? Math.round(100 * (q.quota_limit - q.remaining) / q.quota_limit) : null,

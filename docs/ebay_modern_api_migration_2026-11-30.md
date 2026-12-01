@@ -153,7 +153,10 @@ capacity is added to the Browse or Trading pools or advertised as authorized wor
 Shared operational routers prefer Browse while sourcing keeps Trading first.
 Availability, contextual shipping and image URL metadata reuse existing adapters,
 cache keys, exact variation rules, buyer destination/quantity and 15-minute maximum
-evidence freshness. Optional work stays background priority. Ended purchase image
+evidence freshness. Optional work uses nonessential operational admission, outside
+sourcing class shares; it cannot consume the protected reserve. The post-migration
+probe confirmed that the old shared background class was incorrectly blocked by
+catalog fair-share despite available provider headroom. Ended purchase image
 metadata can fall back to Trading even when Browse says the listing is unavailable;
 that exception cannot authorize an available purchasing recommendation.
 
@@ -164,9 +167,13 @@ Missing evidence stays unresolved; a transport or permission problem is not an
 unavailable product. Individual malformed optional metadata does not poison other
 listings. Capacity pauses stop that optional lookup family without blocking orders.
 
-The pre-release quota-protected operational probe made **zero listing calls**:
-both providers were protected by the old policy. This validates admission, not
-live field parity. The release receipt records any post-policy bounded verification.
+The initial protected probe made zero listing calls under the old policy. A
+post-migration probe established that catalog fair-share also blocked operational
+background reads. After separating operational admission from sourcing shares,
+one live Browse call succeeded with zero Trading calls, retries or rate events:
+title, condition, seller, USD price, buying options, in-stock quantity, contextual
+shipping and image URL metadata were present. This is operational field coverage,
+not modern account-history parity. The release receipt records the bounded sample.
 
 ## 7. Buyer offer history
 
@@ -285,7 +292,9 @@ enrichable candidate before a daily reset.
 Fair-share remains 50/50 only while a manually initiated import is active/paused;
 otherwise unused class allocation is released. The live 45-row import makes that
 condition relevant. A catalog class that already spent its share can be paused
-while Flipmine still has capacity. UI reports those separately rather than calling
+while Flipmine still has capacity. Operational background admission is outside
+sourcing class caps, while retaining the same nonessential reserve floor. It is
+not essential priority or another quota pool. UI reports these separately rather than calling
 the provider exhausted. Do not add class capacities as if they were separate quotas.
 Revisit idle capacity with observed runnable-work/lease evidence, rather than
 removing protection for the current import speculatively.
@@ -329,8 +338,9 @@ operational Trading consumer. Post-Order and direct manual diagnostics are not
 fully represented in this ledger, and were not silently assigned zero use.
 
 Assessment probes used only token/authorization metadata, one App Insights query,
-seven bounded buyer GraphQL queries and one admission-protected listing attempt.
-The latter made no listing HTTP call under the old protections. Denied GraphQL
+seven bounded buyer GraphQL queries and three admission-protected listing attempts.
+The first two made no listing HTTP call; the final attempt made one Browse call.
+Automatic stale-quota observations used the normal Developer Analytics reader. Denied GraphQL
 responses had no Retry-After. Final bounded post-deployment request totals are in
 the release receipt; no broad sourcing run or historical replay is part of validation.
 
@@ -338,7 +348,7 @@ the release receipt; no broad sourcing run or historical replay is part of valid
 
 Pre-release: 244 executed targeted Python tests passed, plus 34 deliberately
 skipped database tests in that run. The existing 44 distinct PostgreSQL acceptance
-cases passed; 11 new disposable cases cover daily/concurrent claims, UTC/Pacific
+cases passed; 12 new disposable cases cover daily/concurrent claims, UTC/Pacific
 boundaries, lease fencing, atomic evidence, empty history, cache invalidation,
 verified rollout seeding and shared reserve/headroom. Actual CLI subprocess tests
 distinguish expected availability pauses from software failures. TypeScript checking

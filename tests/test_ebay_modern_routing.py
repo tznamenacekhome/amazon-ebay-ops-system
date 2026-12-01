@@ -40,7 +40,7 @@ class OperationalRouting(unittest.TestCase):
         router=self.router()
         with patch('ebay_sourcing_search.get_with_retries',return_value=(Mock(status_code=200,ok=True,json=lambda:payload()),{})) as get:
             evidence.ListingRouter.browse(router,'v1|123456789012|0')
-        self.assertEqual(get.call_args.kwargs['priority'],'background')
+        self.assertEqual(get.call_args.kwargs['priority'],'operational')
         self.assertEqual(get.call_args.kwargs['params']['quantity_for_shipping_estimate'],'1')
         self.assertIn('contextualLocation=',get.call_args.kwargs['headers']['X-EBAY-C-ENDUSERCTX'])
 

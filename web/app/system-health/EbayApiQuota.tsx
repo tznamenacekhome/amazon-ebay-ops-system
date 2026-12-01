@@ -4,6 +4,7 @@ export type EbayQuotaOverview = {
     locallyReserved: number; utilization: number | null; reset_at: string | null;
     observed_at: string | null; observed_remaining: number | null; blocked_until: string | null; reason: string | null; status: string;
     operationalReserve: number; discoveryReserve: number; operationalAvailable: number | null;
+    backgroundAvailable: number | null;
     catalogAvailable: number | null; flipmineAvailable: number | null; catalogSearchAvailable: number | null; fairShare: boolean }>;
   jobs: Array<{ resource: string; job_name: string; attempts: number }>;
   events?: Array<{ resource: string; job_name: string; event: string; total: number }>;
@@ -26,7 +27,7 @@ export function EbayApiQuota({ data }: { data?: EbayQuotaOverview }) {
         <td className="p-2">{q.observed_remaining?.toLocaleString() ?? 'Unknown'}<div className="text-xs text-slate-500">Observed {pacific(q.observed_at)}</div></td>
         <td className="p-2">{q.remaining.toLocaleString()}</td>
         <td className="p-2">Operations {q.operationalReserve}<br />Discovery {q.discoveryReserve}</td>
-        <td className="p-2 text-xs">Essential {q.operationalAvailable ?? 'Unknown'}<br />Catalog details {q.catalogAvailable ?? 'Unknown'}<br />Flipmine {q.flipmineAvailable ?? 'Unknown'}
+        <td className="p-2 text-xs">Essential {q.operationalAvailable ?? 'Unknown'}<br />Background operations {q.backgroundAvailable ?? 'Unknown'}<br />Catalog details {q.catalogAvailable ?? 'Unknown'}<br />Flipmine {q.flipmineAvailable ?? 'Unknown'}
           {q.resource==='buy.browse' ? <><br />Catalog searches {q.catalogSearchAvailable ?? 'Unknown'}</> : null}
           {q.fairShare ? <div>Active import shares apply</div> : null}</td>
         <td className="p-2">{pacific(q.reset_at)}</td>

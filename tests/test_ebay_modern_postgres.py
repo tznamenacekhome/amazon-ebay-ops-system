@@ -126,6 +126,14 @@ class ModernApiPersistence(unittest.TestCase):
         self.assertFalse(self.admit('search')['allowed'])
         self.assertTrue(self.admit()['allowed'])
 
+    def test_operational_background_is_not_a_source_class_or_essential_reserve_bypass(self):
+        self.observe(251)
+        self.sql(f"select flipmine_begin('{uuid.uuid4()}');insert into ebay_api_usage values('app','buy.browse','catalog',(now() at time zone 'America/Los_Angeles')::date,2375);")
+        self.assertEqual(self.admit()['reason'],'sourcing_fair_share_reached')
+        self.assertTrue(self.admit(priority='operational')['allowed'])
+        self.assertEqual(self.admit(priority='operational')['reason'],'protected_operational_capacity')
+        self.assertTrue(self.admit(priority='essential')['allowed'])
+
     def test_new_state_and_helpers_are_service_only(self):
         self.assertEqual(self.sql("select has_table_privilege('authenticated','ebay_offer_history_refresh','SELECT');"),'f')
         for signature in ('ebay_offer_history_claim(text,uuid)','ebay_offer_history_finish(text,uuid,boolean,jsonb,jsonb,text)','ebay_catalog_detail_backlog()'):
