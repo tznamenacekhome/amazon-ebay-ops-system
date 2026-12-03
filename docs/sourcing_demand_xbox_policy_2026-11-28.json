@@ -1,0 +1,224 @@
+{
+  "status": "Xbox implementation verified; independent deployment approval pending. Low-demand implementation blocked by unsupported New-condition sales evidence.",
+  "baseline": {
+    "runtimeCommit": "d818acfe76f9",
+    "worker": 184,
+    "web": 239,
+    "healthy": true
+  },
+  "policyChange": {
+    "file": "web/lib/sourcingPlatformPolicy.json",
+    "versionBefore": "sourcing_platform_policy_v3",
+    "versionAfter": "sourcing_platform_policy_v4",
+    "addedExplicitExclusion": "Xbox",
+    "removedFromDiscEligible": "Xbox",
+    "identityParserChanges": false
+  },
+  "tests": {
+    "pythonPassed": 448,
+    "frontendFilesPassed": 16,
+    "typescriptNoEmit": "PASS",
+    "shadowCases": 170,
+    "unaffected": 167
+  },
+  "shadow": {
+    "gate": "PASS",
+    "scope": "Frozen eligibility-only shadow; no rescore or writes",
+    "currentVisibleBefore": {
+      "buyList": 0,
+      "closestExcluded": 84
+    },
+    "currentVisibleAfterXboxModel": {
+      "buyList": 0,
+      "closestExcluded": 81
+    },
+    "lowDemandImpact": null,
+    "lowDemandStatus": "Insufficient condition-specific sales evidence; not implemented",
+    "combinedModel": "Same as Xbox-only; not a claim that low-demand exclusion is implemented",
+    "frozenCases": 170,
+    "inputHashUnchanged": "8ac710828d1bcde8e6a356abea43ef350b382083aa7fcaa856b1ab0c219672ec",
+    "changedCases": [
+      {
+        "id": "0176ac93-a250-4871-9415-147a9cf84d1d",
+        "asin": "B00021KBKG",
+        "title": "Demon Stone - Xbox",
+        "status": "rejected",
+        "before": {
+          "version": "sourcing_platform_policy_v3",
+          "result": "pass",
+          "reason": "Platform permitted; normal sourcing safeguards still apply.",
+          "platforms": [
+            "Xbox"
+          ],
+          "source": "shared sourcing platform business policy"
+        },
+        "after": {
+          "version": "sourcing_platform_policy_v4",
+          "result": "blocked",
+          "reason": "Platform excluded by operator sourcing preference.",
+          "platforms": [
+            "Xbox"
+          ],
+          "source": "shared sourcing platform business policy"
+        },
+        "scopes": [
+          "closest_excluded"
+        ]
+      },
+      {
+        "id": "4d27bef0-f848-4cd3-8e96-3d57ca2593d2",
+        "asin": "B000A87T4M",
+        "title": "Bible Game - Xbox",
+        "status": "rejected",
+        "before": {
+          "version": "sourcing_platform_policy_v3",
+          "result": "pass",
+          "reason": "Platform permitted; normal sourcing safeguards still apply.",
+          "platforms": [
+            "Xbox"
+          ],
+          "source": "shared sourcing platform business policy"
+        },
+        "after": {
+          "version": "sourcing_platform_policy_v4",
+          "result": "blocked",
+          "reason": "Platform excluded by operator sourcing preference.",
+          "platforms": [
+            "Xbox"
+          ],
+          "source": "shared sourcing platform business policy"
+        },
+        "scopes": [
+          "closest_excluded"
+        ]
+      },
+      {
+        "id": "dc18274e-d719-46df-a702-db9eec16d618",
+        "asin": "B001IUU9KW",
+        "title": "SWAT: Global Strike Team",
+        "status": "rejected",
+        "before": {
+          "version": "sourcing_platform_policy_v3",
+          "result": "pass",
+          "reason": "Platform permitted; normal sourcing safeguards still apply.",
+          "platforms": [
+            "Xbox"
+          ],
+          "source": "shared sourcing platform business policy"
+        },
+        "after": {
+          "version": "sourcing_platform_policy_v4",
+          "result": "blocked",
+          "reason": "Platform excluded by operator sourcing preference.",
+          "platforms": [
+            "Xbox"
+          ],
+          "source": "shared sourcing platform business policy"
+        },
+        "scopes": [
+          "closest_excluded"
+        ]
+      }
+    ],
+    "unaffectedCases": 167,
+    "policyBefore": "sourcing_platform_policy_v3",
+    "policyAfter": "sourcing_platform_policy_v4"
+  },
+  "evidenceInventory": {
+    "viewCounts": {
+      "buyList": 0,
+      "closestExcluded": 84
+    },
+    "viewedOpportunities": 84,
+    "uniqueAsins": 77,
+    "keepaSnapshots": 77,
+    "rankAbove50000": 37,
+    "missingRank": 4,
+    "withOffers": 19,
+    "withNewStockHistory": 0,
+    "withCsvHistory": 0,
+    "withMonthlySold": 0,
+    "databaseOpenCount": 86
+  },
+  "manualWorkflow": {
+    "at": "2026-11-29T04:25:22.654011+00:00",
+    "button": "Import Flipmine",
+    "location": "/sourcing: Sourcing Workspace, above the workspace tabs",
+    "cloudDeployment": "true",
+    "localSyncEnabled": "false",
+    "manualTaskDefinition": "mbop-scheduler-task (latest ACTIVE revision)",
+    "manualWorkerRevision": 184,
+    "googleConfigurationPresent": true,
+    "flipmineSheetConfigured": true,
+    "latestRun": [
+      {
+        "run_id": "cb3f46ef-3d51-45b5-9355-b72725136e5a",
+        "status": "completed",
+        "heartbeat_at": "2026-11-28T01:50:29.696305+00:00",
+        "error_summary": null,
+        "next_retry_at": null
+      }
+    ],
+    "liveButtonClickTested": false,
+    "importStarted": false,
+    "freshKeepaWithin7Days": 77,
+    "keepaSnapshotsInspected": 77,
+    "normalizedHistorySample": {
+      "asins": [
+        "B00004SVYY",
+        "B00006AMZX",
+        "B00008K2Y3",
+        "B00008KTV7",
+        "B00009NH6E"
+      ],
+      "windowDays": 90,
+      "rowsReturned": 0,
+      "limit": 100,
+      "metricNames": []
+    },
+    "recoveryTaskReferences": [
+      {
+        "schedule": "mbop-keepa-catalog-priority",
+        "taskDefinition": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:182"
+      },
+      {
+        "schedule": "mbop-sourcing-catalog",
+        "taskDefinition": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:184"
+      },
+      {
+        "schedule": "mbop-wholesale-email-ingestion",
+        "taskDefinition": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:167"
+      }
+    ]
+  },
+  "demandRule": {
+    "requestedLogicalPredicate": "current valid Amazon sales rank >50000 AND reliable available condition-specific New-sales evidence establishes no meaningful New-sales indications",
+    "implementation": "NOT IMPLEMENTED",
+    "freshnessReviewedDays": 7,
+    "observationWindowReviewedDays": 90,
+    "reason": "No supported condition-specific sales/negative-coverage signal in retained Keepa evidence; no missing-to-zero conversion or invented proxy",
+    "rankBoundaries": {
+      "25000": "not excluded by requested rank limb",
+      "50000": "not excluded by requested rank limb",
+      "75000": "requires supported New-sales evidence; not zero from missing data",
+      "250000": "requires supported New-sales evidence; not zero from missing data"
+    },
+    "missingStaleOrInsufficient": "Unknown; do not apply a confirmed low-demand exclusion",
+    "generalRankDrops": "Not New-condition sales",
+    "ownSalesZero": "Not zero marketplace sales"
+  },
+  "productionWrites": false,
+  "importStarted": false,
+  "apiCalls": {
+    "eBay": 0,
+    "Amazon": 0,
+    "Keepa": 0,
+    "GoogleSheets": 0,
+    "photographs": 0
+  },
+  "deployment": "NOT DEPLOYED; task conditions require supported demand evidence; asked whether to deploy Xbox independently",
+  "codeFileHashes": {
+    "web/lib/sourcingPlatformPolicy.json": "dbb972b5409e946051a0c3cdca486be33a7c9e45c31da4854eb1f40d4c062f4d",
+    "tests/test_sourcing_original_xbox_policy.py": "4744f8e68cd2a65258cbc6642fec9780e43775377a83898e0313a961f0a1647d"
+  }
+}

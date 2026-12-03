@@ -7,7 +7,7 @@ class Phase3BPlatforms(unittest.TestCase):
   for name in ['PS','PS1','PSX','Original PlayStation','PlayStation 1','Dreamcast','Sega CD','Mega-CD','Mega CD','GameCube','DS','GBA']:
    with self.subTest(name=name):self.assertEqual(platform_eligibility({'system':name})['result'],'blocked')
  def test_unchanged_eligible_platforms(self):
-  for name in ['PS 2','PS 3','PS 4','PS 5','PSP','PS Vita','3DS','Switch','Switch 2','Wii','Wii U','Xbox','Xbox 360','Xbox One','Xbox Series X','Xbox Series S','PC','Sega Saturn']:
+  for name in ['PS 2','PS 3','PS 4','PS 5','PSP','PS Vita','3DS','Switch','Switch 2','Wii','Wii U','Xbox 360','Xbox One','Xbox Series X','Xbox Series S','PC','Sega Saturn']:
    with self.subTest(name=name):self.assertEqual(platform_eligibility({'system':name})['result'],'pass')
  def test_historical_references_are_not_offered_platforms(self):
   seed={'asin':'B000TEST00','system':'PS 4','amazon_title':'A PS4 remake of original PlayStation classic'}

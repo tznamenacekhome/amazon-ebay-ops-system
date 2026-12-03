@@ -1,0 +1,101 @@
+﻿sheet_row,ebay_item_id,asin,title,new_pair,source_outcome,platform_result,platforms,identity,opportunity_status,presented,type,landed_cost,profit_model,roi_model,primary_reason,source_error
+2,327480929081,B084RLFBHM,Sakura Wars - PlayStation 4,True,excluded,pass,PS 4,non-match,,Not presented,,14.49,17.08,117.9,game_name_conflict,Blocked by existing MBOP match rules
+3,327480929023,B084RLFBHM,Sakura Wars - PlayStation 4,True,excluded,pass,PS 4/Switch,non-match,,Not presented,,,,,game_name_conflict,Blocked by existing MBOP match rules
+4,336920176096,B001DYXGUI,Wanted: Weapons of Fate - Xbox 360,True,evaluated,pass,Xbox 360,match,open,Buy List,buy_now,34.99,26.35,75.3,presented_open,
+5,820406657829,B00099YLPM,The Journey to Wild Divine Biofeedback Software & Hardware for PC & Mac: The Passage,True,excluded,pass,PC,,,Not presented,,,,,"Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules","Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules"
+6,128220221094,B00KAEIS6O,Diablo III: Ultimate Evil Edition,True,excluded,pass,Xbox 360/Xbox One,non-match,,Not presented,,,,,game_name_conflict,Blocked by existing MBOP match rules
+7,267856278854,B00ZRZTT3W,StarFox Zero - Wii U [video game],True,evaluated,pass,Wii U,needs_review,rejected,Not presented,no_profitable_source_found,,,,profitability,
+8,128219280601,B00ZGI8MEW,NBA Live 16 - PlayStation 4,True,evaluated,pass,PS 4,match,open,Buy List,best_offer,16.8,10.39,61.8,presented_open,
+9,880155694858,B00160PA80,NCAA Football 09 - PlayStation 2 [PlayStation2],True,excluded,pass,PS 2,non-match,,Not presented,,,,,game_name_conflict,Blocked by existing MBOP match rules
+10,287761546181,B00ZGRLJJS,Transformers Devastation - PlayStation 4,True,excluded,pass,PS 4,non-match,,Not presented,,141.8,48.55,34.2,game_name_conflict,Blocked by existing MBOP match rules
+11,377679638213,B00117PPME,Link's Crossbow Training (Wii) (Pre-Played - Game Only),True,excluded,pass,Wii,non-match,,Not presented,,,,,game_name_conflict,Blocked by existing MBOP match rules
+12,168888753703,B00VMB5VFK,LEGO Dimensions Starter Pack - Nintendo Wii U,True,evaluated,pass,Wii U,needs_review,rejected,Closest Excluded,no_profitable_source_found,14.64,21.8,148.9,edition_not_corroborated,
+13,168887539271,B07S1DBGMZ,Yu-Gi-Oh! Legacy of the Duelist: Link Evolution - Nintendo Switch,True,excluded,pass,Switch,non-match,,Not presented,,65.0,30.36,46.7,game_name_conflict,Blocked by existing MBOP match rules
+14,377677596461,B00VMB5RDQ,LEGO Dimensions Starter Pack - Xbox One [video game],True,excluded,pass,Xbox One,non-match,,Not presented,,,,,historical_exact_negative,Blocked by existing MBOP match rules
+15,880153023223,B00946FSJ4,Lightning Returns: Final Fantasy XIII - Xbox 360,True,excluded,pass,PS 3/Xbox 360,non-match,,Not presented,,15.55,3.02,19.4,game_name_conflict,Blocked by existing MBOP match rules
+16,336916958544,B00VZAQ2X8,Mighty No. 9 - PlayStation 4,True,evaluated,pass,PS 4,match,open,Buy List,best_offer,13.19,9.42,71.4,presented_open,
+17,377677004011,B09GJMG6TJ,Fortnite Minty Legends Pack - PlayStation 4,True,excluded,pass,PS 4,non-match,,Not presented,,28.07,16.17,57.6,game_name_conflict,Blocked by existing MBOP match rules
+18,920184766070,B072JY7NX5,Wolfenstein II: The New Colossus - PlayStation 4 [video game],True,excluded,pass,PS 4,match,,Not presented,,,,,condition_unacceptable,Blocked by existing MBOP match rules
+19,820397967008,B0166QDJZE,Far Cry Primal - Xbox One Standard Edition [video game],True,excluded,pass,Xbox One,match,,Not presented,,,,,incomplete_product,Blocked by existing MBOP match rules
+20,307301277728,B0000296O5,Final Fantasy VIII,True,excluded,blocked,PS,,,Not presented,,,,,Platform excluded by operator sourcing preference.,Platform excluded by operator sourcing preference.
+21,117541381522,B06WVKKHJM,Dead by Daylight - PlayStation 4,True,excluded,pass,PS 4/PS 5,non-match,,Not presented,,,,,game_name_conflict,Blocked by existing MBOP match rules
+22,840163291925,B0018YDK8Q,Crash: Mind Over Mutant - PlayStation 2,True,evaluated,pass,PS 2,match,open,Buy List,buy_now,107.13,48.27,45.1,presented_open,
+23,287756338667,B00DWXV07E,Teenage Mutant Ninja Turtles,True,excluded,pass,3DS,non-match,,Not presented,,,,,game_name_conflict,Blocked by existing MBOP match rules
+24,287756111241,B07ZJK2FQX,Spongebob Squarepants: Battle for Bikini Bottom - Rehydrated - F.U.N. Edition - Nintendo Switch,True,evaluated,pass,Switch,needs_review,rejected,Not presented,no_profitable_source_found,,,,profitability,
+25,860174004521,B08MG5FYS6,Hitman 3 - PlayStation 5 Standard Edition [PlayStation 5],True,evaluated,pass,PS 5,match,rejected,Closest Excluded,watch,,,,profitability,
+26,940119452796,B09CLX3K3Q,Agatha Christie: Hercule Poirot - The First Cases - Nintendo Switch,True,evaluated,pass,Switch,match,open,Buy List,buy_now,40.15,19.29,48.0,presented_open,
+27,227629681803,B000TG530C,Spiderman: Friend or Foe - Sony PSP,True,excluded,pass,PSP,,,Not presented,,,,,"Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules","Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules"
+28,168882458196,B003LDKIUA,Pac-Man Party - Nintendo Wii [Nintendo Wii],True,excluded,pass,Wii,match,,Not presented,,,,,condition_unacceptable,Blocked by existing MBOP match rules
+29,860171464130,B004MXM7WU,X-Men: Destiny,True,excluded,pass,PS 3,non-match,,Not presented,,,,,historical_exact_negative,Blocked by existing MBOP match rules
+30,940117563514,B07SL75QDP,Immortals Fenyx Rising for Nintendo Switch [Nintendo Switch],False,duplicate,pass,Switch,non-match,rejected,Not presented,no_profitable_source_found,,,,game_name_conflict,
+31,880147323378,B008J16AG0,The Hip Hop Dance Experience - Nintendo Wii [video game],False,duplicate,pass,Wii,match,rejected,Closest Excluded,watch,,,,profitability,
+32,880147190242,B000AB6044,Age of Empires III Collector's Edition,True,excluded,pass,PC,,,Not presented,,,,,"Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules","Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules"
+33,237200342646,B000VJRU44,Wii Fit,False,duplicate,pass,Wii,non-match,rejected,Not presented,no_profitable_source_found,17.67,64.12,362.9,game_name_conflict,
+34,117536911060,B002E1SBVS,WWE SmackDown vs. Raw 2010 - Xbox 360,False,duplicate,pass,Xbox 360,needs_review,rejected,Not presented,no_profitable_source_found,144.9,-86.51,-59.7,profitability,
+35,206721265689,B00009QGE1,Haunted Mansion - Xbox,False,duplicate,pass,Xbox,non-match,rejected,Not presented,no_profitable_source_found,33.9,12.0,35.4,game_name_conflict,
+36,147693336106,B000VJRU44,Wii Fit,False,duplicate,pass,Wii,needs_review,rejected,Closest Excluded,no_profitable_source_found,18.36,63.43,345.5,contents_not_corroborated,
+37,336911334552,B000ZKDOV2,Saints Row 2,False,duplicate,pass,Xbox 360,match,open,Buy List,buy_now,20.73,84.53,407.8,presented_open,
+38,377668366221,B0019R4VF8,Hasbro Family Game Night - PlayStation 2,False,duplicate,pass,PS 2,match,open,Buy List,buy_now,35.44,22.95,64.8,presented_open,
+39,377666706705,B00069ZIN4,Tiger Woods PGA Tour 2005 - Nintendo DS,False,duplicate,blocked,DS,non-match,rejected,Not presented,no_profitable_source_found,,,,unsupported_platform,
+40,227625724314,B0BQ7P2D1X,Peppa Pig World Adventures - Nintendo Switch,False,duplicate,pass,Switch,needs_review,rejected,Closest Excluded,no_profitable_source_found,18.66,16.33,87.5,review_threshold,
+41,128209684473,B003AMOK9M,The Sims 3: Ambitions [video game],False,duplicate,pass,PC,non-match,rejected,Not presented,no_profitable_source_found,11.99,5.85,48.8,game_name_conflict,
+42,198814430918,B00WZWPOZM,Tony Hawk's Pro Skater 5 - Standard Edition - PlayStation 4,False,duplicate,pass,PS 4,match,open,Buy List,best_offer,26.66,6.68,25.1,presented_open,
+43,168878686793,B00EFL2U4Y,Hot Wheels World's Best Driver,False,duplicate,pass,3DS,needs_review,rejected,Not presented,no_profitable_source_found,,,,profitability,
+44,117534795347,B0050SYYEK,Dance Central 2 - Xbox 360 [Xbox 360],False,duplicate,pass,Xbox 360,match,rejected,Closest Excluded,watch,,,,profitability,
+45,880128084759,B003O6N2NY,Tiger Woods PGA TOUR 12: The Masters - Xbox 360,False,duplicate,pass,Xbox 360,match,rejected,Not presented,no_profitable_source_found,13.99,14.81,105.9,condition_unacceptable,
+46,860162899901,B00CSLIYU2,Pac-Man and the Ghostly Adventures - Xbox 360 [video game],False,duplicate,pass,Xbox 360,match,open,Buy List,buy_now,26.73,12.1,45.3,presented_open,
+47,257862955183,B0045U01OG,Grand Theft Auto IV & Episodes from Liberty City: The Complete Edition,True,excluded,pass,PS 3,non-match,,Not presented,,160.2,68.25,42.6,game_name_conflict,Blocked by existing MBOP match rules
+48,840146727525,B000CRSBLQ,Fight Night Round 3 - Xbox 360,False,duplicate,pass,Xbox 360,non-match,rejected,Not presented,no_profitable_source_found,13.45,6.88,51.2,game_name_conflict,
+49,168874684759,B000B8J7JQ,Super Mario Strikers (Gamecube) (Pre-Played - Game Only),False,duplicate,blocked,Gamecube,non-match,rejected,Not presented,no_profitable_source_found,35.5,322.38,908.1,unsupported_platform,
+50,940106841429,B00B98HHAI,Lego Marvel Super Heroes: Universe in Peril - Nintendo DS,False,duplicate,blocked,DS,non-match,rejected,Not presented,no_profitable_source_found,,,,unsupported_platform,
+51,880133103293,B01LDUYU60,Super Mario Maker for Nintendo 3DS - Nintendo 3DS [Nintendo 3DS],False,duplicate,pass,3DS,needs_review,inventory_snoozed,Not presented,no_profitable_source_found,,,,profitability,
+52,147688253288,B000VJRU44,Wii Fit,False,duplicate,pass,Wii,non-match,rejected,Not presented,no_profitable_source_found,21.42,60.37,281.8,game_name_conflict,
+53,366822185298,B000C4088I,Sonic Riders,False,duplicate,pass,PS 2,match,rejected,Closest Excluded,no_profitable_source_found,79.98,-37.19,-46.5,profitability,
+54,940104211749,B00VMB5VFK,LEGO Dimensions Starter Pack - Nintendo Wii U,False,duplicate,pass,Wii U,needs_review,rejected,Closest Excluded,no_profitable_source_found,14.99,23.82,158.9,edition_not_corroborated,
+55,960213096864,B0BDTTZX32,"ASSASSIN'S CREED MIRAGE - DELUXE EDITION, XBOX X",False,duplicate,pass,Xbox One/Xbox Series X,non-match,rejected,Not presented,no_profitable_source_found,20.0,12.63,63.2,game_name_conflict,
+56,198806122055,B08SZ6GRX6,Control Ultimate Edition - PlayStation 5,False,duplicate,pass,PS 5,match,watching,Not presented,best_offer,44.24,14.54,32.9,watching,
+57,377657120015,B013C6OU04,Game of Thrones - A Telltale Games Series - Xbox 360,False,duplicate,pass,Xbox 360,needs_review,rejected,Closest Excluded,no_profitable_source_found,47.94,48.79,101.8,edition_not_corroborated,
+58,377657043765,B0794QSXP5,Dragon Ball Fighterz - Xbox One [Xbox One],False,duplicate,pass,Xbox One,needs_review,rejected,Not presented,no_profitable_source_found,,,,incomplete_product,
+59,407371880783,B09K1QZK2C,"MONOPOLY PLUS + MONOPOLY Madness - PlayStation 4, PlayStation 5",False,duplicate,pass,PS 4,non-match,rejected,Not presented,no_profitable_source_found,14.25,9.79,68.7,game_name_conflict,
+60,168870024738,B000VJRU44,Wii Fit,False,duplicate,pass,Wii,non-match,rejected,Not presented,no_profitable_source_found,16.9,64.89,384.0,game_name_conflict,
+61,377654974045,B0C7LTPS41,Payday 3: Collector's Edition - PlayStation 5,False,duplicate,pass,PS 5/Xbox Series X,non-match,rejected,Not presented,no_profitable_source_found,,,,game_name_conflict,
+62,900099910655,B00VZAQ2X8,Mighty No. 9 - PlayStation 4,False,duplicate,pass,PS 4,match,dismissed,Not presented,best_offer,16.0,6.61,41.3,dismissed,
+63,840139521854,B00DCDZM2I,Skylanders Swap Force Starter Pack - Xbox One,False,duplicate,pass,Xbox One,non-match,rejected,Not presented,no_profitable_source_found,99.95,122.24,122.3,game_name_conflict,
+64,206708988724,B01GKHJPAC,"Persona 5 - PlayStation 4 ""Take Your Heart"" Premium Edition Edition",False,duplicate,pass,PS 4,needs_review,rejected,Not presented,no_profitable_source_found,126.0,80.6,64.0,condition_unacceptable,
+65,366817233237,B08MG5FYS6,Hitman 3 - PlayStation 5 Standard Edition [PlayStation 5],False,duplicate,pass,PS 5,match,open,Buy List,buy_now,29.99,13.54,45.1,presented_open,
+66,117525927869,B07QL3TN42,Star Wars Jedi: Fallen Order Deluxe Edition - PlayStation 4,True,excluded,pass,PS 4,,,Not presented,,,,,ListingUnavailable: Listing ended or sold,ListingUnavailable: Listing ended or sold
+67,960205072415,B08SZ6GRX6,Control Ultimate Edition - PlayStation 5,True,evaluated,pass,PS 5,match,rejected,Closest Excluded,watch,,,,profitability,
+68,800925258192,B000OPOCFU,Tiger Woods PGA Tour 08 DVD - PC,False,duplicate,pass,PC,non-match,rejected,Not presented,no_profitable_source_found,12.49,25.58,204.8,game_name_conflict,
+69,198798256749,B00ZPZQKIG,Mass Effect Andromeda - PC,True,evaluated,pass,PC,match,rejected,Closest Excluded,no_profitable_source_found,14.23,0.76,5.3,profitability,
+70,336898461025,B07FYN3JDL,Nintendo Labo Toy-Con 03: Vehicle Kit - Switch,True,excluded,pass,Switch,,,Not presented,,,,,ListingUnavailable: Listing ended or sold,ListingUnavailable: Listing ended or sold
+71,336898460533,B01MY7GL3O,Nintendo LABO - Variety Kit,True,excluded,unresolved,,,,Not presented,,,,,ListingUnavailable: Listing ended or sold,ListingUnavailable: Listing ended or sold
+72,336897625267,B07G8SYY97,Tom Clancy's The Division 2 - Xbox One Gold Steelbook Edition [video game],False,duplicate,pass,Xbox One,needs_review,rejected,Closest Excluded,no_profitable_source_found,39.99,19.16,47.9,review_threshold,
+73,880114046055,B001C0L7KY,Club Penguin: Elite Penguin Force - Nintendo DS,False,duplicate,blocked,DS,non-match,rejected,Not presented,no_profitable_source_found,,,,unsupported_platform,
+74,880104167202,B00KWG4HG0,Mario Party 10 [video game],False,duplicate,pass,Wii U,match,rejected,Closest Excluded,no_profitable_source_found,34.15,11.43,33.5,profitability,
+75,860132643109,B000VJRU44,Wii Fit,False,duplicate,pass,Wii,needs_review,rejected,Closest Excluded,no_profitable_source_found,56.11,25.68,45.8,contents_not_corroborated,
+76,377635700111,B01MXYX880,U&I Entertainment RiME - PlayStation 4 Standard Edition [video game],True,excluded,pass,PS 4,non-match,,Not presented,,27.99,0.46,1.6,game_name_conflict,Blocked by existing MBOP match rules
+77,257844174733,B004S0PMWE,"Harry Potter and the Deathly Hallows, Part 2",False,duplicate,blocked,DS,match,rejected,Not presented,no_profitable_source_found,,,,unsupported_platform,
+78,840105871136,B0D5T7H93L,METAL GEAR SOLID Δ: SNAKE EATER COLLECTOR'S ED – PS5,True,evaluated,pass,PS 5,needs_review,rejected,Not presented,no_profitable_source_found,74.99,6.81,9.1,profitability,
+79,377628979575,B000095ZHA,Simpsons Hit and Run - Gamecube,True,excluded,blocked,Gamecube,,,Not presented,,,,,Platform excluded by operator sourcing preference.,Platform excluded by operator sourcing preference.
+80,128179976232,B00EFL2U4Y,Hot Wheels World's Best Driver,False,duplicate,pass,3DS,match,rejected,Not presented,no_profitable_source_found,,,,profitability,
+81,307268313442,B07FYN3JDL,Nintendo Labo Toy-Con 03: Vehicle Kit - Switch,True,excluded,pass,Switch,non-match,,Not presented,,17.99,55.41,308.0,game_name_conflict,Blocked by existing MBOP match rules
+82,407341075978,B0D2G8GSV3,Metaphor: ReFantazio Collector's Edition - Xbox Series X,True,evaluated,pass,Xbox Series X,needs_review,rejected,Not presented,no_profitable_source_found,,,,profitability,
+83,206675978496,B0B31JPFZX,Destroy All Humans 2! - Reprobed - 2nd Coming Edition - Xbox Series X,True,excluded,pass,Xbox/Xbox One/Xbox Series X,non-match,,Not presented,,22.0,129.22,587.4,game_name_conflict,Blocked by existing MBOP match rules
+84,128173058129,B0CVVBFN3L,Persona 3 Reload (Original Soundtrack),True,excluded,unresolved,,,,Not presented,,,,,"Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules","Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules"
+85,257831208225,B004S0PNGY,Harry Potter and The Deathly Hallows Part 2 - Xbox 360,False,duplicate,pass,Xbox 360,match,watching,Not presented,best_offer,30.99,0.09,0.3,watching,
+86,327435872818,B079T6CHPV,Nintendo Labo Toy-Con 01: Variety Kit - Switch (World Edition),False,duplicate,pass,Switch,non-match,rejected,Not presented,no_profitable_source_found,,,,game_name_conflict,
+87,407329207299,B0BZDTL1NF,LEGO 2K Drive - Nintendo Switch,True,excluded,pass,Switch,,,Not presented,,,,,"Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules","Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules"
+88,960141403034,B0047ORROW,Michael Jackson The Experience - Playstation 3,True,excluded,pass,PS 3,non-match,,Not presented,,17.99,8.13,45.2,game_name_conflict,Blocked by existing MBOP match rules
+89,880069054967,B00ZRZTT3W,StarFox Zero - Wii U [video game],True,excluded,pass,Wii U,non-match,,Not presented,,,,,game_name_conflict,Blocked by existing MBOP match rules
+90,168827423235,B0088MVOES,LEGO Lord of the Rings - Xbox 360 [video game],False,duplicate,pass,Xbox 360,non-match,rejected,Not presented,no_profitable_source_found,40.19,16.88,42.0,game_name_conflict,
+91,880065114723,B077Y7313L,Dragon's Crown Pro: Battle Hardened Edition - PlayStation 4,True,excluded,pass,PS 4,,,Not presented,,,,,ListingUnavailable: Listing ended or sold,ListingUnavailable: Listing ended or sold
+92,820285024645,B004S0PNGY,Harry Potter and The Deathly Hallows Part 2 - Xbox 360,True,evaluated,pass,Xbox 360,match,rejected,Closest Excluded,watch,,,,profitability,
+93,147649449010,B0D4F9PJ4L,Tomb Raider I-III Remastered Starring Lara Croft Deluxe Edition - Nintendo Switch,True,excluded,pass,Switch,non-match,,Not presented,,,,,game_name_conflict,Blocked by existing MBOP match rules
+94,960098672784,B00434FED2,Michael Jackson The Experience - Nintendo Wii [video game],True,evaluated,pass,Wii,match,rejected,Closest Excluded,no_profitable_source_found,91.81,-17.82,-19.4,profitability,
+95,128134163144,B0014487CE,Nascar 09 - PlayStation 2,True,evaluated,pass,PS 2,match,open,Buy List,best_offer,17.99,19.78,109.9,presented_open,
+96,317997195943,B09RRHYD97,Ghostwire: Tokyo Standard Edition - PlayStation 5,True,excluded,pass,PS 5,,,Not presented,,,,,ListingUnavailable: Listing unavailable from eBay,ListingUnavailable: Listing unavailable from eBay
+97,257313756407,B003IME9UO,NBA 2K11 - Nintendo Wii,True,excluded,pass,Wii,,,Not presented,,,,,"Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules","Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules"
+98,277477302911,B07SJ2P1XC,Final Fantasy VII Remake - PlayStation 4 Deluxe Edition,True,excluded,pass,PS 4,,,Not presented,,,,,ListingUnavailable: Listing unavailable from eBay,ListingUnavailable: Listing unavailable from eBay
+99,135171129144,B003OQ4B1Q,Zumba Fitness - Nintendo Wii,True,excluded,pass,Wii,,,Not presented,,,,,"Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules","Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules"
+100,325955499062,B008BERGYU,Zumba Fitness Core - Nintendo Wii,True,excluded,pass,Wii,,,Not presented,,,,,ListingUnavailable: Listing unavailable from eBay,ListingUnavailable: Listing unavailable from eBay
+101,153620725512,B001E3WC2G,Spider-Man: Web of Shadows - PC,True,excluded,pass,PC,,,Not presented,,,,,"Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules","Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules"

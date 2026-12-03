@@ -1,0 +1,351 @@
+{
+  "gate": "FAIL",
+  "datePacific": "2026-11-26",
+  "reason": "Individual promotion review found affirmative opened Saints Row package photo; Monster with Wheel contents also unresolved. Stop before deployment/replay.",
+  "corrections": {
+    "bejeweled": {
+      "identity": "match",
+      "status": "rejected",
+      "condition": {
+        "hits": [
+          "visible cracks on case"
+        ],
+        "result": "blocked",
+        "evidenceState": "confirmed_unacceptable"
+      }
+    },
+    "saintsRow": {
+      "textCondition": {
+        "hits": [],
+        "result": "pass",
+        "evidenceState": "affirmatively_new"
+      },
+      "purchaseUnit": {
+        "version": "purchase_unit_v1",
+        "result": "pass",
+        "kind": "individual_with_seller_inventory_description",
+        "reason": "Complete game identity, explicitly individually priced name and current fixed price agree; an individual unit is available.",
+        "signals": [
+          "Video Game Lot",
+          "BUNDLE DEALS",
+          "Individually Priced"
+        ],
+        "namedPrices": [
+          "14"
+        ],
+        "price": "14.0",
+        "quantityAvailable": "1",
+        "pricingBasis": "provider individual item price; no lot allocation",
+        "conditionBasis": "Independent specific-item condition safeguards; generic testing is not a condition signal."
+      },
+      "numericShadowStatus": "open",
+      "humanReleaseDisposition": "Not cleared as New: exact listing photo shows open case with disc/manual. Generic tested wording remains neutral."
+    },
+    "tonyHawk": {
+      "status": "open",
+      "editionPolicy": {
+        "version": "sourcing_edition_policy_v1",
+        "amazon": "Standard",
+        "ebay": "Greatest Hits",
+        "result": "match",
+        "reason": "Core game/platform and a corroborating structured name or exact catalog GTIN agree; ordinary edition omission or marketing re-release is compatible.",
+        "code": null,
+        "compatibleOmission": false,
+        "evidence": [
+          {
+            "side": "amazon",
+            "identityField": "coreGame",
+            "value": "tony hawks project 8",
+            "evidenceRef": "amazon.fields.coreGame"
+          },
+          {
+            "side": "amazon",
+            "identityField": "platform",
+            "value": "PlayStation 2",
+            "evidenceRef": "amazon.fields.platform"
+          },
+          {
+            "side": "ebay",
+            "identityField": "coreGame",
+            "value": "tony hawks project 8",
+            "evidenceRef": "ebay.fields.coreGame"
+          },
+          {
+            "side": "ebay",
+            "identityField": "platform",
+            "value": "PlayStation 2",
+            "evidenceRef": "ebay.fields.platform"
+          }
+        ],
+        "corroboration": {
+          "coreGame": {
+            "result": "match",
+            "amazon": "tony hawks project 8",
+            "ebay": "tony hawks project 8"
+          },
+          "platform": {
+            "result": "match",
+            "amazon": "PlayStation 2",
+            "ebay": "PlayStation 2"
+          },
+          "installment": {
+            "result": "match",
+            "amazon": "8",
+            "ebay": "8"
+          },
+          "packageType": {
+            "result": "unknown",
+            "amazon": null,
+            "ebay": null
+          },
+          "region": {
+            "result": "unknown",
+            "amazon": null,
+            "ebay": "NTSC-U/C"
+          }
+        },
+        "requiredContents": [],
+        "unresolvedMaterialFields": [],
+        "packagePolicy": {
+          "version": "exact_asin_package_evidence_v1",
+          "configuration": "ordinary_software",
+          "requiredContents": [],
+          "evidence": {
+            "source": "exact_asin_catalog"
+          },
+          "result": "match",
+          "reason": "",
+          "code": null
+        }
+      },
+      "humanDisposition": "Greatest Hits label and colours are compatible under approved policy; no affirmative material incompatibility in reviewed evidence."
+    }
+  },
+  "manualReviewBlockers": [
+    {
+      "label": "flipmine:43",
+      "item": "336911334552",
+      "asin": "B000ZKDOV2",
+      "evidence": "flipmine-43-1.jpg shows opened case with disc/manual exposed",
+      "basis": "Actual product-specific photo, not tested wording"
+    },
+    {
+      "label": "flipmine:136",
+      "item": "307290899285",
+      "asin": "B002I7A81E",
+      "evidence": "Three inspected photos show standalone sealed case, cover says Wii Wheel sold separately; with-Wheel ASIN contents not corroborated",
+      "certainty": "Required contents unresolved; do not assert wheel definitively absent from uninspected material"
+    }
+  ],
+  "shadow": {
+    "snapshots": 388,
+    "identity": {
+      "non-match": 245,
+      "match": 102,
+      "needs_review": 41
+    },
+    "status": {
+      "rejected": 316,
+      "open": 44,
+      "inventory_snoozed": 4,
+      "dismissed": 23,
+      "watching": 1
+    },
+    "original379Identity": {
+      "non-match": 245,
+      "match": 93,
+      "needs_review": 41
+    },
+    "original379Status": {
+      "rejected": 313,
+      "open": 38,
+      "inventory_snoozed": 4,
+      "dismissed": 23,
+      "watching": 1
+    },
+    "confirmedMismatchesRetained": 21,
+    "materialHashesUnchanged": true,
+    "lifecycleChangesFromPriorPhase2": [
+      {
+        "label": "flipmine:504",
+        "before": "open",
+        "after": "rejected"
+      }
+    ]
+  },
+  "tests": {
+    "python": {
+      "run": 392,
+      "failed": [],
+      "errors": [],
+      "skipped": 0,
+      "passed": 392
+    },
+    "frontendPassed": 15,
+    "typescript": "PASS",
+    "database": "No database/schema/writer changes; prior39 disposable tests passed, not rerun in this follow-up"
+  },
+  "imageReview": [
+    {
+      "path": "tmp\\phase2-final-image-review\\flipmine-136-0.jpg",
+      "sha256": "eea21b126c908d65a71f9fc4649c82a04097a209fc9ac493aa3c2ceda6acf4bb"
+    },
+    {
+      "path": "tmp\\phase2-final-image-review\\flipmine-136-1.jpg",
+      "sha256": "9a803f045dfca4cab4efd704f54d276e91edd2e36f845b31b6afcfdc8eb09355"
+    },
+    {
+      "path": "tmp\\phase2-final-image-review\\flipmine-136-2.jpg",
+      "sha256": "1cac08f010fb5f7e371f6d47007f0b16f3acf5f0fd1a0a77e4ac8b530bc94f49"
+    },
+    {
+      "path": "tmp\\phase2-final-image-review\\flipmine-151-0.jpg",
+      "sha256": "5b803d21c2840a795b7bff7aec29073e7fa7289e0c8509331b418d2e2aa1874e"
+    },
+    {
+      "path": "tmp\\phase2-final-image-review\\flipmine-43-0.jpg",
+      "sha256": "a37a0d46fcc460fbea4289f079ba5681827cb86e9e8979b82a0313d6e118f8ab"
+    },
+    {
+      "path": "tmp\\phase2-final-image-review\\flipmine-43-1.jpg",
+      "sha256": "69bda847d80df39f4123219490b35f21f462d53ee4c19fc1eb040f2f602f04d5"
+    },
+    {
+      "path": "tmp\\phase2-final-image-review\\flipmine-43-2.jpg",
+      "sha256": "4665d2d430a4d9a06d6b1aa92efc13cba88767d0f08fa8082d9387682f9182df"
+    }
+  ],
+  "apiCalls": {
+    "eBay": 0,
+    "Amazon": 0,
+    "Keepa": 0,
+    "publicImageGet": 7
+  },
+  "deployment": {
+    "performed": false,
+    "commit": null
+  },
+  "replay": {
+    "performed": false,
+    "newActionableOpportunities": 0,
+    "sourceRowsChanged": 0
+  },
+  "productionCounts": {
+    "notRefreshedThisFollowUp": true,
+    "lastVerified": {
+      "buyList": 28,
+      "closestExcluded": 78
+    },
+    "note": "No production writes or replay; no current count claim."
+  },
+  "newlyOpenRealSnapshotReviews": [
+    {
+      "label": "flipmine:43",
+      "item": "336911334552",
+      "asin": "B000ZKDOV2",
+      "title": "Saints Row 2",
+      "landedCost": 20.73,
+      "estimatedProfit": 57.47,
+      "roi": 277.2,
+      "scenario": "buy_now",
+      "review": "Opened-package photo; release blocked",
+      "released": false
+    },
+    {
+      "label": "flipmine:136",
+      "item": "307290899285",
+      "asin": "B002I7A81E",
+      "title": "Monster 4x4 Stunt Racer with Wheel - Nintendo Wii",
+      "landedCost": 21.39,
+      "estimatedProfit": 19.84,
+      "roi": 92.8,
+      "scenario": "best_offer",
+      "review": "Required wheel contents unresolved in inspected photos; release blocked",
+      "released": false
+    },
+    {
+      "label": "flipmine:151",
+      "item": "366822169641",
+      "asin": "B0012GOECQ",
+      "title": "Tony Hawk's Project 8 - PlayStation 2",
+      "landedCost": 33.98,
+      "estimatedProfit": 14.29,
+      "roi": 42.1,
+      "scenario": "buy_now",
+      "review": "Approved Standard/Greatest Hits policy compatible; no label-colour restriction",
+      "released": false
+    },
+    {
+      "label": "flipmine:302",
+      "item": "327457073816",
+      "asin": "B002JMZSTA",
+      "title": "RHEM 2",
+      "landedCost": 14.95,
+      "estimatedProfit": 18.47,
+      "roi": 123.5,
+      "scenario": "best_offer",
+      "review": "Retained title/description/structured evidence individually inspected; no additional affirmative material contradiction identified; not a fresh production clearance",
+      "released": false
+    },
+    {
+      "label": "flipmine:513",
+      "item": "257833297409",
+      "asin": "B002TDIEDQ",
+      "title": "MotoGP 09/10 - Xbox 360",
+      "landedCost": 19.99,
+      "estimatedProfit": 8.74,
+      "roi": 43.7,
+      "scenario": "buy_now",
+      "review": "Retained title/description/structured evidence individually inspected; no additional affirmative material contradiction identified; not a fresh production clearance",
+      "released": false
+    },
+    {
+      "label": "flipmine:544",
+      "item": "327435892919",
+      "asin": "B0734W6LYT",
+      "title": "Unbox: Newbies Adventure (Nintendo Switch)",
+      "landedCost": 31.47,
+      "estimatedProfit": 10.74,
+      "roi": 34.1,
+      "scenario": "best_offer",
+      "review": "Retained title/description/structured evidence individually inspected; no additional affirmative material contradiction identified; not a fresh production clearance",
+      "released": false
+    },
+    {
+      "label": "prior97:043fdbaa-3d02-4a6f-bd9c-89fb15970cfe",
+      "item": "358780240657",
+      "asin": "B00E20STC0",
+      "title": "SpongeBob SquarePants: Plankton's Robotic Revenge - Nintendo 3DS",
+      "landedCost": 25.67,
+      "estimatedProfit": 12.02,
+      "roi": 46.8,
+      "scenario": "best_offer",
+      "review": "Retained title/description/structured evidence individually inspected; no additional affirmative material contradiction identified; not a fresh production clearance",
+      "released": false
+    },
+    {
+      "label": "prior97:1e613929-aea1-4d74-b774-e008106d9477",
+      "item": "880124306447",
+      "asin": "B0069EB9DI",
+      "title": "Junior Classic Games 3D - Nintendo 3DS",
+      "landedCost": 33.0,
+      "estimatedProfit": 33.18,
+      "roi": 100.5,
+      "scenario": "best_offer",
+      "review": "Retained title/description/structured evidence individually inspected; no additional affirmative material contradiction identified; not a fresh production clearance",
+      "released": false
+    },
+    {
+      "label": "regular:e158214b-0003-444d-aa44-2b185e35a7aa",
+      "item": "227614935286",
+      "asin": "B0BDT654XQ",
+      "title": "Fortnite - Anime Legends- Xbox Series X [Xbox Series X]",
+      "landedCost": 23.98,
+      "estimatedProfit": 0.51,
+      "roi": 2.1,
+      "scenario": "best_offer",
+      "review": "Retained title/description/structured evidence individually inspected; no additional affirmative material contradiction identified; not a fresh production clearance",
+      "released": false
+    }
+  ]
+}

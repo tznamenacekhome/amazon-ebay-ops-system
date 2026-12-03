@@ -87,7 +87,7 @@ for(const actionType of ['watch','purchased','snooze_roi','inventory_snooze']){
 }
 console.log('Stale GameCube purchasing actions are blocked by explicit operator preference.');
 
-for(const system of ['PS1','PSX','Original PlayStation','Dreamcast','Sega CD','Mega-CD','Mega CD']){
+for(const system of ['PS1','PSX','Original PlayStation','Dreamcast','Sega CD','Mega-CD','Mega CD','Xbox','Microsoft Xbox','Original Xbox']){
  currentOpportunity.sourcing_seed_asins.raw_context_json.inferred_system=system;
  for(const actionType of ['watch','purchased','snooze_roi','inventory_snooze']){
   const response=await actionExports.POST({json:async()=>({actionType})},{params:Promise.resolve({id:'stale-excluded-platform-row'})});

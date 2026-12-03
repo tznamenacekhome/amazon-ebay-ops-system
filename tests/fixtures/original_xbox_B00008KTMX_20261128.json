@@ -1,0 +1,51 @@
+{
+  "source": "Retained production catalog snapshot; no provider call",
+  "seed": {
+    "asin": "B00008KTMX",
+    "amazon_title": "Battlestar Galactica - Xbox",
+    "raw_context_json": {
+      "amazon_catalog_identity": {
+        "asin": "B00008KTMX",
+        "normalized_platform": "Xbox",
+        "normalized_format": null,
+        "relevant_attributes_json": {
+          "title": "Battlestar Galactica - Xbox",
+          "format": null,
+          "region": null,
+          "edition": "Standard",
+          "platform": "Xbox",
+          "release_date": null,
+          "package_quantity": 1,
+          "observed_attribute_keys": [
+            "batteries_included",
+            "batteries_required",
+            "brand",
+            "computer_platform",
+            "edition",
+            "esrb_rating",
+            "externally_assigned_product_identifier",
+            "genre",
+            "hardware_platform",
+            "item_dimensions",
+            "item_name",
+            "item_package_dimensions",
+            "item_package_quantity",
+            "item_package_weight",
+            "item_type_keyword",
+            "item_weight",
+            "list_price",
+            "manufacturer",
+            "operating_system",
+            "part_number",
+            "platform_for_display",
+            "product_site_launch_date",
+            "skip_offer",
+            "supplier_declared_dg_hz_regulation",
+            "unspsc_code"
+          ]
+        },
+        "fetched_at": "2026-11-24T05:26:53.872226+00:00"
+      }
+    }
+  }
+}

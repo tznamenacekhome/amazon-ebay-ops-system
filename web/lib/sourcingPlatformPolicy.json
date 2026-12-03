@@ -1,5 +1,5 @@
 {
-  "version": "sourcing_platform_policy_v3",
+  "version": "sourcing_platform_policy_v4",
   "excludedCartridgePlatforms": [
     "DS",
     "Game Boy",
@@ -40,7 +40,6 @@
     "PS 4",
     "PS 5",
     "PSP",
-    "Xbox",
     "Xbox 360",
     "Xbox One",
     "Xbox Series X",
@@ -56,7 +55,8 @@
     "Gamecube",
     "PS",
     "Dreamcast",
-    "Sega CD"
+    "Sega CD",
+    "Xbox"
   ],
   "explicitEligiblePlatforms": [
     "Switch",

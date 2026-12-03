@@ -1,0 +1,1585 @@
+{
+  "datePacific": "2026-11-27",
+  "runtimeCommit": "d818acfe76f9",
+  "worker": 184,
+  "web": 239,
+  "newRunId": "cb3f46ef-3d51-45b5-9355-b72725136e5a",
+  "newTabId": "37cb56ed-1a99-45e8-b127-99e292eeea20",
+  "preflight": {
+    "selectedTab": "Sheet2",
+    "sheetId": 635185335,
+    "rows": 100,
+    "validRows": 100,
+    "invalidRows": 0,
+    "uniquePairs": 100,
+    "uniqueListings": 100,
+    "uniqueAsins": 87,
+    "duplicatePairs": 0,
+    "overlapPairs": 44,
+    "newPairs": 56,
+    "retainedCatalogAsins": 48,
+    "knownPlatformExcludedPairs": 6,
+    "quotas": [
+      {
+        "api": "TradingAPI",
+        "resource": "GetItemShipping",
+        "count": 660,
+        "limit": 5000,
+        "remaining": 3300,
+        "reset": "2026-11-28T08:00:00.000Z",
+        "timeWindow": 86400,
+        "resetPacific": "2026-11-28T00:00:00-08:00"
+      },
+      {
+        "api": "TradingAPI",
+        "resource": "GetMyeBayBuying",
+        "count": 50,
+        "limit": 5000,
+        "remaining": 3300,
+        "reset": "2026-11-28T08:00:00.000Z",
+        "timeWindow": 86400,
+        "resetPacific": "2026-11-28T00:00:00-08:00"
+      },
+      {
+        "api": "TradingAPI",
+        "resource": "GetItem",
+        "count": 960,
+        "limit": 5000,
+        "remaining": 3300,
+        "reset": "2026-11-28T08:00:00.000Z",
+        "timeWindow": 86400,
+        "resetPacific": "2026-11-28T00:00:00-08:00"
+      },
+      {
+        "api": "Browse",
+        "resource": "buy.browse",
+        "count": 280,
+        "limit": 5000,
+        "remaining": 4720,
+        "reset": "2026-11-28T08:00:00.000Z",
+        "timeWindow": 86400,
+        "resetPacific": "2026-11-28T00:00:00-08:00"
+      },
+      {
+        "api": "Browse",
+        "resource": "buy.browse.item.bulk",
+        "count": 0,
+        "limit": 5000,
+        "remaining": 5000,
+        "reset": "2026-11-28T08:00:00.000Z",
+        "timeWindow": 86400,
+        "resetPacific": "2026-11-28T00:00:00-08:00"
+      }
+    ]
+  },
+  "outcomes": {
+    "rows": 100,
+    "failed": 0,
+    "invalid": 0,
+    "pending": 0,
+    "excluded": 40,
+    "evaluated": 16,
+    "duplicates": 44
+  },
+  "presentation": {
+    "buyList": 11,
+    "closestExcluded": 16
+  },
+  "genuinelyNewBuyList": 6,
+  "reusedBuyList": 5,
+  "buyListTypes": {
+    "best_offer": 4,
+    "buy_now": 7
+  },
+  "newBuyListTypes": {
+    "buy_now": 3,
+    "best_offer": 3
+  },
+  "identityStored": {
+    "non-match": 38,
+    "match": 29,
+    "not evaluated": 17,
+    "needs_review": 16
+  },
+  "identityNovel": {
+    "non-match": 20,
+    "match": 14,
+    "not evaluated": 17,
+    "needs_review": 5
+  },
+  "platform": {
+    "pass": 91,
+    "blocked": 7,
+    "unresolved": 2
+  },
+  "platformExclusions": {
+    "PS": 1,
+    "DS": 4,
+    "Gamecube": 2
+  },
+  "platformDenominators": {
+    "originalEligible": 407,
+    "originalUnknown": 18,
+    "freshEligible": 91,
+    "freshUnknown": 2,
+    "novelEligible": 52
+  },
+  "closestExcludedReasons": {
+    "profitability": 9,
+    "contents_not_corroborated": 2,
+    "review_threshold": 2,
+    "edition_not_corroborated": 3
+  },
+  "notOpenPrimaryReasons": {
+    "game_name_conflict": 32,
+    "Excluded by existing catalog eligibility, inventory/velocity or blocked-ASIN rules": 8,
+    "profitability": 17,
+    "edition_not_corroborated": 3,
+    "historical_exact_negative": 2,
+    "condition_unacceptable": 4,
+    "incomplete_product": 2,
+    "Platform excluded by operator sourcing preference.": 2,
+    "contents_not_corroborated": 2,
+    "unsupported_platform": 5,
+    "review_threshold": 2,
+    "watching": 2,
+    "dismissed": 1,
+    "ListingUnavailable: Listing ended or sold": 4,
+    "ListingUnavailable: Listing unavailable from eBay": 3
+  },
+  "conditionResults": {
+    "pass": 76,
+    "blocked": 7,
+    "not evaluated": 17
+  },
+  "contentsResults": {
+    "pass": 73,
+    "not evaluated": 19,
+    "review": 8
+  },
+  "offlineIdentityComparison": {
+    "reference": "Phase3A8e37e5f7c68f",
+    "captures": 83,
+    "materialHashesUnchanged": true,
+    "before": {
+      "non-match": 40,
+      "match": 28,
+      "needs_review": 15
+    },
+    "after": {
+      "non-match": 38,
+      "match": 30,
+      "needs_review": 15
+    },
+    "changes": [
+      {
+        "row": "fresh:31",
+        "item": "880147323378",
+        "asin": "B008J16AG0",
+        "newPair": false,
+        "before": "non-match",
+        "after": "match"
+      },
+      {
+        "row": "fresh:53",
+        "item": "366822185298",
+        "asin": "B000C4088I",
+        "newPair": false,
+        "before": "non-match",
+        "after": "match"
+      }
+    ],
+    "novelCaptures": 39,
+    "novelChanges": 0
+  },
+  "preservation": {
+    "sourceRowsPreserved": 558,
+    "originalEvaluationHashesPreserved": 168,
+    "priorActionsPreserved": 18,
+    "priorHoldsPreserved": 6,
+    "priorSuppressionsPreserved": 7,
+    "originalStatusChanges": [
+      {
+        "id": "c2a92e7d-bd6d-4c8e-858d-a00427712ea4",
+        "asin": "B00VZAQ2X8",
+        "before": "open",
+        "after": "dismissed"
+      }
+    ]
+  },
+  "apiWorkerHttp": {
+    "calls": {
+      "eBay:OAuth": 4,
+      "eBay:Analytics": 2,
+      "Amazon:OAuth": 1,
+      "Amazon:restrictions": 52,
+      "Amazon:catalog": 39,
+      "Keepa:tokens": 22,
+      "Keepa:product": 22,
+      "eBay:GetItem": 46,
+      "eBay:GetItemShipping": 14,
+      "eBay:Browse.detail": 5
+    },
+    "statuses": {
+      "eBay:OAuth:200": 4,
+      "eBay:Analytics:200": 2,
+      "Amazon:OAuth:200": 1,
+      "Amazon:restrictions:200": 52,
+      "Amazon:catalog:200": 39,
+      "Keepa:tokens:200": 22,
+      "Keepa:product:200": 22,
+      "eBay:GetItem:200": 46,
+      "eBay:GetItemShipping:200": 14,
+      "eBay:Browse.detail:200": 2,
+      "eBay:Browse.detail:404": 3
+    }
+  },
+  "apiEvents": [
+    {
+      "app_key": "b11ca1570fc438bd04e56e4d",
+      "resource": "trading",
+      "job_name": "import_flipmine.py",
+      "day": "2026-11-27",
+      "event": "preliminary_exclusion",
+      "total": 23
+    },
+    {
+      "app_key": "b11ca1570fc438bd04e56e4d",
+      "resource": "trading",
+      "job_name": "import_flipmine.py",
+      "day": "2026-11-27",
+      "event": "GetItemShipping",
+      "total": 14
+    },
+    {
+      "app_key": "b11ca1570fc438bd04e56e4d",
+      "resource": "trading",
+      "job_name": "import_flipmine.py",
+      "day": "2026-11-27",
+      "event": "fallback_missing_buyer_shipping",
+      "total": 2
+    },
+    {
+      "app_key": "b11ca1570fc438bd04e56e4d",
+      "resource": "buy.browse",
+      "job_name": "import_flipmine.py",
+      "day": "2026-11-27",
+      "event": "preliminary_exclusion",
+      "total": 1
+    },
+    {
+      "app_key": "b11ca1570fc438bd04e56e4d",
+      "resource": "trading",
+      "job_name": "import_flipmine.py",
+      "day": "2026-11-27",
+      "event": "GetItem",
+      "total": 46
+    },
+    {
+      "app_key": "b11ca1570fc438bd04e56e4d",
+      "resource": "trading",
+      "job_name": "import_flipmine.py",
+      "day": "2026-11-27",
+      "event": "fallback_provider_failure",
+      "total": 3
+    },
+    {
+      "app_key": "b11ca1570fc438bd04e56e4d",
+      "resource": "buy.browse",
+      "job_name": "import_flipmine.py",
+      "day": "2026-11-27",
+      "event": "detail",
+      "total": 5
+    }
+  ],
+  "finalChecks": {
+    "at": "2026-11-28T01:58:59.377285+00:00",
+    "sourceCounts": {
+      "rows": 100,
+      "failed": 0,
+      "invalid": 0,
+      "pending": 0,
+      "excluded": 40,
+      "evaluated": 16,
+      "duplicates": 44
+    },
+    "duplicateActionable": 0,
+    "eligibleOpenAcrossFreshAsins": 12,
+    "uniqueAsinsOpen": 12,
+    "quotaAfter": [
+      {
+        "api": "TradingAPI",
+        "resource": "GetItemShipping",
+        "count": 670,
+        "limit": 5000,
+        "remaining": 3250,
+        "reset": "2026-11-28T08:00:00.000Z",
+        "timeWindow": 86400
+      },
+      {
+        "api": "TradingAPI",
+        "resource": "GetMyeBayBuying",
+        "count": 50,
+        "limit": 5000,
+        "remaining": 3250,
+        "reset": "2026-11-28T08:00:00.000Z",
+        "timeWindow": 86400
+      },
+      {
+        "api": "TradingAPI",
+        "resource": "GetItem",
+        "count": 1000,
+        "limit": 5000,
+        "remaining": 3250,
+        "reset": "2026-11-28T08:00:00.000Z",
+        "timeWindow": 86400
+      },
+      {
+        "api": "Browse",
+        "resource": "buy.browse",
+        "count": 280,
+        "limit": 5000,
+        "remaining": 4720,
+        "reset": "2026-11-28T08:00:00.000Z",
+        "timeWindow": 86400
+      }
+    ],
+    "usageDeltasDuringWindow": [
+      {
+        "resource": "trading",
+        "job": "import_flipmine.py",
+        "day": "2026-11-27",
+        "attempts": 60
+      },
+      {
+        "resource": "buy.browse",
+        "job": "import_flipmine.py",
+        "day": "2026-11-27",
+        "attempts": 5
+      },
+      {
+        "resource": "trading",
+        "job": "essential:sync_ebay_buying_offers.py",
+        "day": "2026-11-27",
+        "attempts": 1
+      }
+    ],
+    "fMProvenancePreserved": true,
+    "currentCodeUnchanged": true,
+    "logicalRunId": "cb3f46ef-3d51-45b5-9355-b72725136e5a"
+  },
+  "originalCountsBefore": {
+    "buyList": 40,
+    "closestExcluded": 76
+  },
+  "originalCountsAfter": {
+    "buyList": 39,
+    "closestExcluded": 75
+  },
+  "newActionable": [
+    {
+      "row": 95,
+      "item": "128134163144",
+      "asin": "B0014487CE",
+      "newPair": true,
+      "targetPrice": 53.55,
+      "landedCost": 17.99,
+      "profit": 19.78,
+      "roi": 109.9,
+      "type": "best_offer",
+      "offer": 17.09,
+      "savedPricingReference": {
+        "source": "seed_target_sale_price",
+        "estimated_fees": 15.78,
+        "reference_price": 53.55,
+        "conservative_fees": 15.78,
+        "keepa_avg90_price": 53.55,
+        "raw_estimated_fees": null,
+        "keepa_current_price": 53.55,
+        "seed_target_sale_price": 53.55
+      },
+      "ownDemand": {
+        "monthly_velocity": 0.0,
+        "months_of_supply": null,
+        "inventory_need_level": "critical",
+        "target_sale_price": 53.55,
+        "target_sale_price_source": "keepa_new_90d_avg",
+        "units_sold_60d": 0,
+        "units_sold_90d": 0,
+        "last_sold_at": null,
+        "current_inventory_units": 0,
+        "warning_flags": []
+      },
+      "latestRetainedMarketEvidence": {
+        "asin": "B0014487CE",
+        "captured_at": "2026-11-28T01:53:43+00:00",
+        "buy_box_price_current_cents": null,
+        "buy_box_price_avg90_cents": 5354,
+        "new_price_current_cents": 5355,
+        "new_fba_price_current_cents": null,
+        "sales_rank_current": 30823,
+        "sales_rank_avg90": 28745,
+        "sales_rank_drops30": 9,
+        "sales_rank_drops90": 18,
+        "offer_count_current": 1,
+        "monthlySold": null
+      },
+      "lastRecordedOwnSale": null,
+      "flags": [
+        "ROI above100%",
+        "zero recorded own-account90d units",
+        "conditional Best Offer",
+        "no retained current Buy Box price"
+      ]
+    },
+    {
+      "row": 4,
+      "item": "336920176096",
+      "asin": "B001DYXGUI",
+      "newPair": true,
+      "targetPrice": 83.77,
+      "landedCost": 34.99,
+      "profit": 26.35,
+      "roi": 75.3,
+      "type": "buy_now",
+      "offer": null,
+      "savedPricingReference": {
+        "source": "keepa_current_price",
+        "estimated_fees": 22.43,
+        "reference_price": 83.77,
+        "conservative_fees": 22.43,
+        "keepa_avg90_price": 84.27,
+        "raw_estimated_fees": null,
+        "keepa_current_price": 83.77,
+        "seed_target_sale_price": 84.27
+      },
+      "ownDemand": {
+        "monthly_velocity": 0.0,
+        "months_of_supply": null,
+        "inventory_need_level": "critical",
+        "target_sale_price": 84.27,
+        "target_sale_price_source": "keepa_new_90d_avg",
+        "units_sold_60d": 0,
+        "units_sold_90d": 0,
+        "last_sold_at": null,
+        "current_inventory_units": 0,
+        "warning_flags": []
+      },
+      "latestRetainedMarketEvidence": {
+        "asin": "B001DYXGUI",
+        "captured_at": "2026-11-27T19:54:16+00:00",
+        "buy_box_price_current_cents": 8377,
+        "buy_box_price_avg90_cents": 8427,
+        "new_price_current_cents": 8377,
+        "new_fba_price_current_cents": 10204,
+        "sales_rank_current": 40277,
+        "sales_rank_avg90": 31945,
+        "sales_rank_drops30": 4,
+        "sales_rank_drops90": 12,
+        "offer_count_current": 2,
+        "monthlySold": null
+      },
+      "lastRecordedOwnSale": null,
+      "flags": [
+        "zero recorded own-account90d units"
+      ]
+    },
+    {
+      "row": 26,
+      "item": "940119452796",
+      "asin": "B09CLX3K3Q",
+      "newPair": true,
+      "targetPrice": 81.33,
+      "landedCost": 40.15,
+      "profit": 19.29,
+      "roi": 48,
+      "type": "buy_now",
+      "offer": null,
+      "savedPricingReference": {
+        "source": "seed_target_sale_price",
+        "estimated_fees": 21.89,
+        "reference_price": 81.33,
+        "conservative_fees": 21.89,
+        "keepa_avg90_price": 81.34,
+        "raw_estimated_fees": null,
+        "keepa_current_price": 81.33,
+        "seed_target_sale_price": 81.33
+      },
+      "ownDemand": {
+        "monthly_velocity": 0.0,
+        "months_of_supply": null,
+        "inventory_need_level": "critical",
+        "target_sale_price": 81.33,
+        "target_sale_price_source": "keepa_new_90d_avg",
+        "units_sold_60d": 0,
+        "units_sold_90d": 0,
+        "last_sold_at": null,
+        "current_inventory_units": 0,
+        "warning_flags": []
+      },
+      "latestRetainedMarketEvidence": {
+        "asin": "B09CLX3K3Q",
+        "captured_at": "2026-11-28T01:53:43+00:00",
+        "buy_box_price_current_cents": null,
+        "buy_box_price_avg90_cents": null,
+        "new_price_current_cents": 8133,
+        "new_fba_price_current_cents": null,
+        "sales_rank_current": 34571,
+        "sales_rank_avg90": 27187,
+        "sales_rank_drops30": 9,
+        "sales_rank_drops90": 35,
+        "offer_count_current": 3,
+        "monthlySold": null
+      },
+      "lastRecordedOwnSale": null,
+      "flags": [
+        "zero recorded own-account90d units",
+        "no retained current Buy Box price"
+      ]
+    },
+    {
+      "row": 22,
+      "item": "840163291925",
+      "asin": "B0018YDK8Q",
+      "newPair": true,
+      "targetPrice": 204.36,
+      "landedCost": 107.13,
+      "profit": 48.27,
+      "roi": 45.1,
+      "type": "buy_now",
+      "offer": null,
+      "savedPricingReference": {
+        "source": "keepa_avg90_price",
+        "estimated_fees": 48.96,
+        "reference_price": 204.36,
+        "conservative_fees": 48.96,
+        "keepa_avg90_price": 204.36,
+        "raw_estimated_fees": null,
+        "keepa_current_price": 205.28,
+        "seed_target_sale_price": 205.28
+      },
+      "ownDemand": {
+        "monthly_velocity": 0.0,
+        "months_of_supply": null,
+        "inventory_need_level": "critical",
+        "target_sale_price": 205.28,
+        "target_sale_price_source": "keepa_new_90d_avg",
+        "units_sold_60d": 0,
+        "units_sold_90d": 0,
+        "last_sold_at": null,
+        "current_inventory_units": 0,
+        "warning_flags": []
+      },
+      "latestRetainedMarketEvidence": {
+        "asin": "B0018YDK8Q",
+        "captured_at": "2026-11-28T01:53:43+00:00",
+        "buy_box_price_current_cents": null,
+        "buy_box_price_avg90_cents": null,
+        "new_price_current_cents": 20528,
+        "new_fba_price_current_cents": null,
+        "sales_rank_current": 42764,
+        "sales_rank_avg90": 26820,
+        "sales_rank_drops30": 3,
+        "sales_rank_drops90": 18,
+        "offer_count_current": 1,
+        "monthlySold": null
+      },
+      "lastRecordedOwnSale": null,
+      "flags": [
+        "zero recorded own-account90d units",
+        "no retained current Buy Box price"
+      ]
+    },
+    {
+      "row": 8,
+      "item": "128219280601",
+      "asin": "B00ZGI8MEW",
+      "newPair": true,
+      "targetPrice": 39.99,
+      "landedCost": 16.8,
+      "profit": 10.39,
+      "roi": 61.8,
+      "type": "best_offer",
+      "offer": 9.49,
+      "savedPricingReference": {
+        "source": "seed_target_sale_price",
+        "estimated_fees": 12.8,
+        "reference_price": 39.99,
+        "conservative_fees": 12.8,
+        "keepa_avg90_price": 42.29,
+        "raw_estimated_fees": null,
+        "keepa_current_price": 39.99,
+        "seed_target_sale_price": 39.99
+      },
+      "ownDemand": {
+        "monthly_velocity": 0.0,
+        "months_of_supply": null,
+        "inventory_need_level": "critical",
+        "target_sale_price": 39.99,
+        "target_sale_price_source": "keepa_new_90d_avg",
+        "units_sold_60d": 0,
+        "units_sold_90d": 0,
+        "last_sold_at": null,
+        "current_inventory_units": 0,
+        "warning_flags": []
+      },
+      "latestRetainedMarketEvidence": {
+        "asin": "B00ZGI8MEW",
+        "captured_at": "2026-11-28T01:53:43+00:00",
+        "buy_box_price_current_cents": 3999,
+        "buy_box_price_avg90_cents": 4256,
+        "new_price_current_cents": 3999,
+        "new_fba_price_current_cents": 3999,
+        "sales_rank_current": 15167,
+        "sales_rank_avg90": 22089,
+        "sales_rank_drops30": 8,
+        "sales_rank_drops90": 38,
+        "offer_count_current": 5,
+        "monthlySold": null
+      },
+      "lastRecordedOwnSale": null,
+      "flags": [
+        "zero recorded own-account90d units",
+        "conditional Best Offer"
+      ]
+    },
+    {
+      "row": 16,
+      "item": "336916958544",
+      "asin": "B00VZAQ2X8",
+      "newPair": true,
+      "targetPrice": 34.12,
+      "landedCost": 13.19,
+      "profit": 9.42,
+      "roi": 71.4,
+      "type": "best_offer",
+      "offer": 12.53,
+      "savedPricingReference": {
+        "source": "seed_target_sale_price",
+        "estimated_fees": 11.51,
+        "reference_price": 34.12,
+        "conservative_fees": 11.51,
+        "keepa_avg90_price": 34.4,
+        "raw_estimated_fees": null,
+        "keepa_current_price": 34.12,
+        "seed_target_sale_price": 34.12
+      },
+      "ownDemand": {
+        "monthly_velocity": 0.0,
+        "months_of_supply": null,
+        "inventory_need_level": "critical",
+        "target_sale_price": 34.12,
+        "target_sale_price_source": "keepa_new_90d_avg",
+        "units_sold_60d": 0,
+        "units_sold_90d": 0,
+        "last_sold_at": null,
+        "current_inventory_units": 0,
+        "warning_flags": []
+      },
+      "latestRetainedMarketEvidence": {
+        "asin": "B00VZAQ2X8",
+        "captured_at": "2026-11-27T19:54:16+00:00",
+        "buy_box_price_current_cents": null,
+        "buy_box_price_avg90_cents": null,
+        "new_price_current_cents": 3412,
+        "new_fba_price_current_cents": 3412,
+        "sales_rank_current": 20790,
+        "sales_rank_avg90": 31536,
+        "sales_rank_drops30": 5,
+        "sales_rank_drops90": 19,
+        "offer_count_current": 4,
+        "monthlySold": null
+      },
+      "lastRecordedOwnSale": null,
+      "flags": [
+        "zero recorded own-account90d units",
+        "conditional Best Offer",
+        "no retained current Buy Box price"
+      ]
+    }
+  ],
+  "allFreshTabActionable": [
+    {
+      "row": 95,
+      "item": "128134163144",
+      "asin": "B0014487CE",
+      "newPair": true,
+      "targetPrice": 53.55,
+      "landedCost": 17.99,
+      "profit": 19.78,
+      "roi": 109.9,
+      "type": "best_offer",
+      "offer": 17.09,
+      "savedPricingReference": {
+        "source": "seed_target_sale_price",
+        "estimated_fees": 15.78,
+        "reference_price": 53.55,
+        "conservative_fees": 15.78,
+        "keepa_avg90_price": 53.55,
+        "raw_estimated_fees": null,
+        "keepa_current_price": 53.55,
+        "seed_target_sale_price": 53.55
+      },
+      "ownDemand": {
+        "monthly_velocity": 0.0,
+        "months_of_supply": null,
+        "inventory_need_level": "critical",
+        "target_sale_price": 53.55,
+        "target_sale_price_source": "keepa_new_90d_avg",
+        "units_sold_60d": 0,
+        "units_sold_90d": 0,
+        "last_sold_at": null,
+        "current_inventory_units": 0,
+        "warning_flags": []
+      },
+      "latestRetainedMarketEvidence": {
+        "asin": "B0014487CE",
+        "captured_at": "2026-11-28T01:53:43+00:00",
+        "buy_box_price_current_cents": null,
+        "buy_box_price_avg90_cents": 5354,
+        "new_price_current_cents": 5355,
+        "new_fba_price_current_cents": null,
+        "sales_rank_current": 30823,
+        "sales_rank_avg90": 28745,
+        "sales_rank_drops30": 9,
+        "sales_rank_drops90": 18,
+        "offer_count_current": 1,
+        "monthlySold": null
+      },
+      "lastRecordedOwnSale": null,
+      "flags": [
+        "ROI above100%",
+        "zero recorded own-account90d units",
+        "conditional Best Offer",
+        "no retained current Buy Box price"
+      ]
+    },
+    {
+      "row": 4,
+      "item": "336920176096",
+      "asin": "B001DYXGUI",
+      "newPair": true,
+      "targetPrice": 83.77,
+      "landedCost": 34.99,
+      "profit": 26.35,
+      "roi": 75.3,
+      "type": "buy_now",
+      "offer": null,
+      "savedPricingReference": {
+        "source": "keepa_current_price",
+        "estimated_fees": 22.43,
+        "reference_price": 83.77,
+        "conservative_fees": 22.43,
+        "keepa_avg90_price": 84.27,
+        "raw_estimated_fees": null,
+        "keepa_current_price": 83.77,
+        "seed_target_sale_price": 84.27
+      },
+      "ownDemand": {
+        "monthly_velocity": 0.0,
+        "months_of_supply": null,
+        "inventory_need_level": "critical",
+        "target_sale_price": 84.27,
+        "target_sale_price_source": "keepa_new_90d_avg",
+        "units_sold_60d": 0,
+        "units_sold_90d": 0,
+        "last_sold_at": null,
+        "current_inventory_units": 0,
+        "warning_flags": []
+      },
+      "latestRetainedMarketEvidence": {
+        "asin": "B001DYXGUI",
+        "captured_at": "2026-11-27T19:54:16+00:00",
+        "buy_box_price_current_cents": 8377,
+        "buy_box_price_avg90_cents": 8427,
+        "new_price_current_cents": 8377,
+        "new_fba_price_current_cents": 10204,
+        "sales_rank_current": 40277,
+        "sales_rank_avg90": 31945,
+        "sales_rank_drops30": 4,
+        "sales_rank_drops90": 12,
+        "offer_count_current": 2,
+        "monthlySold": null
+      },
+      "lastRecordedOwnSale": null,
+      "flags": [
+        "zero recorded own-account90d units"
+      ]
+    },
+    {
+      "row": 65,
+      "item": "366817233237",
+      "asin": "B08MG5FYS6",
+      "newPair": false,
+      "targetPrice": 60.93,
+      "landedCost": 29.99,
+      "profit": 13.54,
+      "roi": 45.1,
+      "type": "buy_now",
+      "offer": null,
+      "savedPricingReference": {
+        "source": "seed_target_sale_price",
+        "estimated_fees": 17.4,
+        "reference_price": 60.93,
+        "conservative_fees": 17.4,
+        "keepa_avg90_price": null,
+        "raw_estimated_fees": 14.95,
+        "keepa_current_price": null,
+        "seed_target_sale_price": 60.93
+      },
+      "ownDemand": {
+        "monthly_velocity": 0.67,
+        "months_of_supply": 0.0,
+        "inventory_need_level": "critical",
+        "target_sale_price": 60.93,
+        "target_sale_price_source": "most_recent_sale",
+        "units_sold_60d": 2,
+        "units_sold_90d": 2,
+        "last_sold_at": "2026-11-21T00:04:50+00:00",
+        "current_inventory_units": 0.0,
+        "warning_flags": []
+      },
+      "latestRetainedMarketEvidence": {
+        "asin": "B08MG5FYS6",
+        "captured_at": "2026-11-27T20:24:37+00:00",
+        "buy_box_price_current_cents": null,
+        "buy_box_price_avg90_cents": 5429,
+        "new_price_current_cents": 6093,
+        "new_fba_price_current_cents": null,
+        "sales_rank_current": 20049,
+        "sales_rank_avg90": 19888,
+        "sales_rank_drops30": 11,
+        "sales_rank_drops90": 53,
+        "offer_count_current": 7,
+        "monthlySold": null
+      },
+      "lastRecordedOwnSale": {
+        "date": "2026-11-21T00:04:50+00:00",
+        "unitSalePrice": 60.93,
+        "quantity": 1,
+        "dataStatus": "complete"
+      },
+      "flags": [
+        "only2 recorded own-account90d units",
+        "saved evaluation lacks Keepa corroborator values",
+        "no retained current Buy Box price"
+      ]
+    },
+    {
+      "row": 37,
+      "item": "336911334552",
+      "asin": "B000ZKDOV2",
+      "newPair": false,
+      "targetPrice": 140.08,
+      "landedCost": 20.73,
+      "profit": 84.53,
+      "roi": 407.8,
+      "type": "buy_now",
+      "offer": null,
+      "savedPricingReference": {
+        "source": "seed_target_sale_price",
+        "estimated_fees": 34.82,
+        "reference_price": 140.08,
+        "conservative_fees": 34.82,
+        "keepa_avg90_price": null,
+        "raw_estimated_fees": null,
+        "keepa_current_price": null,
+        "seed_target_sale_price": 140.08
+      },
+      "ownDemand": {
+        "monthly_velocity": 0.0,
+        "months_of_supply": null,
+        "inventory_need_level": "critical",
+        "target_sale_price": 140.08,
+        "target_sale_price_source": "keepa_new_90d_avg",
+        "units_sold_60d": 0,
+        "units_sold_90d": 0,
+        "last_sold_at": null,
+        "current_inventory_units": 0,
+        "warning_flags": []
+      },
+      "latestRetainedMarketEvidence": {
+        "asin": "B000ZKDOV2",
+        "captured_at": "2026-11-28T00:24:27+00:00",
+        "buy_box_price_current_cents": null,
+        "buy_box_price_avg90_cents": 4998,
+        "new_price_current_cents": 14008,
+        "new_fba_price_current_cents": null,
+        "sales_rank_current": 14171,
+        "sales_rank_avg90": 30741,
+        "sales_rank_drops30": 4,
+        "sales_rank_drops90": 18,
+        "offer_count_current": 1,
+        "monthlySold": null
+      },
+      "lastRecordedOwnSale": null,
+      "flags": [
+        "ROI above100%",
+        "profit above$50",
+        "zero recorded own-account90d units",
+        "saved evaluation lacks Keepa corroborator values",
+        "no retained current Buy Box price"
+      ]
+    },
+    {
+      "row": 38,
+      "item": "377668366221",
+      "asin": "B0019R4VF8",
+      "newPair": false,
+      "targetPrice": 79.99,
+      "landedCost": 35.44,
+      "profit": 22.95,
+      "roi": 64.8,
+      "type": "buy_now",
+      "offer": null,
+      "savedPricingReference": {
+        "source": "seed_target_sale_price",
+        "estimated_fees": 21.6,
+        "reference_price": 79.99,
+        "conservative_fees": 21.6,
+        "keepa_avg90_price": null,
+        "raw_estimated_fees": null,
+        "keepa_current_price": null,
+        "seed_target_sale_price": 79.99
+      },
+      "ownDemand": {
+        "monthly_velocity": 0.0,
+        "months_of_supply": null,
+        "inventory_need_level": "critical",
+        "target_sale_price": 79.99,
+        "target_sale_price_source": "keepa_new_90d_avg",
+        "units_sold_60d": 0,
+        "units_sold_90d": 0,
+        "last_sold_at": null,
+        "current_inventory_units": 0,
+        "warning_flags": []
+      },
+      "latestRetainedMarketEvidence": {
+        "asin": "B0019R4VF8",
+        "captured_at": "2026-11-27T19:54:16+00:00",
+        "buy_box_price_current_cents": null,
+        "buy_box_price_avg90_cents": null,
+        "new_price_current_cents": 7499,
+        "new_fba_price_current_cents": null,
+        "sales_rank_current": 30757,
+        "sales_rank_avg90": 29346,
+        "sales_rank_drops30": 9,
+        "sales_rank_drops90": 26,
+        "offer_count_current": 1,
+        "monthlySold": null
+      },
+      "lastRecordedOwnSale": null,
+      "flags": [
+        "zero recorded own-account90d units",
+        "saved evaluation lacks Keepa corroborator values",
+        "no retained current Buy Box price"
+      ]
+    },
+    {
+      "row": 26,
+      "item": "940119452796",
+      "asin": "B09CLX3K3Q",
+      "newPair": true,
+      "targetPrice": 81.33,
+      "landedCost": 40.15,
+      "profit": 19.29,
+      "roi": 48,
+      "type": "buy_now",
+      "offer": null,
+      "savedPricingReference": {
+        "source": "seed_target_sale_price",
+        "estimated_fees": 21.89,
+        "reference_price": 81.33,
+        "conservative_fees": 21.89,
+        "keepa_avg90_price": 81.34,
+        "raw_estimated_fees": null,
+        "keepa_current_price": 81.33,
+        "seed_target_sale_price": 81.33
+      },
+      "ownDemand": {
+        "monthly_velocity": 0.0,
+        "months_of_supply": null,
+        "inventory_need_level": "critical",
+        "target_sale_price": 81.33,
+        "target_sale_price_source": "keepa_new_90d_avg",
+        "units_sold_60d": 0,
+        "units_sold_90d": 0,
+        "last_sold_at": null,
+        "current_inventory_units": 0,
+        "warning_flags": []
+      },
+      "latestRetainedMarketEvidence": {
+        "asin": "B09CLX3K3Q",
+        "captured_at": "2026-11-28T01:53:43+00:00",
+        "buy_box_price_current_cents": null,
+        "buy_box_price_avg90_cents": null,
+        "new_price_current_cents": 8133,
+        "new_fba_price_current_cents": null,
+        "sales_rank_current": 34571,
+        "sales_rank_avg90": 27187,
+        "sales_rank_drops30": 9,
+        "sales_rank_drops90": 35,
+        "offer_count_current": 3,
+        "monthlySold": null
+      },
+      "lastRecordedOwnSale": null,
+      "flags": [
+        "zero recorded own-account90d units",
+        "no retained current Buy Box price"
+      ]
+    },
+    {
+      "row": 22,
+      "item": "840163291925",
+      "asin": "B0018YDK8Q",
+      "newPair": true,
+      "targetPrice": 204.36,
+      "landedCost": 107.13,
+      "profit": 48.27,
+      "roi": 45.1,
+      "type": "buy_now",
+      "offer": null,
+      "savedPricingReference": {
+        "source": "keepa_avg90_price",
+        "estimated_fees": 48.96,
+        "reference_price": 204.36,
+        "conservative_fees": 48.96,
+        "keepa_avg90_price": 204.36,
+        "raw_estimated_fees": null,
+        "keepa_current_price": 205.28,
+        "seed_target_sale_price": 205.28
+      },
+      "ownDemand": {
+        "monthly_velocity": 0.0,
+        "months_of_supply": null,
+        "inventory_need_level": "critical",
+        "target_sale_price": 205.28,
+        "target_sale_price_source": "keepa_new_90d_avg",
+        "units_sold_60d": 0,
+        "units_sold_90d": 0,
+        "last_sold_at": null,
+        "current_inventory_units": 0,
+        "warning_flags": []
+      },
+      "latestRetainedMarketEvidence": {
+        "asin": "B0018YDK8Q",
+        "captured_at": "2026-11-28T01:53:43+00:00",
+        "buy_box_price_current_cents": null,
+        "buy_box_price_avg90_cents": null,
+        "new_price_current_cents": 20528,
+        "new_fba_price_current_cents": null,
+        "sales_rank_current": 42764,
+        "sales_rank_avg90": 26820,
+        "sales_rank_drops30": 3,
+        "sales_rank_drops90": 18,
+        "offer_count_current": 1,
+        "monthlySold": null
+      },
+      "lastRecordedOwnSale": null,
+      "flags": [
+        "zero recorded own-account90d units",
+        "no retained current Buy Box price"
+      ]
+    },
+    {
+      "row": 46,
+      "item": "860162899901",
+      "asin": "B00CSLIYU2",
+      "newPair": false,
+      "targetPrice": 54.91,
+      "landedCost": 26.73,
+      "profit": 12.1,
+      "roi": 45.3,
+      "type": "buy_now",
+      "offer": null,
+      "savedPricingReference": {
+        "source": "seed_target_sale_price",
+        "estimated_fees": 16.08,
+        "reference_price": 54.91,
+        "conservative_fees": 16.08,
+        "keepa_avg90_price": null,
+        "raw_estimated_fees": null,
+        "keepa_current_price": null,
+        "seed_target_sale_price": 54.91
+      },
+      "ownDemand": {
+        "monthly_velocity": 0.0,
+        "months_of_supply": null,
+        "inventory_need_level": "critical",
+        "target_sale_price": 54.91,
+        "target_sale_price_source": "keepa_new_90d_avg",
+        "units_sold_60d": 0,
+        "units_sold_90d": 0,
+        "last_sold_at": null,
+        "current_inventory_units": 0.0,
+        "warning_flags": []
+      },
+      "latestRetainedMarketEvidence": {
+        "asin": "B00CSLIYU2",
+        "captured_at": "2026-11-27T19:54:16+00:00",
+        "buy_box_price_current_cents": 6097,
+        "buy_box_price_avg90_cents": 5526,
+        "new_price_current_cents": 6097,
+        "new_fba_price_current_cents": 6449,
+        "sales_rank_current": 32201,
+        "sales_rank_avg90": 21153,
+        "sales_rank_drops30": 9,
+        "sales_rank_drops90": 44,
+        "offer_count_current": 2,
+        "monthlySold": null
+      },
+      "lastRecordedOwnSale": null,
+      "flags": [
+        "zero recorded own-account90d units",
+        "saved evaluation lacks Keepa corroborator values"
+      ]
+    },
+    {
+      "row": 8,
+      "item": "128219280601",
+      "asin": "B00ZGI8MEW",
+      "newPair": true,
+      "targetPrice": 39.99,
+      "landedCost": 16.8,
+      "profit": 10.39,
+      "roi": 61.8,
+      "type": "best_offer",
+      "offer": 9.49,
+      "savedPricingReference": {
+        "source": "seed_target_sale_price",
+        "estimated_fees": 12.8,
+        "reference_price": 39.99,
+        "conservative_fees": 12.8,
+        "keepa_avg90_price": 42.29,
+        "raw_estimated_fees": null,
+        "keepa_current_price": 39.99,
+        "seed_target_sale_price": 39.99
+      },
+      "ownDemand": {
+        "monthly_velocity": 0.0,
+        "months_of_supply": null,
+        "inventory_need_level": "critical",
+        "target_sale_price": 39.99,
+        "target_sale_price_source": "keepa_new_90d_avg",
+        "units_sold_60d": 0,
+        "units_sold_90d": 0,
+        "last_sold_at": null,
+        "current_inventory_units": 0,
+        "warning_flags": []
+      },
+      "latestRetainedMarketEvidence": {
+        "asin": "B00ZGI8MEW",
+        "captured_at": "2026-11-28T01:53:43+00:00",
+        "buy_box_price_current_cents": 3999,
+        "buy_box_price_avg90_cents": 4256,
+        "new_price_current_cents": 3999,
+        "new_fba_price_current_cents": 3999,
+        "sales_rank_current": 15167,
+        "sales_rank_avg90": 22089,
+        "sales_rank_drops30": 8,
+        "sales_rank_drops90": 38,
+        "offer_count_current": 5,
+        "monthlySold": null
+      },
+      "lastRecordedOwnSale": null,
+      "flags": [
+        "zero recorded own-account90d units",
+        "conditional Best Offer"
+      ]
+    },
+    {
+      "row": 16,
+      "item": "336916958544",
+      "asin": "B00VZAQ2X8",
+      "newPair": true,
+      "targetPrice": 34.12,
+      "landedCost": 13.19,
+      "profit": 9.42,
+      "roi": 71.4,
+      "type": "best_offer",
+      "offer": 12.53,
+      "savedPricingReference": {
+        "source": "seed_target_sale_price",
+        "estimated_fees": 11.51,
+        "reference_price": 34.12,
+        "conservative_fees": 11.51,
+        "keepa_avg90_price": 34.4,
+        "raw_estimated_fees": null,
+        "keepa_current_price": 34.12,
+        "seed_target_sale_price": 34.12
+      },
+      "ownDemand": {
+        "monthly_velocity": 0.0,
+        "months_of_supply": null,
+        "inventory_need_level": "critical",
+        "target_sale_price": 34.12,
+        "target_sale_price_source": "keepa_new_90d_avg",
+        "units_sold_60d": 0,
+        "units_sold_90d": 0,
+        "last_sold_at": null,
+        "current_inventory_units": 0,
+        "warning_flags": []
+      },
+      "latestRetainedMarketEvidence": {
+        "asin": "B00VZAQ2X8",
+        "captured_at": "2026-11-27T19:54:16+00:00",
+        "buy_box_price_current_cents": null,
+        "buy_box_price_avg90_cents": null,
+        "new_price_current_cents": 3412,
+        "new_fba_price_current_cents": 3412,
+        "sales_rank_current": 20790,
+        "sales_rank_avg90": 31536,
+        "sales_rank_drops30": 5,
+        "sales_rank_drops90": 19,
+        "offer_count_current": 4,
+        "monthlySold": null
+      },
+      "lastRecordedOwnSale": null,
+      "flags": [
+        "zero recorded own-account90d units",
+        "conditional Best Offer",
+        "no retained current Buy Box price"
+      ]
+    },
+    {
+      "row": 42,
+      "item": "198814430918",
+      "asin": "B00WZWPOZM",
+      "newPair": false,
+      "targetPrice": 47.87,
+      "landedCost": 26.66,
+      "profit": 6.68,
+      "roi": 25.1,
+      "type": "best_offer",
+      "offer": 17.14,
+      "savedPricingReference": {
+        "source": "seed_target_sale_price",
+        "estimated_fees": 14.53,
+        "reference_price": 47.87,
+        "conservative_fees": 14.53,
+        "keepa_avg90_price": null,
+        "raw_estimated_fees": null,
+        "keepa_current_price": null,
+        "seed_target_sale_price": 47.87
+      },
+      "ownDemand": {
+        "monthly_velocity": 0.0,
+        "months_of_supply": null,
+        "inventory_need_level": "critical",
+        "target_sale_price": 47.87,
+        "target_sale_price_source": "keepa_new_90d_avg",
+        "units_sold_60d": 0,
+        "units_sold_90d": 0,
+        "last_sold_at": null,
+        "current_inventory_units": 0,
+        "warning_flags": []
+      },
+      "latestRetainedMarketEvidence": {
+        "asin": "B00WZWPOZM",
+        "captured_at": "2026-11-27T19:54:16+00:00",
+        "buy_box_price_current_cents": 4787,
+        "buy_box_price_avg90_cents": 5007,
+        "new_price_current_cents": 4787,
+        "new_fba_price_current_cents": 4787,
+        "sales_rank_current": 20542,
+        "sales_rank_avg90": 19469,
+        "sales_rank_drops30": 13,
+        "sales_rank_drops90": 46,
+        "offer_count_current": 9,
+        "monthlySold": null
+      },
+      "lastRecordedOwnSale": null,
+      "flags": [
+        "zero recorded own-account90d units",
+        "conditional Best Offer",
+        "saved evaluation lacks Keepa corroborator values"
+      ]
+    }
+  ],
+  "boundedExclusionFindings": [
+    {
+      "row": 2,
+      "item": "327480929081",
+      "asin": "B084RLFBHM",
+      "title": "Sakura Wars - PlayStation 4",
+      "ebayTitle": "Sakura Wars Bonus Stickers",
+      "identity": "non-match",
+      "classification": "genuine non-product exclusion",
+      "finding": "Bonus stickers, not the catalog PS4 game. Good historical model economics do not make the accessory a match.",
+      "modelProfit": 17.08,
+      "modelRoi": 117.9,
+      "sourceOutcome": "excluded"
+    },
+    {
+      "row": 3,
+      "item": "327480929023",
+      "asin": "B084RLFBHM",
+      "title": "Sakura Wars - PlayStation 4",
+      "ebayTitle": "Dragon Quest Builders 2 Magnetic Stickers",
+      "identity": "non-match",
+      "classification": "genuine game/platform/accessory mismatch",
+      "finding": "Dragon Quest Builders 2 Switch magnetic stickers were proposed against Sakura Wars PS4. An incidental used verb also hit condition; the independent incompatibility remains decisive.",
+      "modelProfit": null,
+      "modelRoi": null,
+      "sourceOutcome": "excluded"
+    },
+    {
+      "row": 6,
+      "item": "128220221094",
+      "asin": "B00KAEIS6O",
+      "title": "Diablo III: Ultimate Evil Edition",
+      "ebayTitle": "Diablo III: Reaper Of Souls Ultimate Evil Edition XB1 Xbox One\ud83d\udd25Fast Shipping\ud83d\udd25",
+      "identity": "non-match",
+      "classification": "genuine platform mismatch",
+      "finding": "Xbox One offering against Xbox 360 ASIN. Preserve rejection, irrespective of shared Diablo title.",
+      "modelProfit": null,
+      "modelRoi": null,
+      "sourceOutcome": "excluded"
+    },
+    {
+      "row": 9,
+      "item": "880155694858",
+      "asin": "B00160PA80",
+      "title": "NCAA Football 09 - PlayStation 2 [PlayStation2]",
+      "ebayTitle": "NCAA Football 09 (Sony PlayStation 2 disc only, 2008) DISC ONLY NO TRACK #3515",
+      "identity": "non-match",
+      "classification": "genuine condition/contents exclusion",
+      "finding": "DISC ONLY and missing tracking text are explicit; identity cleanup cannot establish acceptable sealed complete New product or known shipping.",
+      "modelProfit": null,
+      "modelRoi": null,
+      "sourceOutcome": "excluded"
+    },
+    {
+      "row": 10,
+      "item": "287761546181",
+      "asin": "B00ZGRLJJS",
+      "title": "Transformers Devastation - PlayStation 4",
+      "ebayTitle": "Transformers Devastation-PS4 (PlayStation) Brand New Sealed slight tear",
+      "identity": "non-match",
+      "classification": "likely title-role normalization defect with independent blockers",
+      "finding": "Slight tear entered core game identity. Seller says sealed with small tear in top corner. ROI34.2% fails40%; condition damage still needs its own interpretation/review before any admission. Current condition diagnostics do not independently flag this wording.",
+      "modelProfit": 48.55,
+      "modelRoi": 34.2,
+      "sourceOutcome": "excluded"
+    },
+    {
+      "row": 12,
+      "item": "168888753703",
+      "asin": "B00VMB5VFK",
+      "title": "LEGO Dimensions Starter Pack - Nintendo Wii U",
+      "ebayTitle": "Lego Dimensions (Nintendo Wii U) sealed",
+      "identity": "needs_review",
+      "classification": "valid required-contents uncertainty",
+      "finding": "LEGO Dimensions Wii U sealed does not establish the Starter Pack contents. Financial checks pass, but this is not a confirmed false purchasing exclusion.",
+      "modelProfit": 21.8,
+      "modelRoi": 148.9,
+      "sourceOutcome": "evaluated"
+    },
+    {
+      "row": 13,
+      "item": "168887539271",
+      "asin": "B07S1DBGMZ",
+      "title": "Yu-Gi-Oh! Legacy of the Duelist: Link Evolution - Nintendo Switch",
+      "ebayTitle": "Yu-Gi-Oh Legacy of the Duelist Link Evolution Nintendo Switch NEW SEALED 3 CARDS",
+      "identity": "non-match",
+      "classification": "strong apparent false identity exclusion",
+      "finding": "Trailing 3 CARDS entered core identity. Full structured Game Name/platform agree; Amazon explicitly describes the three cards included with the physical retail release, and seller says new sealed with3 exclusive cards. Model profit30.36/ROI46.7% passes. Reusable direction: catalog-corroborated included-content roles, retaining independent contents/seal checks.",
+      "modelProfit": 30.36,
+      "modelRoi": 46.7,
+      "sourceOutcome": "excluded"
+    },
+    {
+      "row": 14,
+      "item": "377677596461",
+      "asin": "B00VMB5RDQ",
+      "title": "LEGO Dimensions Starter Pack - Xbox One [video game]",
+      "ebayTitle": "LEGO Dimensions Software Only Xbox One Brand New - Sealed Game Only",
+      "identity": "non-match",
+      "classification": "genuine exact-ASIN package incompatibility",
+      "finding": "Explicit software/game only cannot establish Amazon Starter Pack. Do not strip package distinctions into an ordinary game match.",
+      "modelProfit": null,
+      "modelRoi": null,
+      "sourceOutcome": "excluded"
+    },
+    {
+      "row": 17,
+      "item": "377677004011",
+      "asin": "B09GJMG6TJ",
+      "title": "Fortnite Minty Legends Pack - PlayStation 4",
+      "ebayTitle": "Fortnite Minty Legends Pack Playstation 4 - NEW Seal Broke In The Front NIB.",
+      "identity": "non-match",
+      "classification": "condition/digital-content concern remains",
+      "finding": "Seal Broke In The Front entered core identity; separate condition diagnostics currently pass. Amazon describes in-game currency/cosmetics. Retain exclusion; future title cleanup must not waive seal or physical/digital-content safeguards.",
+      "modelProfit": 16.17,
+      "modelRoi": 57.6,
+      "sourceOutcome": "excluded"
+    },
+    {
+      "row": 23,
+      "item": "287756338667",
+      "asin": "B00DWXV07E",
+      "title": "Teenage Mutant Ninja Turtles",
+      "ebayTitle": "NEW Nickelodeon Teenage Mutant Ninja Turtles (Nintendo 3DS, 2013) SEALED",
+      "identity": "non-match",
+      "classification": "likely licensed-brand/title-role defect with missing evidence",
+      "finding": "New Nickelodeon entered core identity despite structured TMNT Game Name and matching Nintendo3DS platform/year. Description says sealed TMNT game. Missing shipping and edition corroboration remain; publisher metadata is not enough to authorize a generic brand-removal rule.",
+      "modelProfit": null,
+      "modelRoi": null,
+      "sourceOutcome": "excluded"
+    },
+    {
+      "row": 47,
+      "item": "257862955183",
+      "asin": "B0045U01OG",
+      "title": "Grand Theft Auto IV & Episodes from Liberty City: The Complete Edition",
+      "ebayTitle": "Grand Theft Auto IV & Episodes from Liberty City Complete Edition (PS3GH) - NEW",
+      "identity": "non-match",
+      "classification": "strong apparent false identity exclusion",
+      "finding": "PS3GH and residual article the entered core comparison. Description explicitly confirms GTAIV plus Episodes, Complete Edition, Greatest Hits, PS3 and factory sealed with no tears. Model profit68.25/ROI42.6% passes. Reusable direction: independently corroborated joined platform/marketing-package token and title-role handling; retain all package evidence.",
+      "modelProfit": 68.25,
+      "modelRoi": 42.6,
+      "sourceOutcome": "excluded"
+    },
+    {
+      "row": 78,
+      "item": "840105871136",
+      "asin": "B0D5T7H93L",
+      "title": "METAL GEAR SOLID \u0394: SNAKE EATER COLLECTOR'S ED \u2013 PS5",
+      "ebayTitle": "Metal Gear Solid Delta: Snake Eater Collector's Edition - Sony PlayStation 5 PS5",
+      "identity": "needs_review",
+      "classification": "normalization issue plus independent collector/financial blockers",
+      "finding": "Greek delta versus Delta and Collectors ED attribution need structured handling. Collector contents remain uncorroborated and ROI9.1% fails. No automatic release on an alias correction.",
+      "modelProfit": 6.81,
+      "modelRoi": 9.1,
+      "sourceOutcome": "evaluated"
+    },
+    {
+      "row": 81,
+      "item": "307268313442",
+      "asin": "B07FYN3JDL",
+      "title": "Nintendo Labo Toy-Con 03: Vehicle Kit - Switch",
+      "ebayTitle": "NEW SEALED Nintendo LABO Toy-Con 03 - Nintendo Switch",
+      "identity": "non-match",
+      "classification": "incomplete structured name / exact-kit uncertainty",
+      "finding": "Nintendo LABO Toy-Con03 is compatible with the family but does not establish the exact Vehicle Kit contents. High model profit55.41/ROI308% is not proof of a full kit; do not recover through title alias alone.",
+      "modelProfit": 55.41,
+      "modelRoi": 308.0,
+      "sourceOutcome": "excluded"
+    },
+    {
+      "row": 83,
+      "item": "206675978496",
+      "asin": "B0B31JPFZX",
+      "title": "Destroy All Humans 2! - Reprobed - 2nd Coming Edition - Xbox Series X",
+      "ebayTitle": "Destroy All Humans! 2: Reprobed Xbox Series X - Sealed",
+      "identity": "non-match",
+      "classification": "material edition/region mismatch risk",
+      "finding": "Amazon is 2nd Coming collectors edition; seller offers ordinary Reprobed and explicitly PAL. Model profit129.22/ROI587.4% prices an unproven special edition. Preserve exclusion.",
+      "modelProfit": 129.22,
+      "modelRoi": 587.4,
+      "sourceOutcome": "excluded"
+    },
+    {
+      "row": 88,
+      "item": "960141403034",
+      "asin": "B0047ORROW",
+      "title": "Michael Jackson The Experience - Playstation 3",
+      "ebayTitle": "Michael Jackson the Experience (Move Compatible) - Sony PlayStation 3 PS3 NEW",
+      "identity": "non-match",
+      "classification": "strong apparent false identity exclusion",
+      "finding": "Move Compatible remains in title and structured core. Exact catalog bullet explicitly describes PlayStationMove support, so compatibility is corroborated software metadata, not another game. Model profit8.13/ROI45.2% passes. Any correction must distinguish compatible software from controller/accessory-only listings.",
+      "modelProfit": 8.13,
+      "modelRoi": 45.2,
+      "sourceOutcome": "excluded"
+    },
+    {
+      "row": 93,
+      "item": "147649449010",
+      "asin": "B0D4F9PJ4L",
+      "title": "Tomb Raider I-III Remastered Starring Lara Croft Deluxe Edition - Nintendo Switch",
+      "ebayTitle": "Nintendo Switch Tomb Raider I II III Remastered",
+      "identity": "non-match",
+      "classification": "collection-notation issue plus independent Deluxe blocker",
+      "finding": "I-III versus I II III and Starring Lara Croft need collection-aware parsing. Amazon Deluxe Edition is not established by seller text. Preserve package/edition exclusion regardless of title equivalence.",
+      "modelProfit": null,
+      "modelRoi": null,
+      "sourceOutcome": "excluded"
+    }
+  ],
+  "tests": {
+    "disposablePostgreSQLAcceptance": 14
+  },
+  "limitations": [
+    "Stored terminal summary evaluated39 overlaps source outcomes; actual16 evaluated+40excluded+44reused=100 and normal API displays reconciled counts.",
+    "44 pairs reused historical evaluations and were not independently reevaluated; only56 genuinely novel pairs.",
+    "Provider Analytics is delayed; HTTP counters/shared admission ledger are used for actual consumption.",
+    "No comparable complete per-run request counter exists for the original558 lifecycle.",
+    "No production interruption or broad replay injected to test mid-run recovery.",
+    "No photographs were downloaded/inspected/analyzed; no authenticated browser verification attempted."
+  ],
+  "independentBlockerComparison": {
+    "original": {
+      "sourcePairs": 558,
+      "identityAssessed": 447,
+      "conditionBlocked": 43,
+      "conditionReview": 6,
+      "contentsReview": 7,
+      "primaryProfitability": 40,
+      "minimumProfitFailed": 9,
+      "minimumRoiFailed": 43,
+      "shippingNotPass": 136,
+      "inventoryHoldFailed": 2,
+      "roiHoldFailed": 0,
+      "genericPreEnrichmentExclusion": 95,
+      "sourceUnavailable": 22
+    },
+    "fresh": {
+      "sourcePairs": 100,
+      "identityAssessed": 83,
+      "conditionBlocked": 7,
+      "conditionReview": 2,
+      "contentsReview": 8,
+      "primaryProfitability": 17,
+      "minimumProfitFailed": 6,
+      "minimumRoiFailed": 10,
+      "shippingNotPass": 32,
+      "inventoryHoldFailed": 1,
+      "roiHoldFailed": 1,
+      "genericPreEnrichmentExclusion": 8,
+      "sourceUnavailable": 7
+    }
+  },
+  "newActionableTextReview": {
+    "reviewedNovelListings": 6,
+    "photographs": 0,
+    "flagged": [
+      {
+        "row": 4,
+        "item": "336920176096",
+        "asin": "B001DYXGUI",
+        "game": "Wanted: Weapons of Fate",
+        "currentConditionResult": "pass",
+        "currentOpportunityStatus": "open",
+        "finding": "New/sealed assertion conflicts with the item cosmetic-condition section describing case/box wear from use and stains/creases/tears. Generic tested/wiped-data store boilerplate is not the concern. Whether the cosmetic paragraph is an item disclosure or an inapplicable reused template remains unresolved. Operator review is recommended before purchase.",
+        "actionTaken": "No outcome, hold, condition rule or matching rule changed."
+      }
+    ]
+  },
+  "runtimeVerification": {
+    "taskStatus": "STOPPED",
+    "containerExitCodes": [
+      0
+    ],
+    "runStatus": "completed",
+    "tabStatus": "completed",
+    "exclusiveCounts": {
+      "rows": 100,
+      "failed": 0,
+      "invalid": 0,
+      "pending": 0,
+      "excluded": 40,
+      "evaluated": 16,
+      "duplicates": 44
+    }
+  }
+}

@@ -26,4 +26,8 @@ const invoke=()=>route.POST({json:async()=>({action:'add_to_order',evaluationId:
 assert.equal((await invoke()).status,409);assert.equal(writes,0,'Cartridge cannot create draft commitment');
 current=evaluation('Unknown');assert.equal((await invoke()).status,409);assert.equal(writes,0);
 current=evaluation('Switch');assert.equal((await invoke()).status,200);assert.equal(writes,1);
+current=evaluation('Microsoft Xbox');assert.equal((await invoke()).status,409);assert.equal(writes,1,'Original Xbox cannot create a stale draft commitment');
+for(const platform of ['Xbox 360','Xbox One','Xbox Series X','Xbox Series S']){
+ current=evaluation(platform);assert.equal((await invoke()).status,200);
+}
 console.log('Wholesale platform eligibility filters before presentation and rejects stale cartridge/unknown draft actions; Switch passes and manual/history records remain unchanged.');

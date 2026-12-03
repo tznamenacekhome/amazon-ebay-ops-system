@@ -1,0 +1,266 @@
+{
+  "observed_at": "2026-12-01T16:54:12.259897+00:00",
+  "observed_pacific": "2026-12-01 08:54 PST",
+  "production_account_verified": "297464765814",
+  "worker_reference": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:195",
+  "local_credentials_match_production": {
+    "EBAY_CLIENT_ID": true,
+    "EBAY_CLIENT_SECRET": true,
+    "EBAY_REFRESH_TOKEN": true
+  },
+  "original_grant_active": true,
+  "original_grant_refresh_http": 200,
+  "original_scopes": [
+    "https://api.ebay.com/oauth/api_scope",
+    "https://api.ebay.com/oauth/api_scope/sell.marketing.readonly",
+    "https://api.ebay.com/oauth/api_scope/sell.marketing",
+    "https://api.ebay.com/oauth/api_scope/sell.inventory.readonly",
+    "https://api.ebay.com/oauth/api_scope/sell.inventory",
+    "https://api.ebay.com/oauth/api_scope/sell.account.readonly",
+    "https://api.ebay.com/oauth/api_scope/sell.account",
+    "https://api.ebay.com/oauth/api_scope/sell.fulfillment.readonly",
+    "https://api.ebay.com/oauth/api_scope/sell.fulfillment",
+    "https://api.ebay.com/oauth/api_scope/sell.analytics.readonly",
+    "https://api.ebay.com/oauth/api_scope/sell.finances",
+    "https://api.ebay.com/oauth/api_scope/sell.payment.dispute",
+    "https://api.ebay.com/oauth/api_scope/commerce.identity.readonly",
+    "https://api.ebay.com/oauth/api_scope/sell.reputation",
+    "https://api.ebay.com/oauth/api_scope/sell.reputation.readonly",
+    "https://api.ebay.com/oauth/api_scope/commerce.notification.subscription",
+    "https://api.ebay.com/oauth/api_scope/commerce.notification.subscription.readonly",
+    "https://api.ebay.com/oauth/api_scope/sell.stores",
+    "https://api.ebay.com/oauth/api_scope/sell.stores.readonly",
+    "https://api.ebay.com/oauth/scope/sell.edelivery",
+    "https://api.ebay.com/oauth/api_scope/commerce.vero",
+    "https://api.ebay.com/oauth/api_scope/sell.inventory.mapping",
+    "https://api.ebay.com/oauth/api_scope/commerce.message",
+    "https://api.ebay.com/oauth/api_scope/commerce.feedback",
+    "https://api.ebay.com/oauth/api_scope/commerce.shipping"
+  ],
+  "missing_buyer_read_scopes": [
+    "https://api.ebay.com/oauth/api_scope/buy.cancellation.read",
+    "https://api.ebay.com/oauth/api_scope/buy.commitment.read",
+    "https://api.ebay.com/oauth/api_scope/buy.inquiry.read",
+    "https://api.ebay.com/oauth/api_scope/buy.offer.read",
+    "https://api.ebay.com/oauth/api_scope/buy.order.read",
+    "https://api.ebay.com/oauth/api_scope/buy.return.read"
+  ],
+  "keyset_available_buyer_scopes": [],
+  "keyset_availability_evidence": {
+    "method": "operator report from existing Production OAuth Scopes page",
+    "reported": "there are no buy.* scopes listed. they are all sell.*",
+    "independently_browser_verified": false
+  },
+  "quota_http": 200,
+  "quota_errors": [],
+  "quota_observations": [
+    {
+      "apiContext": "Buy/Sell",
+      "apiName": "Cancellation",
+      "rateLimitTarget": "contractCancellation",
+      "rates": [
+        {
+          "__typename": "RateLimitWindowByCount",
+          "resetAt": "2026-12-02T08:00:00.000Z",
+          "timeWindow": 86400,
+          "count": 0,
+          "limit": 5000,
+          "remaining": 5000
+        }
+      ]
+    },
+    {
+      "apiContext": "Buy/Sell",
+      "apiName": "Order Inquiry",
+      "rateLimitTarget": "orderInquiry",
+      "rates": [
+        {
+          "__typename": "RateLimitWindowByCount",
+          "resetAt": "2026-12-02T08:00:00.000Z",
+          "timeWindow": 86400,
+          "count": 0,
+          "limit": 5000,
+          "remaining": 5000
+        }
+      ]
+    },
+    {
+      "apiContext": "Buy/Sell",
+      "apiName": "Order",
+      "rateLimitTarget": "ordersByIds",
+      "rates": [
+        {
+          "__typename": "RateLimitWindowByCount",
+          "resetAt": "2026-12-02T08:00:00.000Z",
+          "timeWindow": 86400,
+          "count": 0,
+          "limit": 5000,
+          "remaining": 5000
+        }
+      ]
+    },
+    {
+      "apiContext": "Buy/Sell",
+      "apiName": "Order",
+      "rateLimitTarget": "orders",
+      "rates": [
+        {
+          "__typename": "RateLimitWindowByCount",
+          "resetAt": "2026-12-02T08:00:00.000Z",
+          "timeWindow": 86400,
+          "count": 0,
+          "limit": 5000,
+          "remaining": 5000
+        }
+      ]
+    },
+    {
+      "apiContext": "Buy/Sell",
+      "apiName": "Return",
+      "rateLimitTarget": "orderReturn",
+      "rates": [
+        {
+          "__typename": "RateLimitWindowByCount",
+          "resetAt": "2026-12-02T08:00:00.000Z",
+          "timeWindow": 86400,
+          "count": 0,
+          "limit": 5000,
+          "remaining": 5000
+        }
+      ]
+    },
+    {
+      "apiContext": "Buy",
+      "apiName": "Offer",
+      "rateLimitTarget": "buyerNegotiationHistory",
+      "rates": [
+        {
+          "__typename": "RateLimitWindowByCount",
+          "resetAt": "2026-12-02T08:00:00.000Z",
+          "timeWindow": 86400,
+          "count": 0,
+          "limit": 4000000,
+          "remaining": 4000000
+        }
+      ]
+    },
+    {
+      "apiContext": "Sell",
+      "apiName": "App Insights",
+      "rateLimitTarget": "applicationApiRateLimits",
+      "rates": [
+        {
+          "__typename": "RateLimitWindowByCount",
+          "resetAt": "2026-12-02T08:00:00.000Z",
+          "timeWindow": 86400,
+          "count": 0,
+          "limit": 5000,
+          "remaining": 5000
+        }
+      ]
+    },
+    {
+      "apiContext": "Sell",
+      "apiName": "Item Commitment",
+      "rateLimitTarget": "itemCommitments",
+      "rates": [
+        {
+          "__typename": "RateLimitWindowByCount",
+          "resetAt": "2026-12-02T08:00:00.000Z",
+          "timeWindow": 86400,
+          "count": 0,
+          "limit": 5000,
+          "remaining": 5000
+        }
+      ]
+    },
+    {
+      "apiContext": "Sell",
+      "apiName": "Item Commitment",
+      "rateLimitTarget": "itemCommitmentsByIds",
+      "rates": [
+        {
+          "__typename": "RateLimitWindowByCount",
+          "resetAt": "2026-12-02T08:00:00.000Z",
+          "timeWindow": 86400,
+          "count": 0,
+          "limit": 5000,
+          "remaining": 5000
+        }
+      ]
+    },
+    {
+      "apiContext": "Sell",
+      "apiName": "Order",
+      "rateLimitTarget": "orderLineItemsByIds",
+      "rates": [
+        {
+          "__typename": "RateLimitWindowByCount",
+          "resetAt": "2026-12-02T08:00:00.000Z",
+          "timeWindow": 86400,
+          "count": 0,
+          "limit": 5000,
+          "remaining": 5000
+        }
+      ]
+    }
+  ],
+  "quota_proves_buyer_authorization": false,
+  "authorization_state": "blocked_keyset_scope_enablement_and_operator_consent_required",
+  "reauthorization_attempted": false,
+  "candidate_credentials_created": false,
+  "production_credentials_modified": false,
+  "modern_buyer_access_verification": "pending_operator_authorization",
+  "this_task_data_calls": {
+    "buyer_graphql": 0,
+    "browse": 0,
+    "trading": 0,
+    "graphql_app_insights": 1
+  },
+  "previous_buyer_probe_results": {
+    "date": "2026-11-30",
+    "reads": 7,
+    "result": "HTTP200_GRAPHQL_FORBIDDEN",
+    "source_report": "docs/ebay_modern_api_migration_2026-11-30.md"
+  },
+  "test_result": {
+    "command": ".venv/Scripts/python.exe -m unittest discover -s tests -p test_ebay_buyer_read_auth.py -v",
+    "passed": 17,
+    "failed": 0,
+    "production_credentials_used": false
+  },
+  "support_request": "draft_only_not_submitted",
+  "support_request_expansion": {
+    "date_pacific": "2026-12-01",
+    "authorized_by": "operator request to expand draft for all discussed APIs",
+    "buyer_read_scope_count": 12,
+    "buyer_read_scope_suffixes": [
+      "buy.order.read",
+      "buy.offer.read",
+      "buy.commitment.read",
+      "buy.return.read",
+      "buy.inquiry.read",
+      "buy.cancellation.read",
+      "buy.refund.read",
+      "buy.resolution.read",
+      "buy.auction.read",
+      "buy.purchase.quote.read",
+      "buy.watchlist.read",
+      "buy.follow.read"
+    ],
+    "additional_access_requests": [
+      "Browse bulk getItems",
+      "Feed API v1 for EBAY_US Video Games",
+      "Feed Beta API or supported successor for EBAY_US Video Games"
+    ],
+    "submitted": false,
+    "authorization_helper_expanded": false,
+    "permissions_or_credentials_changed": false
+  },
+  "deployed_runtime_unchanged": true,
+  "policy_unchanged": {
+    "browse_reserve": 250,
+    "trading_reserve": 500,
+    "discovery_fixed_reserve": 0
+  }
+}

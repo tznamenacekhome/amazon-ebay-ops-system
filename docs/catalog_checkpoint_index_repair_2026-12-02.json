@@ -1,0 +1,74 @@
+{
+  "project_ref": "froeucjkcepuhgwisped",
+  "approved_by_operator": true,
+  "migration": "20261202213030_mbop_sourcing_opportunities_run_seed_lookup.sql",
+  "migrations_before": 58,
+  "migrations_after": 59,
+  "all_shared_entries_reconciled": true,
+  "other_migrations_applied": 0,
+  "workflow": "supabase migration list; db push --linked --dry-run; migration list; db push --linked --yes; migration list",
+  "index": {
+    "name": "sourcing_opportunities_run_seed_lookup",
+    "columns": ["sourcing_run_id", "seed_id", "opportunity_id"],
+    "valid": true,
+    "ready": true,
+    "bytes": 14073856
+  },
+  "failure_before": {
+    "process": "run_daily_catalog_sourcing.py",
+    "caller": "acknowledge_scored",
+    "endpoint": "/rest/v1/sourcing_opportunities",
+    "http_status": 500,
+    "seconds": 8.113,
+    "database_error": "57014",
+    "plan": "Parallel Seq Scan"
+  },
+  "read_only_acceptance": {
+    "cohorts": 2,
+    "seed_count_each": 50,
+    "http_seconds": [0.170, 0.126],
+    "results": ["success", "success"],
+    "unresolved_offer_rows_each": 0,
+    "database_plan": "Bitmap Index Scan using sourcing_opportunities_run_seed_lookup",
+    "database_execution_ms": 4.823,
+    "matching_index_entries": 43,
+    "synthetic_production_records": 0
+  },
+  "normal_worker_acceptance": {
+    "acknowledgement_at": "2026-12-02T21:37:49.370679Z",
+    "http_status": 200,
+    "http_seconds": 0.096,
+    "searched_asins": 50,
+    "next_chunk_searching_asins": 50,
+    "seed_rows": 100,
+    "status": "running"
+  },
+  "restart": {
+    "scheduler_run_id": "9fffc6be-8c46-4283-b4f6-8ff4ba0b6502",
+    "sourcing_run_id": "ffdbedb3-f933-44c8-92cd-8b3e21ddd611",
+    "task_arn": "arn:aws:ecs:us-west-2:297464765814:task/mbop-cluster1/475536e891974190bdd8084967d4c040",
+    "task_definition": "mbop-scheduler-task:195",
+    "group": "sourcing-catalog",
+    "schedules_changed": false,
+    "application_deployed": false,
+    "completed": false
+  },
+  "flipmine": {
+    "tab": "Sheet5",
+    "run_id": "6f91c200-fa1d-402b-a284-5ec5085f65d8",
+    "status": "completed",
+    "rows": 50,
+    "duplicate_or_reused": 35,
+    "excluded": 14,
+    "evaluated": 1,
+    "pending": 0,
+    "failed": 0,
+    "buy_list": 0,
+    "closest_excluded": 7,
+    "reimported": false
+  },
+  "unchanged_reserves": {"browse": 250, "trading": 500},
+  "unrelated_work_preserved": true,
+  "repair_committed": false,
+  "limitations": "The restarted catalog run is active. Full quota consumption and final opportunities are not yet verified. Shared quota deltas include other normal jobs."
+}

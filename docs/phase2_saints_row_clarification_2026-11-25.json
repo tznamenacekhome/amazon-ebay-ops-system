@@ -1,0 +1,100 @@
+{
+  "gate": "FAIL",
+  "remainingBlockers": [
+    {
+      "label": "flipmine:504",
+      "reason": "Bejeweled explicit visible case cracks still pass independent condition gate; unchanged and outside this Saints Row correction"
+    }
+  ],
+  "supersedesSaintsRowInterpretation": "docs/phase2_identity_shadow_2026-11-25.json",
+  "operatorPolicy": "Generic tested/tested and working wording is not affirmative use evidence and causes no independent condition exclusion or review. Specific-item condition and unit/price evidence remain independent.",
+  "saintsRow": {
+    "item": "336911334552",
+    "asin": "B000ZKDOV2",
+    "sourceRow": 43,
+    "identity": "match",
+    "condition": {
+      "hits": [],
+      "result": "pass",
+      "evidenceState": "affirmatively_new"
+    },
+    "conditionReview": {
+      "hits": [],
+      "result": "pass",
+      "reason": ""
+    },
+    "purchaseUnit": {
+      "version": "purchase_unit_v1",
+      "result": "pass",
+      "kind": "individual_with_seller_inventory_description",
+      "reason": "Complete game identity, explicitly individually priced name and current fixed price agree; an individual unit is available.",
+      "signals": [
+        "Video Game Lot",
+        "BUNDLE DEALS",
+        "Individually Priced"
+      ],
+      "namedPrices": [
+        "14"
+      ],
+      "price": "14.0",
+      "quantityAvailable": "1",
+      "pricingBasis": "provider individual item price; no lot allocation",
+      "conditionBasis": "Independent specific-item condition safeguards; generic testing is not a condition signal."
+    },
+    "status": "open",
+    "landedCost": 20.73,
+    "profit": 57.47,
+    "roi": 277.2,
+    "evidenceFreshness": "Historical frozen shadow only; no production reevaluation or fresh provider requests"
+  },
+  "shadow": {
+    "snapshots": 388,
+    "original": 379,
+    "syntheticPlatformControls": 9,
+    "identity": {
+      "non-match": 245,
+      "match": 102,
+      "needs_review": 41
+    },
+    "status": {
+      "rejected": 315,
+      "open": 45,
+      "inventory_snoozed": 4,
+      "dismissed": 23,
+      "watching": 1
+    },
+    "materialHashesUnchanged": true,
+    "identityAndLifecycleChangesFromPreviousPhase2Shadow": 0,
+    "confirmedMismatchesRetained": 21
+  },
+  "tests": {
+    "python": {
+      "run": 391,
+      "failed": [
+        "test_visible_case_cracks_must_block_new_bejeweled (test_sourcing_phase2_release_gate.Phase2ReleaseGateTests.test_visible_case_cracks_must_block_new_bejeweled)"
+      ],
+      "errors": [],
+      "skipped": 0,
+      "passed": 390
+    },
+    "frontendFilesPassed": 15,
+    "typescript": "PASS",
+    "database": "No database/schema change or acceptance suite rerun in this follow-up; prior Phase2 disposable suite39 passed"
+  },
+  "codeHashes": {
+    "integrations/sourcing_purchase_unit.py": "b838000250a99e8f6521faa10c20b13f1e90d0f722572442a78f9b8e1fc80e39",
+    "integrations/sourcing_match_rules.py": "88c16187e7205eaa32e217a0b872765119a539551c835a2a333513dec8b49eb8",
+    "integrations/sourcing_decision_trace.py": "3408cfa571d6a18167d923e373aed1d6f4a398d1129d550791eca9da50d6fa98",
+    "web/app/api/sourcing/editionPresentation.ts": "6128a52508c517e219a20013fbbb8d058e120647340d5686103ffe5fe75ef6e2",
+    "tests/test_sourcing_purchase_unit.py": "606854d9e247e6c04db7072004ecb80bc7a4e946e9b8702407428a57f0a11c73",
+    "tests/test_sourcing_phase2_release_gate.py": "e7b5393a9f18be9c5f2b7090e5331c63962af292214b775ee53a74ffe6e2b437",
+    "web/app/api/sourcing/closestExcludedFilter.test.mjs": "566ce836a1710f20d9f0423d60de4d510a16d9534f3fee8a140ab2dd8ce5dbec"
+  },
+  "production": {
+    "changed": false,
+    "replay": false,
+    "deploy": false,
+    "committed": false
+  },
+  "marketplaceApiCalls": 0
+}
