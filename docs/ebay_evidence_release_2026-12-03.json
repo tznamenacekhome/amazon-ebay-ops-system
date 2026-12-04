@@ -1,0 +1,58 @@
+{
+  "verified_at_utc": "2026-12-04T04:16:18.286201+00:00",
+  "runtime_commit": "f4e96aa47a7c9248bf59624e66601b20d7deb689",
+  "image": "297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-scheduler@sha256:9b740e1e23a49b661c17a1b92250c9522b9e31b0e9f155340a41fac390cd1a32",
+  "wholesale": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:198",
+  "core": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:199",
+  "base_wholesale": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:196",
+  "base_core": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:197",
+  "configuration_changes": "image only for each preserved base",
+  "schedules": {
+    "updated": [
+      {
+        "name": "mbop-keepa-catalog-priority",
+        "before": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:197",
+        "after": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:199"
+      },
+      {
+        "name": "mbop-sourcing-catalog",
+        "before": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:197",
+        "after": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:199"
+      },
+      {
+        "name": "mbop-wholesale-email-ingestion",
+        "before": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:196",
+        "after": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:198"
+      }
+    ],
+    "verified_schedules": 21,
+    "unrelated_schedules_unchanged": 18,
+    "commands_timing_permissions_network_unchanged": true
+  },
+  "runtime_verification": {
+    "status": "STOPPED",
+    "definition": "arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:199",
+    "containers": [
+      {
+        "exit": 0,
+        "reason": null
+      }
+    ],
+    "smoke": [
+      "EVIDENCE_RELEASE_SMOKE {\"database_tiny_read\": \"passed\", \"source_hashes_match\": true, \"trading_enrichment\": true, \"phase3\": true, \"price_boundary\": true, \"marketplace_calls\": 0, \"database_writes\": 0}"
+    ],
+    "errors": []
+  },
+  "verification_task": "arn:aws:ecs:us-west-2:297464765814:task/mbop-cluster1/f85732396b644f0ba6d2ca530d394a69",
+  "web_revision": 247,
+  "web_task_definition_unchanged": true,
+  "zfi_purchase_worker_pin": 195,
+  "offline_python_tests": 200,
+  "exact_linux_image_tests": 200,
+  "disposable_postgres_tests": 24,
+  "test_totals_overlap": true,
+  "approved_browse_verification_calls": 4,
+  "price_filter_live_gate_passed": true,
+  "production_sourcing_or_imports_launched": 0,
+  "marketplace_mutations": 0
+}

@@ -64,6 +64,43 @@ Flipmine checkpoint recovery and wholesale; the other18 schedules remain unchang
 Each worker's base configuration is preserved independently. No active worker
 existed at the snapshot, and no worker is stopped for this rollout.
 
-Commit, immutable-image, target-readback and read-only runtime verification
-receipts are appended after deployment. No new sourcing run, import, historical
-replay or marketplace action is required for deployment verification.
+## Deployed result
+
+Runtime commit **f4e96aa47a7c9248bf59624e66601b20d7deb689** was committed and pushed
+before the image build. The worker image is pinned to
+`sha256:9b740e1e23a49b661c17a1b92250c9522b9e31b0e9f155340a41fac390cd1a32`.
+The exact Linux image passed all **200 offline regressions with networking disabled**.
+These are the same tests described above, not 200 additional distinct tests.
+
+| Schedule | Previous worker | Deployed worker |
+|---|---:|---:|
+| mbop-sourcing-catalog | 197 | 199 |
+| mbop-keepa-catalog-priority (saved Flipmine recovery) | 197 | 199 |
+| mbop-wholesale-email-ingestion | 196 | 198 |
+
+Each registered worker was compared to its own base: **image only changed**.
+All21 schedules were compared after activation: the other18 task targets and
+all timing, commands, permissions and networking were unchanged. Worker199 is
+the latest family revision for existing manual sourcing launches. Web247 remains
+stable, rollout COMPLETED, desired/running1/1, pending0; its runtime stays
+fd91bf243aaa. The ZFI purchase worker pin remains195. No web rebuild was needed.
+
+A bounded ECS verification task on worker199 exited **0**. It verified the six
+integration source hashes against the committed checkout, checked Trading/Phase3/
+price-boundary configuration and completed one tiny production database read.
+It made **zero marketplace calls and zero database writes**. The separate four
+approved Browse verification searches are fully counted in the shared ledger;
+the resulting balances were Browse246 and Trading473 before reset at midnight
+Pacific December4. Scheduled sourcing remains protected at its normal floors.
+
+Temporary Docker ECR auth was removed from this task's ignored deployment
+directory. Existing user credentials were unchanged. No running worker was stopped,
+and no sourcing run, Flipmine import/replay, bid, offer or purchase was initiated.
+No new full scheduled evaluation cycle has been observed under this image yet;
+actual quota savings remain a subsequent production observation.
+
+The price-boundary live gate is passed and its runtime default is enabled.
+Rollback can restore main worker197 and wholesale196; no database rollback is
+needed. Manual launches use the latest worker-family revision, so rollback must
+also account for that reference. Detailed sanitized readback is in the
+[machine-readable receipt](ebay_evidence_release_2026-12-03.json).
