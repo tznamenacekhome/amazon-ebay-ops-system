@@ -117,9 +117,10 @@ def run_chunk(args, db, settings, token, seeds):
     # ebay_provider_errors, never in this executable module's identity.
     import ebay_sourcing_search as search
     from sourcing_platform_policy import platform_eligibility
-    from score_sourcing_opportunities import fetch_keepa_price_context_by_asin, fetch_matching_context
+    from score_sourcing_opportunities import fetch_keepa_price_context_by_asin, fetch_matching_context, identity_matching_context
     prices = fetch_keepa_price_context_by_asin(db, [s['asin'] for s in seeds])
     matching = fetch_matching_context(db)
+    detail_matching = identity_matching_context(db,seeds,matching)
     prior_reviews=terminal_reviews(db,seeds)
     metrics = search.empty_metrics()
     completed, attempted, diagnostics = [], [], []
@@ -154,7 +155,8 @@ def run_chunk(args, db, settings, token, seeds):
                     if args.max_api_calls is not None and search.total_browse_calls(metrics) >= args.max_api_calls:
                         raise EbayRateLimitedError('Catalog discovery budget exhausted')
                     try:
-                        items, calls = search.search_ebay(token,query,settings,args.max_results_per_asin)
+                        items, calls = search.search_ebay(token,query,settings,args.max_results_per_asin,
+                            max_item_price=search.search_price_ceiling_for_seed(seed,settings,prices))
                     except EbayRateLimitedError as error:
                         # Drain persisted detail work before trying more discovery.
                         # Query checkpoints avoid paying for the same search again.
@@ -212,19 +214,28 @@ def run_chunk(args, db, settings, token, seeds):
                     # Retry observations must be fresh under normal router TTLs;
                     # retained discovery context cannot authorize a stale purchase.
                     if plan['required'] or work['attempts'] or work['ebay_item_id'] not in fresh_summaries:
+                        before_decision=decision
                         detail, record, calls = search.enrich_item_with_detail(token,summary,seed,work['query'],settings,
                             plan,cache,viable=lambda p: not search.should_reject_summary(search.candidate_decision(
-                                search.map_item(seed,p),seed,settings,prices,matching)))
+                                search.map_item(seed,p),seed,settings,prices,detail_matching)))
                         search.add_metrics(metrics,calls)
                         row = search.map_item(seed,detail)
-                        decision = search.candidate_decision(row,seed,settings,prices,matching)
+                        decision = search.candidate_decision(row,seed,settings,prices,detail_matching)
+                        search.update_detail_outcome_metrics(metrics,record,before_decision,decision)
                     if not search.should_reject_summary(decision) and search.is_allowed_candidate(row,row.get('raw_ebay_json') or {},settings,seed):
                         # Existing pair uniqueness and normal scoring own decisions,
                         # opportunity history, holds and actionable deduplication.
                         db.table('sourcing_ebay_candidates').upsert(row,on_conflict='ebay_item_id,asin').execute()
+                        if record:
+                            record['final_candidate_disposition']='candidate_retained'
+                            search.mark_detail_reason_retained(metrics,record)
+                            search.append_detail_record(metrics,record)
                         checkpoint(db,args.run_id,cid,work['ebay_item_id'],status='pending',attempt=True,
                             next_retry_at=now().isoformat(),diagnostics={'classification':'ready_for_scoring','seed_id':seed['seed_id']})
                         continue
+                    if record:
+                        record['final_candidate_disposition']='excluded'
+                        search.append_detail_record(metrics,record)
                     checkpoint(db,args.run_id,cid,work['ebay_item_id'],status='resolved',attempt=True,
                                next_retry_at=None,diagnostics={'classification':'unavailable' if record.get('unavailable') else 'evaluated'})
                 except ListingUnavailable as error:

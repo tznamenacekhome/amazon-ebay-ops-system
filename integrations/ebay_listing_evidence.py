@@ -183,13 +183,82 @@ class ListingRouter:
         if quantity!=1:context+=f'|quantity={quantity}'
         return {'app_key':self.gate.app if self.gate else '', 'marketplace':'EBAY_US','item_id':item_id,'buyer_context':context}
 
+    def remember(self,key,payload):
+        """Save provider observations, never an ASIN-specific evaluation verdict."""
+        payload=copy.deepcopy(payload)
+        payload.setdefault('mbopObservation',{'fetchedAt':dt.datetime.now(dt.UTC).isoformat(),
+            'buyerContext':key['buyer_context'],'marketplace':key['marketplace']})
+        # Reusing a search quote must not give that older quote a new lifetime.
+        times=[payload['mbopObservation']['fetchedAt']]+[
+            s['mbopShippingObservation']['fetchedAt'] for s in payload.get('shippingOptions') or []
+            if s.get('mbopShippingObservation')]
+        payload['mbopObservation']['fetchedAt']=min(times,key=lambda t:dt.datetime.fromisoformat(t.replace('Z','+00:00')))
+        self.cache[json.dumps(key,sort_keys=True)]=(time.monotonic(),payload)
+        if self.gate:
+            response=requests.Response();response.status_code=200
+            response._content=json.dumps(payload).encode();self.gate.save(key,response)
+        return payload
+
+    def reuse_search_shipping(self,payload,summary):
+        """Reuse only fresh, request-scoped quotes for this exact offered item."""
+        if not summary or summary.get('itemId')!=payload.get('itemId') or payload.get('itemGroupHref') or summary.get('itemGroupHref'):return False
+        observed=summary.get('_mbopSearchObservation') or {}
+        country,zipcode,quantity=buyer(self.settings)
+        if observed.get('buyer')!={'country':country,'postalCode':zipcode,'quantity':quantity} or observed.get('marketplace')!='EBAY_US':return False
+        try:
+            at=dt.datetime.fromisoformat(str(observed['fetchedAt']).replace('Z','+00:00'))
+            age=(dt.datetime.now(dt.UTC)-at).total_seconds()
+            if age<0 or age>=max(30,min(int(os.getenv('MBOP_EBAY_EVIDENCE_TTL_SECONDS','900')),900)):return False
+        except (KeyError,TypeError,ValueError):return False
+        if any(summary.get(k)!=payload.get(k) for k in ('title','conditionId')):return False
+        if (summary.get('seller') or {}).get('username')!=(payload.get('seller') or {}).get('username'):return False
+        p,s=payload.get('price') or {},summary.get('price') or {}
+        if p.get('currency')!='USD' or s.get('currency')!='USD' or number(p.get('value')) is None or number(p.get('value'))!=number(s.get('value')):return False
+        if (payload.get('itemLocation') or {}).get('country')!=country or (summary.get('itemLocation') or {}).get('country')!=country:return False
+        if (payload.get('shipToLocations') or {}).get('regionExcluded') or (summary.get('shipToLocations') or {}).get('regionExcluded'):return False
+        if set(payload.get('buyingOptions') or [])!=set(summary.get('buyingOptions') or []):return False
+        options=[]
+        for option in summary.get('shippingOptions') or []:
+            cost=option.get('shippingCost') or {};destination=option.get('shipToLocationUsedForEstimate') or {}
+            if option.get('shippingCostType')!='FIXED' or cost.get('currency')!='USD' or number(cost.get('value')) is None:continue
+            if (destination.get('country') and destination['country']!=country) or (destination.get('postalCode') and str(destination['postalCode'])!=zipcode):continue
+            if option.get('mbopBuyerContext') and option['mbopBuyerContext']!=observed['buyer']:continue
+            if any(option.get(k) for k in ('importCharges','importCharge')):continue
+            if 'pickup' in str(option.get('shippingServiceCode','')).lower():continue
+            options.append({**copy.deepcopy(option),'mbopBuyerContext':observed['buyer'],
+                'mbopShippingObservation':{'source':'browse_search','fetchedAt':observed['fetchedAt']}})
+        if not options:return False
+        payload['shippingOptions']=options
+        return True
+
+    @staticmethod
+    def summary_conflicts(cached,summary):
+        if not summary:return False
+        for key in ('title','conditionId','conditionDescription','itemEndDate'):
+            if summary.get(key) is not None and summary[key]!=cached.get(key):return True
+        for key in ('price','currentBidPrice'):
+            if summary.get(key) is not None:
+                a,b=summary[key],cached.get(key) or {}
+                if a.get('currency')!=b.get('currency') or number(a.get('value')) is None or number(a.get('value'))!=number(b.get('value')):return True
+        if (summary.get('seller') or {}).get('username') and str(summary['seller']['username']).casefold()!=str((cached.get('seller') or {}).get('username','')).casefold():return True
+        if summary.get('buyingOptions') is not None and set(summary['buyingOptions'])!=set(cached.get('buyingOptions') or []):return True
+        if summary.get('estimatedAvailabilities') is not None and summary['estimatedAvailabilities']!=cached.get('estimatedAvailabilities'):return True
+        if summary.get('shippingOptions'):
+            offered=next((s.get('shippingCost') for s in summary['shippingOptions'] if s.get('shippingCost')),None)
+            known=next((s.get('shippingCost') for s in cached.get('shippingOptions') or [] if s.get('shippingCost')),None)
+            if offered and known and (offered.get('currency')!=known.get('currency') or number(offered.get('value'))!=number(known.get('value'))):return True
+        return False
+
     def browse(self,item_id):
         from ebay_sourcing_search import get_with_retries, end_user_context_header
         quantity=buyer(self.settings)[2]
         response,metrics=get_with_retries(f'https://api.ebay.com/buy/browse/v1/item/{item_id}',call_type='detail',
           headers={'Authorization':f'Bearer {self.token}','X-EBAY-C-MARKETPLACE-ID':'EBAY_US',
                    'X-EBAY-C-ENDUSERCTX':end_user_context_header(self.settings)},
-          params={'quantity_for_shipping_estimate':str(quantity)},timeout=30, priority=self.priority)
+          params={'quantity_for_shipping_estimate':str(quantity)},timeout=30, priority=self.priority,
+          bypass_cache=True)
+        # The router already attempted evidence reuse. A fallback needs the real
+        # Browse observation, not its own just-persisted partial Trading payload.
         if response.status_code in (404,410):raise ListingUnavailable('Listing unavailable from eBay',metrics)
         if not response.ok:raise EbayTransientError(f'Browse HTTP {response.status_code}',metrics)
         return response.json(),metrics
@@ -262,7 +331,7 @@ class ListingRouter:
 
     def shipping_verified(self, payload):
         from decimal import Decimal, InvalidOperation
-        country,zipcode,_ = buyer(self.settings)
+        country,zipcode,quantity = buyer(self.settings)
         for option in payload.get('shippingOptions') or []:
             cost = option.get('shippingCost') or {}
             if cost.get('value') is None:
@@ -272,6 +341,8 @@ class ListingRouter:
             except (InvalidOperation,ValueError):
                 return False
             destination = option.get('shipToLocationUsedForEstimate') or {}
+            scoped=option.get('mbopBuyerContext')
+            if scoped and scoped!={'country':country,'postalCode':zipcode,'quantity':quantity}:return False
             return (cost.get('currency') == 'USD' and amount.is_finite() and amount >= 0
                     and (not destination.get('country') or destination['country'] == country)
                     and (not destination.get('postalCode') or str(destination['postalCode']) == str(zipcode)))
@@ -303,8 +374,19 @@ class ListingRouter:
             response=self.gate.cached(key)
             if response is not None:cached=response.json()
         if cached and (cached.get('mbopEvidence') or {}).get('provider')=='trading' and cached['mbopEvidence'].get('schemaVersion')!=1:cached=None
+        if cached and cached.get('mbopObservation'):
+            try:
+                age=(dt.datetime.now(dt.UTC)-dt.datetime.fromisoformat(cached['mbopObservation']['fetchedAt'].replace('Z','+00:00'))).total_seconds()
+                if age<0 or age>=max(30,min(int(os.getenv('MBOP_EBAY_EVIDENCE_TTL_SECONDS','900')),900)):cached=None
+            except (KeyError,TypeError,ValueError):cached=None
         # Fresh contradictory search evidence invalidates the full cached observation.
-        if cached and summary and any(summary.get(k) is not None and summary.get(k)!=cached.get(k) for k in ('title','conditionId','price')):cached=None
+        if cached and self.summary_conflicts(cached,summary):cached=None
+        if cached and self.terminal(cached):
+            self.event('cache_hit');metrics['duplicate_detail_calls_prevented_count']=1
+            return copy.deepcopy(cached),metrics
+        if cached and not cached.get('itemGroupHref') and not self.missing(cached,required) and (cached.get('price') or {}).get('currency')=='USD' and viable is not None and not viable(cached):
+            self.event('cache_hit');metrics['duplicate_detail_calls_prevented_count']=1
+            return copy.deepcopy(cached),metrics
         if cached and not cached.get('itemGroupHref') and not self.missing(cached,required) and (not shipping or self.shipping_verified(cached) or self.terminal(cached)):
             self.event('cache_hit');metrics['duplicate_detail_calls_prevented_count']=1
             return copy.deepcopy(cached),metrics
@@ -333,6 +415,7 @@ class ListingRouter:
                 if payload.get('itemGroupHref') and match[2]=='0' and not (
                     (payload.get('mbopEvidence') or {}).get('listingStatus') in ('Completed','Ended')):
                     if provider==TRADING_RESOURCE:
+                        payload=self.remember(key,payload)
                         self.event('fallback_missing_exact_variation',provider)
                         failures.append('Trading variation requires Browse verification')
                         incomplete.append('exact_variation')
@@ -341,6 +424,7 @@ class ListingRouter:
                     raise EvidenceUnavailable('Exact purchasable variation requires review')
                 if (payload.get('price') or {}).get('currency')!='USD' and not self.terminal(payload):
                     if provider==TRADING_RESOURCE:
+                        payload=self.remember(key,payload)
                         self.event('fallback_missing_currency',provider)
                         failures.append('Trading currency requires Browse verification')
                         incomplete.append('currency')
@@ -348,24 +432,34 @@ class ListingRouter:
                         continue
                     raise EvidenceUnavailable('US pricing currency remains unverified')
                 if self.terminal(payload):
-                    self.cache[memory_key]=(time.monotonic(),payload)
+                    payload=self.remember(key,payload)
                     return payload,metrics
+                if provider==TRADING_RESOURCE and not self.shipping_verified(payload) and self.reuse_search_shipping(payload,summary):
+                    self.event('search_shipping_reused',provider)
                 # Never inherit a summary's stale commercial values over Trading unknowns.
-                reject=viable is not None and not viable(payload)
-                if provider==TRADING_RESOURCE:self.cache[memory_key]=(time.monotonic(),copy.deepcopy(payload))
+                # Complete requested identity evidence before applying the final
+                # policy. A partial provider response may need corroboration from
+                # the fallback and must not become a new early false exclusion.
+                missing=self.missing(payload,required)
+                reject=not missing and viable is not None and not viable(payload)
                 if reject:
+                    payload=self.remember(key,payload)
                     self.event('preliminary_exclusion',provider)
                     return payload,metrics
-                missing=self.missing(payload,required)
                 if provider==TRADING_RESOURCE and not missing and shipping and not self.shipping_verified(payload):
                     if 'Calculated' in (payload.get('mbopEvidence') or {}).get('shippingType',''):
                         country,zipcode,quantity=buyer(self.settings)
                         if zipcode:
                             fields=f'<ItemID>{match[1]}</ItemID><DestinationCountryCode>{escape(country)}</DestinationCountryCode><DestinationPostalCode>{escape(zipcode)}</DestinationPostalCode><QuantitySold>{quantity}</QuantitySold>'
-                            quote=call(self.user_token,'GetItemShipping',fields,priority=self.priority)
+                            try:
+                                quote=call(self.user_token,'GetItemShipping',fields,priority=self.priority)
+                            except (EbayQuotaPaused,EbayRateLimitedError,EbayTransientError,TradingError,requests.RequestException):
+                                self.remember(key,payload)
+                                raise
                             payload['shippingOptions']=shipping_options(quote,self.settings,quoted=True)
                     if not self.shipping_verified(payload):missing.append('buyer_shipping')
                 if missing and provider==TRADING_RESOURCE:
+                    payload=self.remember(key,payload)
                     self.event('fallback_missing_'+missing[0],provider)
                     incomplete.extend(missing)
                     failures.append('Trading incomplete: '+','.join(missing))
@@ -376,10 +470,7 @@ class ListingRouter:
                 if payload.get('itemGroupHref') and match[2]=='0':
                     raise EvidenceUnavailable('Exact purchasable variation requires review')
                 if missing:raise EvidenceUnavailable('Required evidence remains unknown: '+','.join(missing), context={'missing_fields':missing})
-                self.cache[memory_key]=(time.monotonic(),copy.deepcopy(payload))
-                if self.gate:
-                    response=requests.Response();response.status_code=200;response._content=json.dumps(payload).encode()
-                    self.gate.save(key,response)
+                payload=self.remember(key,payload)
                 return payload,metrics
             except (EbayQuotaPaused,EbayRateLimitedError) as error:
                 is_systemic=getattr(error, 'reason', '') in ('provider_transport_failure', 'provider_server_failure', 'provider_api_system_failure', 'provider_authorization_failure')

@@ -25,6 +25,12 @@ def fixture():
 
 
 class RecoveryTests(unittest.TestCase):
+    def test_durable_discovery_derives_price_boundary_per_seed(self):
+        seeds, db = fixture()
+        with patch.object(search, 'search_price_ceiling_for_seed', return_value='33.34') as boundary:
+            self.run_chunk(seeds, db, Mock(), detail_required=False)
+        self.assertEqual([c.args[0]['asin'] for c in boundary.call_args_list], ['ASIN1', 'ASIN2'])
+
     def test_pending_offer_history_is_not_acknowledged_as_completed_scoring(self):
         seeds,db=fixture();seed=seeds[0]
         recovery.checkpoint(db,'run',seed['coverage_cycle_item_id'],'listing',status='pending',query='fixture',summary_json={},
@@ -63,7 +69,7 @@ class RecoveryTests(unittest.TestCase):
         with patch('score_sourcing_opportunities.fetch_keepa_price_context_by_asin',return_value={}),patch('score_sourcing_opportunities.fetch_matching_context',return_value={}),\
              patch('sourcing_platform_policy.platform_eligibility',return_value={'result':'pass'}),\
              patch.object(search,'search_queries_for_seed',side_effect=lambda s:[s['asin']]),\
-             patch.object(search,'search_ebay',side_effect=lambda token,q,*a:([x for x in [dict(itemId=q+'bad',**({'title':'changed material'} if kw.get('material_change') else {})),{'itemId':q+'good'}] if not(kw.get('omit_reviewed') and x['itemId']=='ASIN1bad')],{'search_call_count':1})),\
+             patch.object(search,'search_ebay',side_effect=lambda token,q,*a,**opts:([x for x in [dict(itemId=q+'bad',**({'title':'changed material'} if kw.get('material_change') else {})),{'itemId':q+'good'}] if not(kw.get('omit_reviewed') and x['itemId']=='ASIN1bad')],{'search_call_count':1})),\
              patch.object(search,'map_item',side_effect=lambda s,p:dict(asin=s['asin'],ebay_item_id=p['itemId'],seed_id=s['seed_id'],sourcing_run_id='run',raw_ebay_json=p)),\
              patch.object(search,'candidate_decision',return_value={}),patch.object(search,'should_reject_summary',return_value=False),\
              patch.object(search,'detail_plan_for_candidate',return_value={'required':kw.get('detail_required',True)}),patch.object(search,'is_allowed_candidate',return_value=True),\

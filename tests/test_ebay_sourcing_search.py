@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+import os
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -16,6 +17,7 @@ from ebay_sourcing_search import (  # noqa: E402
     detail_plan_for_candidate,
     enrich_item_with_detail,
     search_ebay,
+    search_price_ceiling_for_seed,
     search_queries_for_seed,
     should_reject_summary,
 )
@@ -86,6 +88,27 @@ def mapped_candidate(
 
 
 class EbaySourcingSearchTests(unittest.TestCase):
+    def setUp(self):
+        enabled=patch.dict(os.environ,{'MBOP_EBAY_SEARCH_PRICE_BOUNDARY':'true'})
+        enabled.start();self.addCleanup(enabled.stop)
+
+    def test_price_filter_can_be_disabled_for_rollback(self):
+        with patch.dict(os.environ,{'MBOP_EBAY_SEARCH_PRICE_BOUNDARY':'false'}),\
+             patch('ebay_sourcing_search.requests.get',return_value=FakeResponse(200,{'itemSummaries':[]})) as request:
+            search_ebay('token','game PS3',settings(),200,max_item_price='33.34')
+        self.assertNotIn('price:[',request.call_args.kwargs['params']['filter'])
+        self.assertIn('buyingOptions:{FIXED_PRICE|AUCTION}',request.call_args.kwargs['params']['filter'])
+
+    def test_single_country_filter_is_scalar_and_multiple_countries_remain_local(self):
+        for countries,expected in [(['US'],'itemLocationCountry:US'),(['US','CA'],None)]:
+            s=settings();s.item_location_countries=countries
+            with patch('ebay_sourcing_search.requests.get',return_value=FakeResponse(200,{'itemSummaries':[]})) as request:
+                search_ebay('token','game PS3',s,200)
+            value=request.call_args.kwargs['params']['filter']
+            if expected:self.assertIn(expected,value)
+            else:self.assertNotIn('itemLocationCountry:',value)
+            self.assertNotIn('itemLocationCountry:{',value)
+
     def test_one_combined_platform_search_query_per_asin(self) -> None:
         self.assertEqual(
             search_queries_for_seed(seed("Mario Kart 8 Deluxe - Nintendo Switch [Nintendo Switch]")),
@@ -123,6 +146,62 @@ class EbaySourcingSearchTests(unittest.TestCase):
         self.assertEqual(calls[0]["params"]["limit"], 200)
         self.assertEqual(calls[0]["params"]["category_ids"], EBAY_US_VIDEO_GAMES_CATEGORY_ID)
         self.assertNotIn("offset", calls[0]["params"])
+
+    def test_search_cap_uses_existing_conservative_fees_and_keepa_reference(self):
+        # $40 reference, $12.80 conservative fees, 40% ROI -> $19.43
+        # landed cap; a 60%-of-ask offer can qualify up to $32.3833...
+        self.assertEqual(search_price_ceiling_for_seed(seed('Game'), settings(), {}), '32.39')
+        self.assertEqual(search_price_ceiling_for_seed(seed('Game'), settings(),
+            {'B000TEST': {'current_price': 30, 'avg90_price': 35}}), '23.10')
+
+    def test_search_cap_preserves_best_offer_and_rounds_outward(self):
+        with patch('ebay_sourcing_search.price_context_for_seed', return_value={'max_profitable_landed_cost': 20}):
+            self.assertEqual(search_price_ceiling_for_seed(seed('Game'), settings(), {}), '33.34')
+            s = settings(); s.best_offer_min_ask_percent = 100
+            self.assertEqual(search_price_ceiling_for_seed(seed('Game'), s, {}), '20.00')
+
+    def test_unknown_or_invalid_pricing_leaves_search_unbounded(self):
+        for cap in (None, 0, -1, float('nan'), float('inf')):
+            with self.subTest(cap=cap), patch('ebay_sourcing_search.price_context_for_seed',
+                    return_value={'max_profitable_landed_cost': cap}):
+                self.assertIsNone(search_price_ceiling_for_seed(seed('Game'), settings(), {}))
+        for percent in (0, -1, 101, None, float('nan')):
+            s = settings(); s.best_offer_min_ask_percent = percent
+            with self.subTest(percent=percent):
+                self.assertIsNone(search_price_ceiling_for_seed(seed('Game'), s, {}))
+
+    def test_price_bounded_search_keeps_buying_formats_and_one_call(self):
+        # Do not post-filter a returned auction by its higher Buy It Now price.
+        auction = {'itemId': 'v1|1|0', 'buyingOptions': ['AUCTION', 'FIXED_PRICE'],
+                   'price': {'value': '200', 'currency': 'USD'},
+                   'currentBidPrice': {'value': '5', 'currency': 'USD'}}
+        offer = {'itemId': 'v1|2|0', 'buyingOptions': ['FIXED_PRICE', 'BEST_OFFER'],
+                 'price': {'value': '30', 'currency': 'USD'}}
+        with patch('ebay_sourcing_search.requests.get', return_value=FakeResponse(200,
+                {'itemSummaries': [auction, offer]})) as request:
+            items, metrics = search_ebay('token', 'game PS3', settings(), 200, max_item_price='33.34')
+        self.assertEqual([i['itemId'] for i in items], [auction['itemId'], offer['itemId']])
+        self.assertEqual(items[0]['currentBidPrice'], auction['currentBidPrice'])
+        self.assertEqual(items[0]['_mbopSearchObservation']['buyer'],
+                         {'country':'US','postalCode':'93022','quantity':1})
+        self.assertEqual(request.call_count, 1)
+        self.assertEqual(metrics['search_call_count'], 1)
+        filters = request.call_args.kwargs['params']['filter']
+        self.assertIn('price:[..33.34],priceCurrency:USD', filters)
+        self.assertIn('buyingOptions:{FIXED_PRICE|AUCTION}', filters)
+        self.assertEqual(request.call_args.kwargs['headers']['X-EBAY-C-ENDUSERCTX'],
+                         'contextualLocation=country%3DUS%2Czip%3D93022')
+
+    def test_price_cap_survives_delivery_country_compatibility_retry(self):
+        invalid = FakeResponse(400, {}); invalid.text = 'deliveryCountry unsupported'
+        with patch('ebay_sourcing_search.requests.get', side_effect=[invalid, FakeResponse(200,
+                {'itemSummaries': []})]) as request:
+            _, metrics = search_ebay('token', 'game PS3', settings(), 200, max_item_price='33.34')
+        first, second = [c.kwargs['params']['filter'] for c in request.call_args_list]
+        self.assertIn('deliveryCountry:US', first)
+        self.assertNotIn('deliveryCountry:', second)
+        self.assertIn('price:[..33.34],priceCurrency:USD', second)
+        self.assertEqual(metrics['search_call_count'], 2)
 
     def test_summary_blocks_wrong_platform_digital_accessory_and_incomplete_before_detail(self) -> None:
         for candidate in [

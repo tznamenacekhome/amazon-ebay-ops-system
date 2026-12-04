@@ -145,10 +145,12 @@ class FlipmineImporter:
             try:
                 if self.listing_fetch is fetch_listing:
                     from ebay_sourcing_search import candidate_decision,should_reject_summary
+                    from score_sourcing_opportunities import identity_matching_context
                     self.evaluation_context()
                     prices=fetch_keepa_price_context_by_asin(self.db,[asin])
+                    matching=identity_matching_context(self.db,[seed],self.matching)
                     self.listings[legacy_id]=self.listing_fetch(self.token,legacy_id,self.settings,
-                        viable=lambda payload:not should_reject_summary(candidate_decision(map_item(seed,payload),seed,self.settings,prices,self.matching)))
+                        viable=lambda payload:not should_reject_summary(candidate_decision(map_item(seed,payload),seed,self.settings,prices,matching)))
                 else:self.listings[legacy_id] = self.listing_fetch(self.token, legacy_id, self.settings)
             except Exception as error:
                 self.listing_errors[legacy_id]=error
@@ -196,12 +198,13 @@ class FlipmineImporter:
             deferred=[]
             self.progress(tab_id,rows)
             if any(row['status'] not in TERMINAL and row_capacity_wait(row) is None for row in rows):
-                if os.getenv('MBOP_EBAY_TRADING_ENRICHMENT','false').lower() in ('1','true'):
-                    router_for(None,self.settings).check()
-                else:
+                if os.getenv('MBOP_EBAY_TRADING_ENRICHMENT','false').lower() not in ('1','true'):
                     budget=production_budget()
                     if budget:budget.check()
-                self.evaluation_context()
+                    self.evaluation_context()
+                # Shared router checks a fresh cached observation before provider
+                # admission. A protected pool cannot prevent free evidence reuse
+                # or provenance-only reuse of an already evaluated exact pair.
             for index, row in enumerate(rows):
                 if row['status'] in TERMINAL: continue
                 saved_wait=row_capacity_wait(row)

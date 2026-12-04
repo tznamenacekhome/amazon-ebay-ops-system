@@ -1,0 +1,214 @@
+{
+  "seed": {
+    "asin": "B003O6C0V4",
+    "amazon_title": "EA Sports Active 2",
+    "raw_context_json": {
+      "source_modes": [
+        "full_listings"
+      ],
+      "listing_source": {
+        "captured_at": "2026-11-30T00:24:33+00:00",
+        "source_table": "vw_latest_keepa_product_snapshot"
+      },
+      "queue_position": 575,
+      "inferred_system": "Wii",
+      "priority_bucket": "3_catalog_remaining",
+      "listing_warnings": {
+        "item_status": null,
+        "listing_status": "known_catalog_keepa_only",
+        "fulfillment_channel": null
+      },
+      "coverage_cycle_id": "8c45cb4e-1872-40a3-91e5-216f782988e1",
+      "estimated_fee_cost": null,
+      "inventory_planning": {
+        "asin": "B003O6C0V4",
+        "skip": false,
+        "snapshot_date": null,
+        "aged_units_over_30_days": 0,
+        "current_inventory_units": 0,
+        "sales_shipped_last_30_days": 0
+      },
+      "keepa_category_tree": "Video Games 468642 Legacy Systems 294940 Nintendo Systems 23563593011 Wii 14218901",
+      "keepa_product_group": null,
+      "coverage_cycle_item_id": "b7487d85-621f-436d-9806-24566cb9a7fa",
+      "inferred_system_source": "amazon_catalog_item",
+      "amazon_catalog_identity": {
+        "asin": "B003O6C0V4",
+        "fetched_at": "2026-11-24T05:29:10.37119+00:00",
+        "product_type": "PHYSICAL_VIDEO_GAME_SOFTWARE",
+        "source_version": "spapi_catalog_items_2022_04_01",
+        "variation_theme": null,
+        "package_quantity": 1,
+        "normalized_format": "cd_rom",
+        "normalized_region": null,
+        "normalized_edition": "Standard",
+        "normalized_platform": "Wii",
+        "variation_child_asins": [],
+        "variation_parent_asins": [],
+        "normalized_release_date": "2010-10-31",
+        "normalized_release_year": 2010,
+        "relevant_attributes_json": {
+          "title": "EA Sports Active 2",
+          "format": "cd_rom",
+          "region": null,
+          "edition": "Standard",
+          "platform": "Wii",
+          "release_date": "2010-10-31T00:00:01Z",
+          "package_quantity": 1,
+          "observed_attribute_keys": [
+            "access_method",
+            "batteries_included",
+            "batteries_required",
+            "battery",
+            "brand",
+            "bullet_point",
+            "compatible_video_game_console_models",
+            "computer_platform",
+            "customer_package_type",
+            "edition",
+            "esrb_rating",
+            "externally_assigned_product_identifier",
+            "format",
+            "genre",
+            "hardware_platform",
+            "hazmat",
+            "item_dimensions",
+            "item_name",
+            "item_package_dimensions",
+            "item_package_quantity",
+            "item_package_weight",
+            "item_type_keyword",
+            "item_weight",
+            "language",
+            "list_price",
+            "manufacturer",
+            "model_number",
+            "num_batteries",
+            "number_of_players",
+            "operating_system",
+            "part_number",
+            "pegi_rating",
+            "platform_for_display",
+            "product_site_launch_date",
+            "publication_date",
+            "skip_offer",
+            "street_date",
+            "subject_keyword",
+            "supplier_declared_dg_hz_regulation",
+            "unspsc_code",
+            "usk_rating"
+          ]
+        }
+      }
+    },
+    "target_sale_price": 68.55
+  },
+  "candidate": {
+    "asin": "B003O6C0V4",
+    "ebay_item_id": "v1|165014201733|0",
+    "ebay_title": "EA Sports Active 2 Personal Trainer (Nintendo Wii, 2010) New Factory Sealed ",
+    "item_location_country": "US",
+    "condition_id": "1000",
+    "condition": "Brand New",
+    "price": 20,
+    "shipping_cost": 0,
+    "buying_options": [
+      "FIXED_PRICE",
+      "BEST_OFFER"
+    ],
+    "best_offer_enabled": true,
+    "raw_ebay_json": {
+      "price": {
+        "value": "20.0",
+        "currency": "USD"
+      },
+      "title": "EA Sports Active 2 Personal Trainer (Nintendo Wii, 2010) New Factory Sealed ",
+      "itemId": "v1|165014201733|0",
+      "seller": {
+        "username": "jongj_twmoqy",
+        "feedbackScore": 257,
+        "feedbackPercentage": "97.2"
+      },
+      "condition": "Brand New",
+      "categories": [
+        {
+          "categoryId": "139973",
+          "categoryName": "Video Games & Consoles:Video Games"
+        }
+      ],
+      "categoryId": "139973",
+      "itemWebUrl": "https://www.ebay.com/itm/EA-Sports-Active-2-Personal-Trainer-Nintendo-Wii-2010-New-Factory-Sealed-/165014201733",
+      "conditionId": "1000",
+      "description": "<p>EA Sports Active 2 Personal Trainer (Nintendo Wii, 2010) New Factory Sealed. </p><p>Minor tear on seal </p>",
+      "itemEndDate": "2026-12-12T03:35:00.000Z",
+      "categoryPath": "Video Games & Consoles:Video Games",
+      "itemLocation": {
+        "city": "El Paso, Texas",
+        "country": "US",
+        "postalCode": "799**"
+      },
+      "legacyItemId": "165014201733",
+      "mbopEvidence": {
+        "ended": false,
+        "provider": "trading",
+        "revision": "true",
+        "shippingType": "Calculated",
+        "listingStatus": "Active",
+        "schemaVersion": 1,
+        "variationUnverified": false
+      },
+      "buyingOptions": [
+        "FIXED_PRICE",
+        "BEST_OFFER"
+      ],
+      "shipToLocations": {
+        "regionExcluded": [],
+        "regionIncluded": [
+          {
+            "regionName": "US"
+          }
+        ]
+      },
+      "shippingOptions": [
+        {
+          "shippingCost": {
+            "value": "0.0",
+            "currency": "USD"
+          },
+          "mbopBuyerContext": {
+            "country": "US",
+            "quantity": 1,
+            "postalCode": "93022"
+          },
+          "shippingCostType": "FIXED",
+          "shippingServiceCode": "USPSPriority"
+        }
+      ],
+      "localizedAspects": [
+        {
+          "name": "Release Year",
+          "value": "2010"
+        },
+        {
+          "name": "Platform",
+          "value": "Nintendo Wii"
+        },
+        {
+          "name": "Publisher",
+          "value": "Nintendo"
+        },
+        {
+          "name": "Game Name",
+          "value": "EA Sports Active 2: Personal Trainer"
+        }
+      ],
+      "conditionDescription": null,
+      "estimatedAvailabilities": [
+        {
+          "estimatedAvailableQuantity": 1,
+          "estimatedAvailabilityStatus": "IN_STOCK"
+        }
+      ]
+    }
+  }
+}

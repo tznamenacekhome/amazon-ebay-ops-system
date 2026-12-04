@@ -82,17 +82,26 @@ def main() -> int:
     return 0
 
 
+def identity_matching_context(supabase, candidates, matching_context):
+    """The same deployed policy/scoped decisions before enrichment and scoring.
+
+    Call once per bounded ASIN chunk, not once per discovered listing.
+    """
+    context=dict(matching_context)
+    if os.environ.get('MBOP_SOURCING_PHASE3') == '1':
+        from sourcing_phase3_refresh import scoped_reviews_for_candidates
+        context.update(offline_identity_policy='phase3_shadow',
+                       offline_scoped_reviews=scoped_reviews_for_candidates(supabase,candidates),
+                       offline_review_cutoff=dt.datetime.now(dt.UTC).isoformat())
+    return context
+
+
 def score_candidate_batches(supabase, candidates, seed_by_id, settings, keepa_prices,
                             historical_status, matching_context, owned_units, *, verify_offers=True):
     iterator = iter(candidates)
     while batch := list(islice(iterator, 100)):
-        context = {**matching_context, "declined_offers": fetch_declines(supabase, batch)}
+        context = {**identity_matching_context(supabase,batch,matching_context), "declined_offers": fetch_declines(supabase, batch)}
         history_state=None
-        if os.environ.get('MBOP_SOURCING_PHASE3') == '1':
-            from sourcing_phase3_refresh import scoped_reviews_for_candidates
-            context.update(offline_identity_policy='phase3_shadow',
-                           offline_scoped_reviews=scoped_reviews_for_candidates(supabase,batch),
-                           offline_review_cutoff=dt.datetime.now(dt.UTC).isoformat())
         for candidate in batch:
             scored=score_candidate(candidate, seed_by_id.get(candidate.get("seed_id")), settings,
                                   keepa_prices, historical_status, context,

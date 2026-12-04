@@ -1,6 +1,7 @@
 """Account-scoped Browse admission and short-lived detail reuse across MBOP jobs."""
 from __future__ import annotations
 import datetime as dt
+import copy
 import hashlib
 import json
 import os
@@ -124,8 +125,23 @@ class BrowseBudget:
         query=self.db.table('ebay_listing_detail_cache').select('payload,fetched_at,expires_at')
         for name,value in key.items():query=query.eq(name,value)
         rows=query.limit(1).execute().data or []
-        if not rows or parsed(rows[0]['expires_at'])<=utcnow(): return None
-        payload=rows[0]['payload']
+        if not rows:return None
+        try:
+            now=utcnow();fetched=parsed(rows[0]['fetched_at']);expires=parsed(rows[0]['expires_at'])
+            if fetched is None or fetched>now:return None
+            saved=(rows[0]['payload'].get('mbopObservation') or {}).get('fetchedAt')
+            if saved:
+                original=parsed(saved)
+                if original is None or original>now:return None
+                fetched=min(fetched,original)
+            ttl=max(30,min(int(os.getenv('MBOP_EBAY_EVIDENCE_TTL_SECONDS','900')),900))
+            if fetched is None or expires is None or fetched>now or min(expires,fetched+dt.timedelta(seconds=ttl))<=now:return None
+        except (KeyError,ValueError,TypeError):return None
+        payload=copy.deepcopy(rows[0]['payload'])
+        # Preserve observation age across jobs/providers; a cache read is not a
+        # new marketplace observation and must never restart the freshness clock.
+        payload['mbopObservation']={'fetchedAt':fetched.isoformat(),
+            'buyerContext':key['buyer_context'],'marketplace':key['marketplace']}
         if (payload.get('mbopEvidence') or {}).get('provider')=='trading' and payload['mbopEvidence'].get('schemaVersion')!=1:return None
         if payload.get('itemId')!=key['item_id'] or not payload.get('title'): return None
         response=requests.Response();response.status_code=200;response._content=json.dumps(payload).encode();response.headers['X-MBOP-Detail-Cache']='hit'
@@ -136,8 +152,16 @@ class BrowseBudget:
         if payload.get('itemId')!=key['item_id'] or not payload.get('title'):return
         now=utcnow()
         ttl=max(30,min(int(os.getenv('MBOP_EBAY_EVIDENCE_TTL_SECONDS','900')),900))
-        self.db.table('ebay_listing_detail_cache').upsert({**key,'payload':payload,'fetched_at':now.isoformat(),
-             'expires_at':(now+dt.timedelta(seconds=ttl)).isoformat()},on_conflict='app_key,marketplace,item_id,buyer_context').execute()
+        observation=payload.get('mbopObservation')
+        try:
+            fetched=parsed(observation['fetchedAt']) if observation else now
+            if fetched is None or fetched.tzinfo is None or fetched>now or fetched+dt.timedelta(seconds=ttl)<=now:return
+            if observation and (observation.get('buyerContext')!=key['buyer_context'] or observation.get('marketplace')!=key['marketplace']):return
+        except (ValueError,TypeError,KeyError):return
+        payload['mbopObservation']={'fetchedAt':fetched.isoformat(),
+            'buyerContext':key['buyer_context'],'marketplace':key['marketplace']}
+        self.db.table('ebay_listing_detail_cache').upsert({**key,'payload':payload,'fetched_at':fetched.isoformat(),
+             'expires_at':(fetched+dt.timedelta(seconds=ttl)).isoformat()},on_conflict='app_key,marketplace,item_id,buyer_context').execute()
 
 _budget=None
 def production_budget():

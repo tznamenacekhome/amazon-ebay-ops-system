@@ -1,0 +1,83 @@
+{
+  "at": "2026-12-04T04:12:20.346294+00:00",
+  "approved_max_calls": 4,
+  "actual_calls": 4,
+  "accounting_job": "essential:release_verification_price_boundary.py",
+  "calls": [
+    {
+      "query": "madden nfl 16 (PlayStation 4,PS4)",
+      "cap": null,
+      "status": 200
+    },
+    {
+      "query": "madden nfl 16 (PlayStation 4,PS4)",
+      "cap": null,
+      "status": 200,
+      "warnings": [
+        {
+          "errorId": 12002,
+          "message": "The itemLocationCountry filter value is invalid. For the valid values, refer to the API call documentation.",
+          "parameters": [
+            {
+              "name": "fieldName",
+              "value": "itemLocationCountry"
+            },
+            {
+              "name": "filterValue",
+              "value": "{US}"
+            }
+          ]
+        }
+      ],
+      "results": 19
+    },
+    {
+      "query": "madden nfl 16 (PlayStation 4,PS4)",
+      "cap": "18.50",
+      "status": 200,
+      "warnings": [
+        {
+          "errorId": 12002,
+          "message": "The itemLocationCountry filter value is invalid. For the valid values, refer to the API call documentation.",
+          "parameters": [
+            {
+              "name": "fieldName",
+              "value": "itemLocationCountry"
+            },
+            {
+              "name": "filterValue",
+              "value": "{US}"
+            }
+          ]
+        }
+      ],
+      "results": 4
+    },
+    {
+      "query": "madden nfl 16 (PlayStation 4,PS4)",
+      "cap": "18.50",
+      "status": 200,
+      "warnings": [],
+      "results": 2
+    }
+  ],
+  "checks": [
+    {
+      "query": "madden nfl 16 (PlayStation 4,PS4)",
+      "item_id": "v1|137971160952|0",
+      "bid": "12.00",
+      "bin_price": "25.00",
+      "cap": "18.50",
+      "retained": true,
+      "over_cap_fixed_controls_removed": true,
+      "fixed_controls": 15,
+      "result": "passed"
+    },
+    {
+      "result": "passed",
+      "correct_scalar_country": true,
+      "retained": true
+    }
+  ],
+  "passed": true
+}

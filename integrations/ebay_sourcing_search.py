@@ -9,6 +9,7 @@ from email.utils import parsedate_to_datetime
 import random
 import os
 import time
+from decimal import Decimal, InvalidOperation, ROUND_CEILING
 from typing import Any
 from urllib.parse import quote
 
@@ -25,6 +26,7 @@ from score_sourcing_opportunities import (
     profitability_landed_cap,
     sale_price_reference,
     shipping_quote_status,
+    identity_matching_context,
 )
 from system_detection import detect_system_from_title, normalize_spaces, normalize_system, remove_system_terms
 from title_cleaning import clean_marketplace_title_for_search
@@ -90,6 +92,7 @@ def main() -> int:
     from sourcing_platform_policy import platform_eligibility
     keepa_prices_by_asin = fetch_keepa_price_context_by_asin(supabase, [row.get("asin") for row in seeds])
     matching_context = fetch_matching_context(supabase)
+    detail_matching_context = identity_matching_context(supabase,seeds,matching_context)
     rows_by_item_id: dict[str, dict[str, Any]] = {}
     detail_cache: dict[tuple[str, str], dict[str, Any] | None] = {}
     metrics = empty_metrics()
@@ -116,7 +119,10 @@ def main() -> int:
                 break
             print(f"[{index}/{len(seeds)}:{query_index}/{len(queries)}] {seed['asin']} search: {query}")
             try:
-                items, search_metrics = search_ebay(token, query, settings, args.max_results_per_asin)
+                items, search_metrics = search_ebay(
+                    token, query, settings, args.max_results_per_asin,
+                    max_item_price=search_price_ceiling_for_seed(seed, settings, keepa_prices_by_asin),
+                )
                 add_metrics(metrics, search_metrics)
                 metrics["search_results_returned_count"] += len(items)
             except EbayRateLimitedError as error:
@@ -172,7 +178,7 @@ def main() -> int:
                             detail_plan,
                             detail_cache,
                             viable=lambda payload: not should_reject_summary(candidate_decision(
-                                map_item(seed,payload),seed,settings,keepa_prices_by_asin,matching_context)),
+                                map_item(seed,payload),seed,settings,keepa_prices_by_asin,detail_matching_context)),
                         )
                         add_metrics(metrics, detail_metrics)
                     except EbayRateLimitedError as error:
@@ -197,7 +203,7 @@ def main() -> int:
                         seed,
                         settings,
                         keepa_prices_by_asin,
-                        matching_context,
+                        detail_matching_context,
                     )
                     update_detail_outcome_metrics(metrics, detail_record, summary_decision, final_decision)
                     if should_reject_summary(final_decision):
@@ -481,6 +487,25 @@ def price_context_for_seed(seed: dict[str, Any], settings, keepa_prices_by_asin:
     }
 
 
+def search_price_ceiling_for_seed(seed, settings, keepa_prices_by_asin) -> str | None:
+    """Broad discovery bound only; normal item/bid/shipping checks remain authoritative.
+
+    Search cannot apply a different cap to each buying option. Use the greatest
+    permitted asking price, including Best Offer, and assume no shipping savings.
+    Unknown pricing/configuration leaves discovery unbounded. Round upward so the
+    inclusive API filter never removes a cent-boundary qualifying ask.
+    """
+    pricing = price_context_for_seed(seed, settings, keepa_prices_by_asin)
+    try:
+        cap = Decimal(str(pricing['max_profitable_landed_cost']))
+        percent = Decimal(str(getattr(settings, 'best_offer_min_ask_percent', 60)))
+        if not cap.is_finite() or cap <= 0 or not percent.is_finite() or not 0 < percent <= 100:
+            return None
+        return format((cap / (percent / 100)).quantize(Decimal('0.01'), rounding=ROUND_CEILING), '.2f')
+    except (InvalidOperation, ValueError, TypeError, KeyError):
+        return None
+
+
 def is_allowed_xbox_cross_generation_block(reason: str, diagnostics: dict[str, Any]) -> bool:
     if "platform mismatch" not in str(reason).casefold():
         return False
@@ -690,13 +715,22 @@ def get_access_token() -> str:
     raise EbayTransientError(f"eBay OAuth token request returned {status} after {MAX_HTTP_RETRIES} attempts", metrics)
 
 
-def search_ebay(token: str, query: str, settings, limit: int) -> tuple[list[dict[str, Any]], dict[str, int]]:
+def search_ebay(token: str, query: str, settings, limit: int, *, max_item_price: str | None = None) -> tuple[list[dict[str, Any]], dict[str, int]]:
     filters = [
         "conditionIds:{1000}",
-        f"itemLocationCountry:{{{'|'.join(settings.item_location_countries)}}}",
         f"deliveryCountry:{settings.delivery_country}",
         "buyingOptions:{FIXED_PRICE|AUCTION}",
     ]
+    # eBay accepts one country code, not a set. Multi-country configurations
+    # retain the normal local allowed-country checks without an invalid filter.
+    countries=list(dict.fromkeys(settings.item_location_countries))
+    if len(countries)==1:
+        filters.insert(1,f'itemLocationCountry:{countries[0]}')
+    if max_item_price is not None and os.getenv('MBOP_EBAY_SEARCH_PRICE_BOUNDARY','true').lower() in ('1','true'):
+        ceiling = Decimal(str(max_item_price))
+        if ceiling.is_finite() and ceiling > 0:
+            ceiling = ceiling.quantize(Decimal('0.01'), rounding=ROUND_CEILING)
+            filters.extend([f'price:[..{ceiling:.2f}]', 'priceCurrency:USD'])
     headers = {
         "Authorization": f"Bearer {token}",
         "X-EBAY-C-MARKETPLACE-ID": "EBAY_US",
@@ -733,7 +767,9 @@ def search_ebay(token: str, query: str, settings, limit: int) -> tuple[list[dict
         )
         add_metrics(metrics, call_metrics)
     response.raise_for_status()
-    return response.json().get("itemSummaries", []), metrics
+    observation={'fetchedAt':dt.datetime.now(dt.UTC).isoformat(),'marketplace':'EBAY_US',
+                 'buyer':{'country':settings.buyer_country,'postalCode':settings.buyer_zip,'quantity':1}}
+    return [{**item,'_mbopSearchObservation':observation} for item in response.json().get("itemSummaries", [])], metrics
 
 
 def enrich_item_with_detail(
@@ -811,11 +847,11 @@ def enrich_item_with_detail(
     return merged, record, metrics
 
 
-def get_with_retries(url: str, *, call_type: str, priority=None, **kwargs) -> tuple[requests.Response, dict[str, int]]:
+def get_with_retries(url: str, *, call_type: str, priority=None, bypass_cache=False, **kwargs) -> tuple[requests.Response, dict[str, int]]:
     from ebay_browse_budget import production_budget, EbayQuotaPaused
     budget=production_budget()
     cache_key=budget.cache_key(url,kwargs) if budget and call_type=='detail' else None
-    cached=budget.cached(cache_key) if budget else None
+    cached=budget.cached(cache_key) if budget and not bypass_cache else None
     if cached is not None:
         metrics=empty_call_metrics();metrics['duplicate_detail_calls_prevented_count']=1
         return cached,metrics
