@@ -29,7 +29,7 @@ const db={rpc:async()=>({data:reviews,error:null}),from(table){
    }
    if(selection.includes('sourcing_runs!inner')) {
     assert(filters.some(([method,column])=>method==='lt'&&column==='sourcing_runs.started_at'));
-    assert(filters.some(([method,column])=>method==='neq'&&column==='sourcing_runs.coverage_cycle_id'));
+    // Cycle history excludes its own cycle; Flipmine history spans all earlier runs.
    }
    if(compactDiagnostics&&table==='sourcing_opportunities'&&selection.includes('matching_diagnostics_json:sourcing_list_diagnostics')) {
     assert(selection.includes('edition_policy_version:'),'Compact qualification must request the narrow policy marker');
@@ -56,8 +56,8 @@ const modules=new Map();function load(file){file=resolve(file);if(modules.has(fi
 },out);return out;}
 const route=load(resolve(root,'opportunities/route.ts'));
 const get=reason=>route.GET({url:`https://example.test/api/sourcing/opportunities?status=all&scope=closest_excluded&format=list&limit=50&exclusionReason=${reason}`});
-const all=await get('all');assert.equal(all.status,200,JSON.stringify(all.body));assert.equal(all.body.opportunities.length,50);assert.equal(all.body.summary.total,53);
-const profit=await get('profitability');assert.equal(profit.body.summary.total,1);assert.equal(profit.body.opportunities[0].opportunityId,'opp-51','Find a match beyond first 50');
+const all=await get('all');assert.equal(all.status,200,JSON.stringify(all.body));assert.equal(all.body.opportunities.length,50);assert.equal(all.body.summary.total,52);
+const profit=await get('profitability');assert.equal(profit.body.summary.total,0);assert(!all.body.exclusionOptions.some(o=>o.code==='profitability'));assert(!all.body.opportunities.some(o=>o.opportunityId==='opp-51'));
 const review=await get('review_threshold');assert.equal(review.body.summary.total,51);assert.equal(review.body.opportunities.length,50);
 assert(profit.body.exclusionOptions.some(o=>o.code==='wrong_platform'&&o.count===1));
 const platform=await get('wrong_platform');assert.equal(platform.body.opportunities[0].opportunityId,'opp-52');
@@ -65,12 +65,12 @@ const empty=await get('absent');assert.equal(empty.body.summary.total,0);assert.
 console.log('Actual Closest Excluded GET: full-set filtering before limit, reason counts, review/profitability/other/all/empty passed');
 
 reviews=[{asin:'ASIN0',ebayItemId:'listing-0',actionId:'saved',pairVerdict:'correct',feedback:{queueChoice:'keep_closest',parserAssessment:'correct',sourceAccuracy:'listing_error'}}];
-assert.equal((await get('all')).body.summary.total,53,'Confirmed kept pair must remain in Closest Excluded');
+assert.equal((await get('all')).body.summary.total,52,'Confirmed kept pair must remain in Closest Excluded');
 assert.equal((await get('all')).body.opportunities[0].latestReview.feedback.parserAssessment,'correct');
 reviews[0].feedback.queueChoice='move_buy_list';
-assert.equal((await get('all')).body.summary.total,52,'Promoted pair is removed from Closest Excluded');
+assert.equal((await get('all')).body.summary.total,51,'Promoted pair is removed from Closest Excluded');
 reviews[0].feedback={};
-assert.equal((await get('all')).body.summary.total,52,'Legacy review behavior is preserved');
+assert.equal((await get('all')).body.summary.total,51,'Legacy review behavior is preserved');
 console.log('Explicit keep survives confirmation and reload; move leaves Closest; legacy behavior retained');
 
 reviews=[];
@@ -90,7 +90,7 @@ delete rows[0].matching_diagnostics_json.presentationDecision;
 assert.equal((await get('review_threshold')).body.opportunities[0].exclusionReason.summary,reason.summary,'Legacy fallback also uses actual trace');
 rows[0].matching_diagnostics_json.decisionTrace=[];
 assert((await get('review_threshold')).body.opportunities[0].exclusionReason.summary.includes('did not record a specific matching reason'));
-assert.equal((await get('profitability')).body.opportunities[0].exclusionReason.code,'profitability');
+assert.equal((await get('profitability')).body.summary.total,0);
 console.log('Specific saved review reasons replace generic gate text; multiple reasons, legacy/missing trace and category filters preserved');
 
 // The same pair gets a new opportunity ID in each cycle. Suppress that pair,
@@ -100,11 +100,11 @@ priorRows=[{opportunity_id:'old-pair',asin:'ASIN1',sourcing_ebay_candidates:{eba
  {opportunity_id:'different-listing',asin:'ASIN3',sourcing_ebay_candidates:{ebay_item_id:'another-listing'}}];
 const cycleResult=await route.GET({url:'https://example.test/api/sourcing/opportunities?status=all&scope=closest_excluded&format=list&limit=50&coverageCycleId=cycle-2'});
 assert.equal(cycleResult.status,200,JSON.stringify(cycleResult.body));
-assert.equal(cycleResult.body.summary.total,52);
+assert.equal(cycleResult.body.summary.total,51);
 assert(!cycleResult.body.opportunities.some(row=>row.opportunityId==='opp-1'));
 assert(cycleResult.body.opportunities.some(row=>row.opportunityId==='opp-2'));
 assert(cycleResult.body.opportunities.some(row=>row.opportunityId==='opp-3'));
-assert.equal((await get('all')).body.summary.total,53,'Latest runs retain their existing behavior');
+assert.equal((await get('all')).body.summary.total,52,'Latest runs retain their existing behavior');
 priorRows=[];
 rows[0].matching_diagnostics_json={hard_blocks:['game name mismatch'],static_rules:{identity_comparison:{amazon:{coreGame:'Blazing Angels 2'},ebay:{coreGame:'Blazing Angels'},evidenceDecision:{comparisons:{coreGame:{result:'conflict',reason:'Different installment'}}}}}};
 const identityReason=(await get('game_name_conflict')).body.opportunities.find(row=>row.opportunityId==='opp-0').exclusionReason;
@@ -119,7 +119,7 @@ for (const row of rows.slice(0,2)) {
 listingActions=[{asin:'ASIN0',ebay_item_id:'v1|287652912629|0',action_type:'purchased',created_at:'2026-10-18T00:00:00Z',action_id:'purchase'}];
 const actioned=await get('all');
 assert.equal(actioned.status,200,JSON.stringify(actioned.body));
-assert.equal(actioned.body.summary.total,51,'Actioned listings are removed before summary and row limit');
+assert.equal(actioned.body.summary.total,50,'Actioned listings are removed before summary and row limit');
 assert(!actioned.body.opportunities.some(row=>['opp-0','opp-1'].includes(row.opportunityId)),'A purchase hides duplicate ASIN candidates without relabeling either record');
 assert.equal(rows[1].status,'rejected','Presentation suppression must not alter stored lifecycle status');
 console.log('Actual GET suppresses purchased duplicate listings before counts/limits without mutating lifecycle status.');
@@ -240,3 +240,13 @@ assert.equal(batchResponse.body.opportunities[0].opportunityId,'opp-21','Another
 assert.equal((await batchGet('00000000-0000-0000-0000-000000000000')).body.summary.total,0);
 assert.equal((await get('all')).body.summary.total,beforeBatchFilter,'Returning to Latest retains existing qualification/ranking');
 console.log('Flipmine picker metadata and actual GET: exact batch, reused evaluations, deduplication, pre-limit counts, exclusions, empty batch and reset passed.');
+
+// A different opportunity ID for an earlier ASIN/listing pair must disappear.
+priorRows=[{opportunity_id:'prior-flipmine-evaluation',asin:rows[20].asin,sourcing_ebay_candidates:{ebay_item_id:rows[20].ebay_item_id}}];
+batchResponse=await batchGet(tabA);
+assert.equal(batchResponse.body.summary.total,1);
+assert.equal(batchResponse.body.opportunities[0].opportunityId,'opp-22');
+assert.equal(batchResponse.body.exclusionOptions.reduce((n,o)=>n+o.count,0),1);
+assert.equal(rows[20].status,'rejected');
+priorRows=[];
+console.log('Flipmine prior-run pair suppression happens before counts, options and limits.');

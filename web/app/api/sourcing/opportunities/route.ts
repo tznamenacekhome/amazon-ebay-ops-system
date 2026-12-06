@@ -434,6 +434,21 @@ async function getOpportunities(request: NextRequest) {
     const priorPairs = await fetchPriorCycleListingKeys(rows, selectedCoverageCycle);
     rows = rows.filter(row => !priorPairs.has(opportunityListingKey(row) ?? ""));
   }
+  if (scope === "closest_excluded" && !selectedCoverageCycle) {
+    const batch = flipmineTabId
+      ? flipmineBatches.find(batch => batch.tabId === flipmineTabId)
+      : [...flipmineBatches].sort((a, b) => (b.startedAt ?? "").localeCompare(a.startedAt ?? ""))[0];
+    if (batch?.startedAt) {
+      const membership = new Set(tabOpportunityIds ?? await flipmineOpportunityIds(batch.tabId));
+      const candidates = rows.filter(row => membership.has(row.opportunity_id));
+      const priorPairs = await fetchPriorCycleListingKeys(candidates, { coverageCycleId: null, startedAt: batch.startedAt });
+      rows = rows.filter(row => {
+        const isFlipmine = row.sourcing_ebay_candidates?.source_tags?.includes("flipmine");
+        if (!flipmineTabId && !isFlipmine) return true;
+        return membership.has(row.opportunity_id) && !priorPairs.has(opportunityListingKey(row) ?? "");
+      });
+    }
+  }
   const closestExcludedContext = scope === "closest_excluded"
     ? await buildClosestExcludedContext(rows)
     : null;
@@ -442,7 +457,10 @@ async function getOpportunities(request: NextRequest) {
     : [];
   if (!businessMode) rows = rows.filter(platformOpportunityAllowed);
   let eligibleRows = scope === "closest_excluded"
-    ? qualifyingClosestExcludedRows.filter(platformOpportunityAllowed)
+    ? qualifyingClosestExcludedRows.filter(platformOpportunityAllowed).filter(row => {
+        const reason = closestExcludedReason(row);
+        return reason.code !== "profitability" && reason.category !== "profitability" && reason.severity !== "profitability";
+      })
     : businessMode ? rows.filter(row=>businessReasonFor(row)!==null) : rows.filter(isPresentationEligibleOpportunity);
   if (businessMode && eligibleRows.length) {
     const eligibleById=new Map(eligibleRows.map(row=>[row.opportunity_id,row]));
@@ -1123,20 +1141,21 @@ function explainExclusion(reason: ExclusionReason, row: OpportunityRow): Exclusi
 // Compare stable ASIN/listing identities across cycle-specific opportunity IDs.
 // Narrow by current ASINs and paginate identity columns only.
 async function fetchPriorCycleListingKeys(
-  rows: OpportunityRow[], cycle: { coverageCycleId: string; startedAt: string | null },
+  rows: OpportunityRow[], cycle: { coverageCycleId: string | null; startedAt: string | null },
 ) {
   const keys = new Set<string>();
   const wanted = new Set(rows.map(opportunityListingKey).filter(Boolean));
   const asins = [...new Set(rows.map(row => row.asin).filter(Boolean))];
   for (let index = 0; index < asins.length; index += 75) {
     for (let start = 0; ; start += 1000) {
-      const { data, error } = await supabase.from("sourcing_opportunities")
+      let query = supabase.from("sourcing_opportunities")
         .select("opportunity_id,asin,sourcing_runs!inner(coverage_cycle_id,started_at),sourcing_ebay_candidates(ebay_item_id,ebay_legacy_item_id,ebay_item_web_url)")
         .in("asin", asins.slice(index, index + 75))
-        .neq("sourcing_runs.coverage_cycle_id", cycle.coverageCycleId)
         .lt("sourcing_runs.started_at", cycle.startedAt!)
         .order("opportunity_id").range(start, start + 999);
-      if (error) throw new Error(`Prior cycle match history: ${error.message}`);
+      if (cycle.coverageCycleId) query = query.neq("sourcing_runs.coverage_cycle_id", cycle.coverageCycleId);
+      const { data, error } = await query;
+      if (error) throw new Error(`Prior run match history: ${error.message}`);
       const page = (data ?? []) as unknown as OpportunityRow[];
       for (const row of page) {
         const key = opportunityListingKey(row);
