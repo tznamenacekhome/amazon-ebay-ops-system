@@ -230,20 +230,19 @@ export async function GET(request: Request) {
 }
 
 function suppressDerivedCandidatesCoveredByEbayCase(cases: ProblemCase[]) {
-  const supplierOrdersWithEbayCases = new Set(
+  const purchaseItemsWithEbayCases = new Set(
     cases
       .filter((row) => row.is_open)
       .filter((row) => row.problem_source === "ebay_return_sync" || row.problem_source === "ebay_inquiry_sync")
-      .map((row) => row.supplier_order_id)
-      .filter((orderId): orderId is string => Boolean(orderId)),
+      .map((row) => row.purchase_item_id)
+      .filter((itemId): itemId is string => Boolean(itemId)),
   );
 
-  if (supplierOrdersWithEbayCases.size === 0) return cases;
+  if (purchaseItemsWithEbayCases.size === 0) return cases;
 
   return cases.filter((row) => {
     if (row.problem_source !== "derived_order_problem") return true;
-    if (!row.supplier_order_id) return true;
-    return !supplierOrdersWithEbayCases.has(row.supplier_order_id);
+    return !purchaseItemsWithEbayCases.has(row.purchase_item_id);
   });
 }
 

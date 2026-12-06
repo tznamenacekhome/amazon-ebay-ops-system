@@ -350,13 +350,14 @@ def build_purchase_line_index(supabase, lookback_days: int) -> dict[tuple[str, s
 
     index: dict[tuple[str, str], dict[str, Any]] = {}
     for purchase in purchases:
-        purchase_item = select_problem_item(items_by_purchase_id.get(purchase["purchase_id"], []))
-        if not purchase_item:
-            continue
+        items = items_by_purchase_id.get(purchase["purchase_id"], [])
         for line in raw_order_lines(purchase.get("raw_import_json") or {}):
             item_id = clean_text(nested(line, "Item", "Item", "ItemID"))
             transaction_id = clean_text(line.get("TransactionID"))
             if not item_id or not transaction_id:
+                continue
+            purchase_item = match_problem_item(items, item_id, transaction_id)
+            if not purchase_item:
                 continue
             index[(item_id, transaction_id)] = {
                 "purchase_id": purchase["purchase_id"],
@@ -396,7 +397,7 @@ def fetch_items_by_purchase_id(
     for chunk in chunks(purchase_ids, 500):
         response = (
             supabase.table("purchase_items")
-            .select("item_id,purchase_id,current_status,manual_split_child,received_date")
+            .select("item_id,purchase_id,supplier_sku,raw_import_json,current_status,manual_split_child,manual_split_parent_item_id,received_date")
             .in_("purchase_id", chunk)
             .execute()
         )
@@ -983,66 +984,26 @@ def find_existing_case(supabase, mapped: dict[str, Any]) -> dict[str, Any] | Non
         "ebay_return_id,ebay_case_id,return_tracking_number,label_available_at,"
         "return_tracking_status,seller_received_return_at"
     )
-    response = (
-        supabase.table("order_problem_cases")
-        .select(select_fields)
-        .eq("purchase_item_id", mapped["purchase_item_id"])
-        .eq("is_open", True)
-        .limit(1)
-        .execute()
-    )
+    # Provider artifact identity wins; order identity never identifies an item.
+    # A historically misassigned artifact is remapped through the correct item's
+    # existing episode, then close_duplicate_ebay_cases preserves the old history.
+    for column in ("ebay_return_id", "ebay_inquiry_id", "ebay_case_id"):
+        value = mapped.get(column)
+        if not value:
+            continue
+        response = (supabase.table("order_problem_cases").select(select_fields + ",purchase_item_id,ebay_inquiry_id")
+                    .eq(column, value).eq("purchase_item_id", mapped["purchase_item_id"]).limit(1).execute())
+        if response.data:
+            return response.data[0]
+
+    response = (supabase.table("order_problem_cases").select(select_fields + ",purchase_item_id,ebay_inquiry_id")
+                .eq("purchase_item_id", mapped["purchase_item_id"]).eq("is_open", True).limit(1).execute())
     if response.data:
-        return response.data[0]
-
-    supplier_order_id = mapped.get("supplier_order_id")
-    if supplier_order_id:
-        response = (
-            supabase.table("order_problem_cases")
-            .select(select_fields)
-            .eq("supplier_order_id", supplier_order_id)
-            .eq("is_open", True)
-            .in_("workflow_state", ["return_opened", "return_needed", "refund_pending"])
-            .limit(1)
-            .execute()
-        )
-        if response.data:
-            return response.data[0]
-
-    return_id = mapped.get("ebay_return_id")
-    if return_id:
-        response = (
-            supabase.table("order_problem_cases")
-            .select(select_fields)
-            .eq("ebay_return_id", return_id)
-            .limit(1)
-            .execute()
-        )
-        if response.data:
-            return response.data[0]
-
-    inquiry_id = mapped.get("ebay_inquiry_id")
-    if inquiry_id:
-        response = (
-            supabase.table("order_problem_cases")
-            .select(select_fields)
-            .eq("ebay_inquiry_id", inquiry_id)
-            .limit(1)
-            .execute()
-        )
-        if response.data:
-            return response.data[0]
-
-    case_id = mapped.get("ebay_case_id")
-    if case_id:
-        response = (
-            supabase.table("order_problem_cases")
-            .select(select_fields)
-            .eq("ebay_case_id", case_id)
-            .limit(1)
-            .execute()
-        )
-        if response.data:
-            return response.data[0]
+        existing = response.data[0]
+        for column in ("ebay_return_id", "ebay_inquiry_id"):
+            if mapped.get(column) and existing.get(column) and mapped[column] != existing[column]:
+                raise ValueError(f"Conflicting {column} for purchase item {mapped['purchase_item_id']}; refusing to replace another artifact")
+        return existing
 
     return None
 
@@ -1182,20 +1143,55 @@ def find_purchase_item_for_return(
 ) -> dict[str, Any] | None:
     rows = (
         supabase.table("purchase_items")
-        .select("item_id,current_status,received_date,manual_split_child")
+        .select("item_id,supplier_sku,raw_import_json,current_status,received_date,manual_split_child,manual_split_parent_item_id")
         .eq("purchase_id", purchase_id)
         .execute()
     ).data or []
     if not rows:
         return None
 
+    identity = nested(return_row, "creationInfo", "item") or nested(return_row, "_searchSummary", "creationInfo", "item") or {}
+    item_id = clean_text(identity.get("itemId") or return_row.get("itemId"))
+    transaction_id = clean_text(identity.get("transactionId") or return_row.get("transactionId"))
+    matches = matching_purchase_items(rows, item_id, transaction_id)
+    if not matches:
+        LOGGER.warning("Return %s has no unambiguous purchase line in purchase %s", return_row.get("returnId"), purchase_id)
+        return None
     active_problem_items = fetch_open_problem_item_ids(supabase, purchase_id)
-    if active_problem_items:
-        for row in rows:
-            if row.get("item_id") in active_problem_items:
-                return row
+    active_matches = [row for row in matches if row.get("item_id") in active_problem_items]
+    return select_problem_item(active_matches or matches)
 
-    return select_problem_item(rows)
+
+def matching_purchase_items(items: list[dict[str, Any]], item_id: str | None, transaction_id: str | None) -> list[dict[str, Any]]:
+    """Match provider line identity before applying split/workflow preferences."""
+    if not item_id:
+        # Legacy single-item orders remain supported. Multi-item orders need IDs.
+        return items if len(items) == 1 else []
+    matches = []
+    for item in items:
+        raw = item.get("raw_import_json") or {}
+        line = raw.get("Transaction") or raw
+        line = line.get("Transaction") or line
+        sku = clean_text(item.get("supplier_sku")) or ""
+        raw_item = nested(line, "Item", "Item", "ItemID") or nested(line, "Item", "ItemID")
+        raw_transaction = clean_text(line.get("TransactionID"))
+        exact_sku = bool(transaction_id and sku == f"{item_id}-{transaction_id}")
+        raw_match = str(raw_item or "") == item_id and (not transaction_id or raw_transaction == transaction_id)
+        item_only_sku = not transaction_id and (sku == item_id or sku.startswith(f"{item_id}-"))
+        if exact_sku or raw_match or item_only_sku:
+            matches.append(item)
+    if not matches:
+        return []
+    matched_ids = {row["item_id"] for row in matches}
+    matches.extend(row for row in items if row.get("manual_split_parent_item_id") in matched_ids and row not in matches)
+    # A parent and its manual split children share a source line; unrelated
+    # purchase lines with ambiguous item-only evidence must remain unresolved.
+    roots = {row.get("manual_split_parent_item_id") or row["item_id"] for row in matches}
+    return matches if len(roots) == 1 else []
+
+
+def match_problem_item(items: list[dict[str, Any]], item_id: str | None, transaction_id: str | None) -> dict[str, Any] | None:
+    return select_problem_item(matching_purchase_items(items, item_id, transaction_id))
 
 
 def fetch_open_problem_item_ids(supabase, purchase_id: str) -> set[str]:

@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+const source=readFileSync(new URL('./route.ts',import.meta.url),'utf8');
+const start=source.indexOf('function suppressDerivedCandidatesCoveredByEbayCase(');
+const end=source.indexOf('\nfunction parseProblemQuery',start);
+const js=ts.transpileModule(source.slice(start,end),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+const suppress=new Function(`${js}; return suppressDerivedCandidatesCoveredByEbayCase;`)();
+const provider={purchase_item_id:'one',supplier_order_id:'shared-order',is_open:true,problem_source:'ebay_return_sync'};
+const derived=item=>({purchase_item_id:item,supplier_order_id:'shared-order',is_open:true,problem_source:'derived_order_problem'});
+assert.deepEqual(suppress([provider,derived('one'),derived('two')]),[provider,derived('two')]);
+assert.deepEqual(suppress([{...provider,is_open:false},derived('one')]),[{...provider,is_open:false},derived('one')]);
+assert.deepEqual(suppress([{...provider,problem_source:'ebay_inquiry_sync'},derived('two')]),[{...provider,problem_source:'ebay_inquiry_sync'},derived('two')]);
+console.log('Order Problems suppresses derived problems by item, preserving other lines in the same order.');
