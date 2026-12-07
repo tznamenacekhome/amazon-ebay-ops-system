@@ -264,6 +264,15 @@ Carrier/status syncs must not downgrade workflow-owned statuses.
   Marking a row valid or confirming exclusion records evidence only; it must
   not purchase, bid, submit offers, message sellers, or reopen historical rows.
 
+- Explicit sourcing dismissals for `incomplete_product` or `packaging_damage`
+  suppress the physical eBay listing across duplicate ASIN proposals. They also
+  suppress new parent listing IDs with the same ASIN, seller username and exact
+  title (case/whitespace normalized). This applies before counts/ranking/limits
+  to Catalog and Flipmine Buy List and Closest Excluded. Other sellers, different
+  ASINs/titles and ambiguous variation selections must not be inferred equivalent.
+  Identity confirmations do not clear these physical condition exclusions;
+  dismissed/purchased history remains visible.
+
 ## Receiving
 
 - Purchases workflow and receiving workflow are separate.
