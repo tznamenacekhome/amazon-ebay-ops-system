@@ -250,3 +250,19 @@ assert.equal(batchResponse.body.exclusionOptions.reduce((n,o)=>n+o.count,0),1);
 assert.equal(rows[20].status,'rejected');
 priorRows=[];
 console.log('Flipmine prior-run pair suppression happens before counts, options and limits.');
+
+// Condition dismissals carry across a seller's exact-title relistings, before
+// counts, reasons and limits in the actual catalog Closest Excluded handler.
+const savedSeller=rows[20].sourcing_ebay_candidates.seller_username;
+const savedTitle=rows[20].sourcing_ebay_candidates.ebay_title;
+rows[20].sourcing_ebay_candidates.seller_username='relisting-seller';
+rows[20].sourcing_ebay_candidates.ebay_title='Same sealed game';
+const conditionCycleGet=()=>route.GET({url:'https://example.test/api/sourcing/opportunities?scope=closest_excluded&status=all&format=list&coverageCycleId=cycle-2&limit=250'});
+const conditionBefore=await conditionCycleGet();
+listingActions=[{asin:rows[20].asin,ebay_item_id:'v1|111111111111|0',action_type:'dismissed',dismiss_reason:'incomplete_product',sourcing_ebay_candidates:{ebay_item_id:'v1|111111111111|0',seller_username:'relisting-seller',ebay_title:'Same sealed game'}}];
+const conditionAfter=await conditionCycleGet();
+assert.equal(conditionAfter.body.summary.total,conditionBefore.body.summary.total-1);
+assert(!conditionAfter.body.opportunities.some(row=>row.opportunityId==='opp-20'));
+assert.equal(conditionAfter.body.exclusionOptions.reduce((n,o)=>n+o.count,0),conditionAfter.body.summary.total);
+listingActions=[];rows[20].sourcing_ebay_candidates.seller_username=savedSeller;rows[20].sourcing_ebay_candidates.ebay_title=savedTitle;
+console.log('Actual GET suppresses condition-dismissed relistings before closest-excluded counts, reason options and limits.');
