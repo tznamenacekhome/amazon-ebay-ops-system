@@ -1,4 +1,4 @@
-﻿# Opportunities performance review, December 7, 2026
+# Opportunities performance review, December 7, 2026
 
 ## What changed
 
@@ -14,8 +14,12 @@ Single before/after samples from a local Node process invoking the actual API ha
 
 | Request | Cold before | Cold after | Database calls | Database response bytes | Warm after |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Buy List, All Open, 0 qualifying rows | 4.39 s | 2.85 s | 31 to 22 | 2,181,730 to 2,090,050 | 67 ms |
-| Latest completed Flipmine tab, 2 Closest Excluded opportunities | 5.65 s | 1.56 s | 40 to 19 | 9,035,525 to 987,239 | 81 ms |
+| Buy List, All Open, 0 qualifying rows | 4.39 s | 2.70 s | 31 to 22 | 2,181,730 to 2,090,050 | 82 ms |
+| Latest completed Flipmine tab, 2 Closest Excluded opportunities | 5.65 s | 1.08 s | 40 to 18 | 9,035,525 to 270,926 | 66 ms |
+| Latest catalog cycle, 4 rows | 8.61 s | 2.80 s | 57 to 35 | 13,621,849 to 4,136,664 | |
+| Latest completed Flipmine tab, 2 rows | 5.15 s | 1.64 s | 49 to 29 | 9,109,117 to 361,839 | |
+
+The two populated lists produced identical ordered row payloads before and after. The catalog profile identified paginated prior ASIN/listing history as the main cost. The route now applies its row-local platform, review, presentation and profitability rules before querying that history, then checks prior listings and actions for surviving candidates. The prior lookup requests only the ASIN and listing identity and still checks earlier runs even outside the picker window. The direct presentation guard checks membership without hydrating historical cycle metadata.
 
 Both warm server reads made one freshness RPC. A same-revision browser hit reuses the view locally. Cold Buy List with zero results is a useful lower bound on work done before qualification. Results for populated or different runs will vary.
 
@@ -27,4 +31,4 @@ Both warm server reads made one freshness RPC. A same-revision browser hit reuse
 
 ## Verification
 
-The targeted route, cache, run-count queue, hook and import-status regressions passed, including unchanged and changed revisions, operator actions, tab membership, count/list parity and 70 picker entries retaining the Buy List. TypeScript and the local production build passed. Of 36 sourcing test files, 34 passed in the broader invocation. The adjudication integration test requires a separately provisioned disposable database container, and the historical offline review-routing replay lacks the current latest-runs query in its capture.
+The targeted route, cache, run-count queue, hook and import-status regressions passed, including unchanged and changed revisions, operator actions, tab membership, count/list parity and 70 picker entries retaining the Buy List. TypeScript and the local production build passed. 35 of 36 sourcing test files passed, including the standalone adjudication integration against its disposable PostgreSQL container. The historical offline review-routing replay lacks the current latest-runs query in its capture. The same failure reproduced on the prior production code.

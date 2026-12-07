@@ -8,6 +8,7 @@ const require=createRequire(import.meta.url),root=dirname(fileURLToPath(import.m
 const rows=Array.from({length:53},(_,i)=>({opportunity_id:`opp-${i}`,candidate_id:`candidate-${i}`,asin:`ASIN${i}`,ebay_item_id:`listing-${i}`,status:'rejected',opportunity_type:'review',score:100-i,profit:i===51?-1:10,matching_diagnostics_json:i===52?{hard_blocks:['wrong platform']}:{recommendation:'Review'},sourcing_seed_asins:{asin:`ASIN${i}`,amazon_title:'Game',source_mode:'recent_sales',raw_context_json:{inferred_system:'PS 3'}},sourcing_ebay_candidates:{ebay_item_id:`listing-${i}`,ebay_title:'Game listing',listing_status:'active',display_price:{currency:'USD'},display_shipping:[]}}));
 let reviews=[];
 let priorRows=[];
+let priorLookupAsins=[];
 let listingActions=[];
 let flipmineRows=[];
 let flipmineTabs=[];
@@ -37,6 +38,7 @@ const db={rpc:async()=>({data:reviews,error:null}),from(table){
     if(method==='in'&&column==='opportunity_id')data=data.filter(row=>value.includes(row.opportunity_id));
    }
    if(selection.includes('sourcing_runs!inner')) {
+    priorLookupAsins.push(...filters.find(([method,column])=>method==='in'&&column==='asin')[2]);
     assert(filters.some(([method,column])=>method==='lt'&&column==='sourcing_runs.started_at'));
     // Cycle history excludes its own cycle; Flipmine history spans all earlier runs.
    }
@@ -110,6 +112,8 @@ priorRows=[{opportunity_id:'old-pair',asin:'ASIN1',sourcing_ebay_candidates:{eba
 const cycleResult=await route.GET({url:'https://example.test/api/sourcing/opportunities?status=all&scope=closest_excluded&format=list&limit=50&coverageCycleId=cycle-2'});
 assert.equal(cycleResult.status,200,JSON.stringify(cycleResult.body));
 assert.equal(cycleResult.body.summary.total,51);
+assert(priorLookupAsins.includes('ASIN1'));
+assert(!priorLookupAsins.includes('ASIN51'),'Rows excluded on profitability do not trigger historical listing scans');
 assert(!cycleResult.body.opportunities.some(row=>row.opportunityId==='opp-1'));
 assert(cycleResult.body.opportunities.some(row=>row.opportunityId==='opp-2'));
 assert(cycleResult.body.opportunities.some(row=>row.opportunityId==='opp-3'));

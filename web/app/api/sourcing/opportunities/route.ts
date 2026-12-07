@@ -230,7 +230,7 @@ type PresentationMetadata = {
 
 type OpportunityScope = "all_open" | "new_this_run" | "prior_unreviewed" | "closest_excluded";
 type ClosestExcludedContext = {
-  presentationByOpportunityId: Map<string, PresentationMetadata>;
+  presentedOpportunityIds: Set<string>;
   actionedOpportunityIds: Set<string>;
   presentedListingKeys: Set<string>;
 };
@@ -455,6 +455,17 @@ async function getOpportunities(request: NextRequest) {
     });
   }
   const businessReasonFor=(row:OpportunityRow)=>reviewFor(row)?.feedback?.queueChoice === "keep_closest" ? null : businessExclusion(row,reviewFor(row),activeSuppressionByAsin.get(row.asin?.toUpperCase()),blockedAsins.has(row.asin?.toUpperCase()));
+  // History checks are existential per ASIN/listing pair. Rows already
+  // rejected by stored decisions cannot affect another pair's eligibility.
+  if (scope === "closest_excluded") {
+    rows = rows.filter(row => {
+      const review = reviewFor(row);
+      if (review?.actionId && review.feedback?.queueChoice !== "keep_closest") return false;
+      if (!platformOpportunityAllowed(row) || !isClosestExcludedCandidate(row)) return false;
+      const reason = closestExcludedReason(row);
+      return reason.code !== "profitability" && reason.category !== "profitability" && reason.severity !== "profitability";
+    });
+  }
   if (selectedCoverageCycle?.startedAt) {
     const priorPairs = await fetchPriorCycleListingKeys(rows, selectedCoverageCycle);
     rows = rows.filter(row => !priorPairs.has(opportunityListingKey(row) ?? ""));
@@ -474,18 +485,13 @@ async function getOpportunities(request: NextRequest) {
       });
     }
   }
-  const closestExcludedContext = scope === "closest_excluded"
-    ? await buildClosestExcludedContext(rows)
-    : null;
-  const qualifyingClosestExcludedRows = scope === "closest_excluded"
-    ? rows.filter((row) => { const keep = reviewFor(row)?.feedback?.queueChoice === "keep_closest"; return (keep || !reviewFor(row)?.actionId) && isClosestExcludedCandidate(row, closestExcludedContext, keep); })
-    : [];
-  if (!businessMode) rows = rows.filter(platformOpportunityAllowed);
-  let eligibleRows = scope === "closest_excluded"
-    ? qualifyingClosestExcludedRows.filter(platformOpportunityAllowed).filter(row => {
-        const reason = closestExcludedReason(row);
-        return reason.code !== "profitability" && reason.category !== "profitability" && reason.severity !== "profitability";
-      })
+  if (scope === "closest_excluded") {
+    const context = await buildClosestExcludedContext(rows);
+    rows = rows.filter(row => passesClosestExcludedHistory(row, context, reviewFor(row)?.feedback?.queueChoice === "keep_closest"));
+  } else if (!businessMode) {
+    rows = rows.filter(platformOpportunityAllowed);
+  }
+  let eligibleRows = scope === "closest_excluded" ? rows
     : businessMode ? rows.filter(row=>businessReasonFor(row)!==null) : rows.filter(isPresentationEligibleOpportunity);
   if (businessMode && eligibleRows.length) {
     const eligibleById=new Map(eligibleRows.map(row=>[row.opportunity_id,row]));
@@ -1054,21 +1060,21 @@ function isPresentationEligibleOpportunity(row: OpportunityRow) {
   return !(row.ai_flags ?? []).some((flag) => String(flag).startsWith("Blocked:"));
 }
 
-function isClosestExcludedCandidate(row: OpportunityRow, context: ClosestExcludedContext | null, keepReviewed = false) {
+function isClosestExcludedCandidate(row: OpportunityRow) {
   if (!editionNearMissAllowed(row.matching_diagnostics_json, row.sourcing_ebay_candidates?.listing_status, row.edition_policy_version)) return false;
   if (isActionedOrPresentedStatus(row.status)) {
     return false;
   }
   if (!row.matching_diagnostics_json || !isRecord(row.matching_diagnostics_json)) return false;
   if (isObviousLowValueExclusion(row)) return false;
-  if (context) {
-    const presentation = context.presentationByOpportunityId.get(row.opportunity_id);
-    if ((presentation?.presentationCount ?? 0) > 0) return false;
-    if (!keepReviewed && context.actionedOpportunityIds.has(row.opportunity_id)) return false;
-    const listingKey = opportunityListingKey(row);
-    if (listingKey && context.presentedListingKeys.has(listingKey)) return false;
-  }
   return !isPresentationEligibleOpportunity(row) || row.status === "rejected";
+}
+
+function passesClosestExcludedHistory(row: OpportunityRow, context: ClosestExcludedContext, keepReviewed: boolean) {
+  if (context.presentedOpportunityIds.has(row.opportunity_id)) return false;
+  if (!keepReviewed && context.actionedOpportunityIds.has(row.opportunity_id)) return false;
+  const listingKey = opportunityListingKey(row);
+  return !listingKey || !context.presentedListingKeys.has(listingKey);
 }
 
 function isActionedOrPresentedStatus(status: string | null | undefined) {
@@ -1088,12 +1094,12 @@ function isActionedOrPresentedStatus(status: string | null | undefined) {
 
 async function buildClosestExcludedContext(rows: OpportunityRow[]): Promise<ClosestExcludedContext> {
   const opportunityIds = rows.map((row) => row.opportunity_id).filter(Boolean);
-  const [presentationByOpportunityId, actionedOpportunityIds, presentedListingKeys] = await Promise.all([
-    fetchPresentationMetadataByOpportunityId(opportunityIds, new Set()),
+  const [presentedOpportunityIds, actionedOpportunityIds, presentedListingKeys] = await Promise.all([
+    fetchPresentedOpportunityIds(opportunityIds),
     fetchActionedOpportunityIds(opportunityIds),
     fetchPresentedListingKeys(rows),
   ]);
-  return { presentationByOpportunityId, actionedOpportunityIds, presentedListingKeys };
+  return { presentedOpportunityIds, actionedOpportunityIds, presentedListingKeys };
 }
 
 async function fetchActionedOpportunityIds(opportunityIds: string[]) {
@@ -1193,7 +1199,7 @@ async function fetchPriorCycleListingKeys(
   for (let index = 0; index < asins.length; index += 75) {
     for (let start = 0; ; start += 1000) {
       let query = supabase.from("sourcing_opportunities")
-        .select("opportunity_id,asin,sourcing_runs!inner(coverage_cycle_id,started_at),sourcing_ebay_candidates(ebay_item_id,ebay_legacy_item_id,ebay_item_web_url)")
+        .select("asin,sourcing_runs!inner(),sourcing_ebay_candidates(ebay_item_id,ebay_legacy_item_id,ebay_item_web_url)")
         .in("asin", asins.slice(index, index + 75))
         .lt("sourcing_runs.started_at", cycle.startedAt!)
         .order("opportunity_id").range(start, start + 999);
