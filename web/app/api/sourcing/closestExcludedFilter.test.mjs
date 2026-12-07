@@ -12,14 +12,22 @@ let listingActions=[];
 let flipmineRows=[];
 let flipmineTabs=[];
 let compactDiagnostics=false;
-const cycles=[{coverage_cycle_id:'cycle-2',cycle_number:2,status:'completed',started_at:'2026-10-15T00:00:00Z'}];
+const realDateNow=Date.now;
+Date.now=()=>Date.parse('2026-11-28T00:00:00Z');
+let queriedTables=[];
+const cycles=[{coverage_cycle_id:'cycle-2',cycle_number:2,status:'completed',started_at:'2026-11-25T00:00:00Z'}];
 const db={rpc:async()=>({data:reviews,error:null}),from(table){
+ queriedTables.push(table);
  let selection='',filters=[];
  const query=new Proxy({}, {get(_,method){
   if(method==='then')return done=>{
    let data=table==='sourcing_opportunities'?(selection.includes('sourcing_runs!inner')?priorRows:rows):
      table==='sourcing_coverage_cycles'?cycles:table==='sourcing_runs'?[{sourcing_run_id:'run-2',coverage_cycle_id:'cycle-2'}]:
      table==='sourcing_actions'?(listingActions.length?listingActions:reviews.length?[{opportunity_id:'opp-0',action_type:'matching_feedback'}]:[]):table==='sourcing_flipmine_rows'?flipmineRows:table==='sourcing_flipmine_tabs'?flipmineTabs:[];
+   if(['sourcing_coverage_cycles','sourcing_flipmine_tabs'].includes(table)) {
+    for(const [method,column,value] of filters) if(method==='gte')data=data.filter(row=>row[column]&&row[column]>=value);
+    data=[...data].sort((a,b)=>(b.started_at??'').localeCompare(a.started_at??''));
+   }
    if(table==='sourcing_flipmine_rows') for(const [method,column,value] of filters) {
     if(method==='eq'&&column==='tab_id')data=data.filter(row=>row.tab_id===value);
    }
@@ -233,7 +241,7 @@ assert.equal(batchResponse.body.summary.total,2,'Batch membership is counted bef
 assert.equal(batchResponse.body.opportunities.length,1);
 assert.equal(batchResponse.body.opportunities[0].opportunityId,'opp-20','Reused evaluations remain visible through original source-tab membership');
 assert.equal(batchResponse.body.exclusionOptions.reduce((n,o)=>n+o.count,0),2);
-assert.deepEqual(batchResponse.body.flipmineBatches.map(b=>[b.tabId,b.tabName,b.status]),[[tabA,'Sheet1','completed'],[tabB,'Sheet2','partial']]);
+assert.deepEqual(batchResponse.body.flipmineBatches.map(b=>[b.tabId,b.tabName,b.status]),[[tabB,'Sheet2','partial'],[tabA,'Sheet1','completed']]);
 batchResponse=await batchGet(tabB);
 assert.equal(batchResponse.body.summary.total,1);
 assert.equal(batchResponse.body.opportunities[0].opportunityId,'opp-21','Another batch cannot leak into the selected import');
@@ -270,3 +278,31 @@ assert(!conditionAfter.body.opportunities.some(row=>row.opportunityId==='opp-20'
 assert.equal(conditionAfter.body.exclusionOptions.reduce((n,o)=>n+o.count,0),conditionAfter.body.summary.total);
 listingActions=[];rows[20].ebay_item_id=savedListing;rows[20].sourcing_ebay_candidates.ebay_item_id=savedCandidateListing;rows[20].sourcing_ebay_candidates.seller_username=savedSeller;rows[20].sourcing_ebay_candidates.ebay_title=savedTitle;
 console.log('Actual GET suppresses condition-dismissed relistings before closest-excluded counts, reason options and limits.');
+
+// Counts must match the normal full eligible set, not just visible rows.
+for(const query of ['coverageCycleId=cycle-2',`flipmineTabId=${tabA}`,`flipmineTabId=${tabB}`]) {
+ const normal=await route.GET({url:`https://example.test/api/sourcing/opportunities?scope=closest_excluded&status=all&format=list&limit=50&${query}`});
+ queriedTables=[];
+ const count=await route.GET({url:`https://example.test/api/sourcing/opportunities?scope=closest_excluded&status=all&format=run-count&limit=50&${query}`});
+ assert.equal(count.status,200,JSON.stringify(count.body));
+ assert.equal(count.body.summary.total,normal.body.summary.total,query+' count/table parity');
+ assert(!('opportunities' in count.body));
+ assert(!queriedTables.includes('amazon_sales_profitability'),'Count does not enrich last-sale display data');
+}
+const beforeCycles=[...cycles],beforeTabs=[...flipmineTabs];
+cycles.push({coverage_cycle_id:'expired',cycle_number:1,status:'completed',started_at:'2026-11-20T23:59:59Z'});
+cycles.push({coverage_cycle_id:'boundary',cycle_number:1,status:'completed',started_at:'2026-11-21T00:00:00Z'});
+flipmineTabs.push({tab_id:'old-tab',tab_name:'Old',status:'completed',started_at:'2026-11-20T00:00:00Z'});
+queriedTables=[];
+const picker=await route.GET({url:'https://example.test/api/sourcing/opportunities?format=run-options'});
+assert.equal(picker.status,200,JSON.stringify(picker.body));
+assert.deepEqual(picker.body.coverageCycles.map(row=>row.coverageCycleId),['cycle-2','boundary']);
+assert.deepEqual(picker.body.flipmineBatches.map(row=>row.tabId),[tabB,tabA]);
+assert(!queriedTables.includes('sourcing_opportunities'),'Picker metadata does not load listing evidence');
+const defaultRun=await route.GET({url:'https://example.test/api/sourcing/opportunities?scope=closest_excluded&status=all&format=run-count&limit=50&latestCatalog=1'});
+assert.equal(defaultRun.body.selectedCoverageCycleId,'cycle-2','Default is latest catalog cycle, not latest Flipmine import');
+cycles.splice(0,cycles.length);
+const noCatalog=await route.GET({url:'https://example.test/api/sourcing/opportunities?scope=closest_excluded&status=all&format=run-count&limit=50&latestCatalog=1'});
+assert.equal(noCatalog.body.summary.total,0);assert.equal(noCatalog.body.selectedCoverageCycleId,null);
+cycles.push(...beforeCycles);flipmineTabs=beforeTabs;Date.now=realDateNow;
+console.log('Run picker: exact count/list parity, lightweight counts, metadata-only loading, rolling seven-day boundary, newest catalog default and empty catalog passed.');

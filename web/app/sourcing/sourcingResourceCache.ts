@@ -4,7 +4,7 @@ import { sourcingRequest } from "./sourcingRequest";
 
 type Stored = { text: string; status: number };
 export const sourcingTabUrls = [
-  "/api/sourcing/opportunities?status=all&type=all&limit=50&scope=closest_excluded&format=list",
+  "/api/sourcing/opportunities?status=all&type=all&limit=50&scope=closest_excluded&format=list&latestCatalog=1",
   "/api/sourcing/opportunities?status=business_excluded&type=all&limit=150&scope=all_open&format=list",
   "/api/sourcing/coverage-cycle",
   "/api/sourcing/coverage-cycle/items?pageSize=50&search=",

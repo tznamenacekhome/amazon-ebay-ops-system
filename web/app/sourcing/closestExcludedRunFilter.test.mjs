@@ -6,6 +6,7 @@ new Function("exports", ts.transpileModule(readFileSync(new URL("./closestExclud
 const { closestExcludedRunFilter } = mod;
 const tab = "97fc964e-a4f2-43bb-a5ca-90381d1352b8";
 assert.deepEqual(closestExcludedRunFilter("all"), {});
+assert.deepEqual(closestExcludedRunFilter("latest_catalog"), { latestCatalog: "1" });
 assert.deepEqual(closestExcludedRunFilter("cycle-180"), { coverageCycleId: "cycle-180" });
 assert.deepEqual(closestExcludedRunFilter(`flipmine:${tab}`), { flipmineTabId: tab });
 // Switching the single picker must never combine a catalog cycle with a tab.

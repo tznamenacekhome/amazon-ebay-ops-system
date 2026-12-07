@@ -15,6 +15,7 @@ import { fetchSourcing, sourcingResources } from "./sourcingResourceCache";
 import { LazySourcingReview } from "./LazySourcingReview";
 import { sourcingRequest } from "./sourcingRequest";
 import { useSourcingOpportunities } from "./useSourcingOpportunities";
+import { ClosestExcludedRunPicker } from "./ClosestExcludedRunPicker";
 import { incorrectMatchReason, reviewFieldKeys } from "./reviewFields";
 import { dismissReasons } from "./matchingTaxonomy";
 import { mutationHeaders } from "../mutationHeaders";
@@ -102,7 +103,7 @@ export default function SourcingPage() {
   const [scope, setScope] = useState("all_open");
   const [searchText, setSearchText] = useState("");
   const [exclusionReason, setExclusionReason] = useState("all");
-  const [coverageCycleId, setCoverageCycleId] = useState("all");
+  const [coverageCycleId, setCoverageCycleId] = useState("latest_catalog");
   const effectiveStatus =
     activeTab === "Closest Excluded"
       ? "all"
@@ -111,7 +112,7 @@ export default function SourcingPage() {
           : activeTab === "Purchased Pending Match"
             ? "purchased_pending_match"
             : status;
-  const { rows, summary, batch, loading, error, freshnessError, exclusionOptions, coverageCycles, flipmineBatches, reload, refreshInBackground, removeRows, setError } = useSourcingOpportunities(
+  const { rows, summary, batch, loading, error, freshnessError, exclusionOptions, reload, refreshInBackground, removeRows, setError } = useSourcingOpportunities(
     effectiveStatus,
     activeTab === "Closest Excluded" ? "all" : type,
     searchText,
@@ -294,11 +295,7 @@ export default function SourcingPage() {
               />
             </div>
             {activeTab === "Closest Excluded" ? (
-              <select aria-label="Sourcing run" value={coverageCycleId} onChange={event => { setCoverageCycleId(event.target.value); setExclusionReason("all"); }} className="h-9 rounded-md border border-slate-300 bg-white px-2 text-sm">
-                <option value="all">Latest sourcing runs</option>
-                <optgroup label="Catalog cycles">{coverageCycles.map(cycle => <option key={cycle.coverageCycleId} value={cycle.coverageCycleId}>Cycle {cycle.cycleNumber ?? cycle.coverageCycleId} · {date(cycle.startedAt)}</option>)}</optgroup>
-                <optgroup label="Flipmine batches">{flipmineBatches.map(tab => <option key={tab.tabId} value={`flipmine:${tab.tabId}`}>Flipmine · {tab.tabName} · {date(tab.startedAt)} · {label(tab.status)}</option>)}</optgroup>
-              </select>
+              <ClosestExcludedRunPicker value={coverageCycleId} onChange={value => { setCoverageCycleId(value); setExclusionReason("all"); }} />
             ) : null}
             {activeTab === "Closest Excluded" ? (
               <select aria-label="Exclusion reason" value={exclusionReason} onChange={event => setExclusionReason(event.target.value)} className="h-9 rounded-md border border-slate-300 bg-white px-2 text-sm">
