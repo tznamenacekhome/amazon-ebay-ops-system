@@ -32,3 +32,9 @@ Both warm server reads made one freshness RPC. A same-revision browser hit reuse
 ## Verification
 
 The targeted route, cache, run-count queue, hook and import-status regressions passed, including unchanged and changed revisions, operator actions, tab membership, count/list parity and 70 picker entries retaining the Buy List. TypeScript and the local production build passed. 35 of 36 sourcing test files passed, including the standalone adjudication integration against its disposable PostgreSQL container. The historical offline review-routing replay lacks the current latest-runs query in its capture. The same failure reproduced on the prior production code.
+
+## Production verification
+
+The release from commits 82afe57 and 202d51c is live on mbop-web-task:254. The status script reported a completed rollout with one desired, one running and zero pending. The pinned ECR image digest is sha256:87c9a212affd7e7899aab06102af2f44eb8a14a68ded16d02e384d168486966b.
+
+The authenticated production browser displayed build 202d51c20ff4. Buy List loaded with zero actionable rows. Closest Excluded defaulted to catalog cycle 196 with four opportunities in both the picker and table. Switching to Buy List and back displayed the same four rows and count. The collapsed Flipmine status showed 34 evaluated and zero remaining.
