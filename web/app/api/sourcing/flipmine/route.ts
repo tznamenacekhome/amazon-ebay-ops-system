@@ -48,8 +48,9 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
+    const statusOnly = new URL(request.url).searchParams.get('view') === 'status';
     const result = await supabase.from('sourcing_flipmine_runs').select(RUN_FIELDS).order('started_at', { ascending: false }).limit(10);
-    const quota = await ebayQuotaOverview();
+    const quota = statusOnly ? undefined : await ebayQuotaOverview();
     if (result.error) throw result.error;
     const runs = result.data ?? [];
     const run = runs[0];
@@ -70,12 +71,14 @@ export async function GET(request: NextRequest) {
         tab.summary = { ...tab.summary, ...counts };
       }
     }
+    let completedDuringRead = false;
     if (run.status !== 'running') {
       for (const tab of tabs.filter(t => t.status === 'evaluated')) {
         try {
           const counts = await presentationCounts(tab.tab_id, url => opportunities(new NextRequest(new URL(url, request.url))));
           const completed = await supabase.rpc('flipmine_complete_tab', { p_tab: tab.tab_id, p_summary: counts });
           if (completed.error || completed.data !== true) throw completed.error ?? new Error('Tab claimed by another run');
+          completedDuringRead = true;
           tab.status = 'completed'; tab.summary = { ...tab.summary, ...counts };
         } catch { tab.error_summary = 'Evaluation retained. Presentation counts unavailable; refresh to retry.'; }
       }
@@ -83,10 +86,11 @@ export async function GET(request: NextRequest) {
         const summary = { ...run.summary, completedTabs: tabs.length };
         const saved = await supabase.from('sourcing_flipmine_runs').update({ status: 'completed', summary, completed_at: new Date().toISOString() }).eq('run_id', run.run_id).eq('status', 'evaluated');
         if (saved.error) throw saved.error;
+        completedDuringRead = true;
         run.status = 'completed'; run.summary = summary;
       }
     }
-    const presentedTabs = await Promise.all(tabs.map(async tab => {
+    const presentedTabs = statusOnly ? tabs : await Promise.all(tabs.map(async tab => {
       if (!['completed','partial','failed'].includes(tab.status)) return tab;
       try {
         const outcomes = await importOutcomeSummary(tab.tab_id,tab.rows_found,JSON.stringify(tab.summary),
@@ -96,7 +100,7 @@ export async function GET(request: NextRequest) {
         return {...tab,outcomeError:'Detailed outcome counts unavailable; source progress is retained. Refresh to retry.'};
       }
     }));
-    return NextResponse.json({ run, tabs: presentedTabs, history: runs.slice(1), quota }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ run, tabs: presentedTabs, history: runs.slice(1), quota, completedDuringRead }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
     return NextResponse.json({ error: 'Flipmine status unavailable. Check database connectivity and the Flipmine migration.' }, { status: 503 });
   }

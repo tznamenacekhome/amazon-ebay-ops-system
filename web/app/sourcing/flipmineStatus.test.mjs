@@ -20,3 +20,12 @@ assert(mixed.includes('1 qualified but not currently presented'));
 
 assert(m.flipmineStatus({status:"paused",paused_resource:"evidence"},tabs).label.includes("listing evidence unresolved"));
 assert(m.flipmineStatus({status:'paused',paused_resource:'offer_history'},tabs).label.includes('buyer offer history unavailable'));
+
+const terminal={run_id:'previous-import',status:'completed'};
+assert.equal(m.flipmineCompletedSinceLastRead(undefined,terminal),false,'Opening the workspace retains cached lists');
+assert.equal(m.flipmineCompletedSinceLastRead(terminal,terminal),false,'Opening history retains cached lists');
+assert.equal(m.flipmineCompletedSinceLastRead({...terminal,status:'running'},terminal),true);
+assert.equal(m.flipmineCompletedSinceLastRead(undefined,terminal,true),true,'GET finalized an evaluated import');
+assert.equal(m.flipmineCompletedSinceLastRead(terminal,{run_id:'new-import',status:'partial'}),true);
+assert.equal(m.flipmineCompletedSinceLastRead(null,terminal),true);
+assert.equal(m.flipmineCompletedSinceLastRead(terminal,{...terminal,status:'running'}),false);

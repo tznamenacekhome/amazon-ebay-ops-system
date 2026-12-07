@@ -25,3 +25,13 @@ export function flipmineStatus(run:Run|null,tabs:Tab[]) {
   return {label,total,completed,remaining,nextRetry:run?.next_retry_at??null};
 }
 export const pacificTime=(value:string)=>new Date(value).toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',timeZoneName:'short'});
+
+type RunState = {run_id: string; status: string};
+
+export function flipmineCompletedSinceLastRead(previous: RunState | null | undefined, current: RunState | null, completedDuringRead = false) {
+  if (!current || !['completed', 'partial'].includes(current.status)) return false;
+  if (completedDuringRead) return true;
+  if (previous?.run_id === current.run_id) return previous.status !== current.status;
+  // The first status read normally describes an import that finished before this visit.
+  return previous !== undefined;
+}

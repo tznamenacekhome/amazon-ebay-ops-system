@@ -6,7 +6,7 @@ const require=createRequire(import.meta.url);
 let denied=false,launch=true,launches=0,presentationOk=true,completes=0;
 let run={run_id:'run-fixture',status:'evaluated',heartbeat_at:new Date().toISOString(),summary:{}};
 let tabs=[{tab_id:'tab-fixture',rows_found:0,status:'evaluated',summary:{failed:0}}];
-let liveCounts=null;
+let liveCounts=null,quotaReads=0,outcomeReads=0;
 const db={
  async rpc(name){
   if(name==='flipmine_progress_counts')return {data:tabs.map(t=>({tab_id:t.tab_id,counts:liveCounts??{...t.summary,rows:t.rows_found}})),error:null};
@@ -33,7 +33,8 @@ new Function('require','exports',ts.transpileModule(readFileSync(new URL('./rout
  if(name==='../runs/route')return {runAwsSourcingTask:async(id,type)=>{assert.equal(type,'flipmine');launches++;return {taskArn:'fixture-task'};}};
  if(name==='../opportunities/route')return {GET:async()=>presentationOk?Response.json({summary:{total:0}}):Response.json({error:'offline'},{status:503})};
  if(name==='./presentation')return presentation;
- if(name==='../ebayQuota')return {ebayQuotaOverview:async()=>({available:true,resources:[],jobs:[]})};
+ if(name==='../ebayQuota')return {ebayQuotaOverview:async()=>{quotaReads++;return {resources:[],jobs:[]};}};
+ if(name==='./outcomes')return {importOutcomeSummary:async()=>{outcomeReads++;return {evaluated:1};}};
  return require(name);
 },route);
 const request=new Request('https://mbop.test/api/sourcing/flipmine');
@@ -51,3 +52,12 @@ liveCounts={rows:558,evaluated:44,duplicates:4,excluded:178,pending:332,failed:0
 body=await(await route.GET(request)).json();assert.equal(body.tabs[0].summary.pending,332);assert.equal(body.tabs[0].summary.evaluated,44);
 assert.equal(completes,1,'Live progress must not complete a paused import');
 console.log('Flipmine route: authorization, single launch, pending presentation, valid empty completion and retained partial failure passed.');
+
+run.status='completed';tabs[0].status='completed';
+const quotaBefore=quotaReads,outcomesBefore=outcomeReads;
+body=await(await route.GET(new Request(request.url+'?view=status'))).json();
+assert.equal(body.run.status,'completed');assert.equal(body.tabs[0].summary.evaluated,44);
+assert.equal(quotaReads,quotaBefore);assert.equal(outcomeReads,outcomesBefore);
+body=await(await route.GET(request)).json();
+assert.equal(quotaReads,quotaBefore+1);assert.equal(outcomeReads,outcomesBefore+1);
+assert.equal(body.tabs[0].outcomes.evaluated,1);

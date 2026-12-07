@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import ts from "typescript";
 const requestModule={};new Function("exports",ts.transpileModule(readFileSync(new URL("./sourcingRequest.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(requestModule);
-const out={};new Function("require","exports",ts.transpileModule(readFileSync(new URL("./sourcingResourceCache.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(()=>requestModule,out);
-const {SourcingResourceCache,sourcingTabUrls}=out;
+const lru={};new Function("exports",ts.transpileModule(readFileSync(new URL("../../lib/sourcingCacheEntries.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(lru);
+const out={};new Function("require","exports",ts.transpileModule(readFileSync(new URL("./sourcingResourceCache.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(name=>name.endsWith("sourcingCacheEntries")?lru:requestModule,out);
+const {SourcingResourceCache}=out;
 let version="v1",running=false;const calls=[];let deferred=null;
 const transport=async url=>{
  calls.push(url);
@@ -24,12 +25,17 @@ cache.invalidate();deferred=[];const stale=cache.get(url);await new Promise(r=>s
 deferred=null;running=true;await cache.checkVersion();const count=calls.length;await cache.get(url);await cache.get(url);assert.equal(calls.length,count+1,"Unchanged data remains reusable despite historical running labels");running=false;await cache.checkVersion();
 const backgroundCalls=[];const bg=new SourcingResourceCache(async url=>{backgroundCalls.push(url);return Response.json(url.includes('cache-version')?{version:'bg',running:false}:{cacheVersion:'bg'});});
 const stop=bg.start();await bg.checkVersion();assert.equal(backgroundCalls.length,1,"Entering sourcing checks only lightweight freshness");
-await bg.get(url);assert.equal(backgroundCalls.length,2,"Buy List is the first data request");bg.prefetchAfterBuyList();assert.equal(backgroundCalls.length,2,"Background loading yields for Buy List paint");
-await new Promise(r=>setTimeout(r,1400));assert.equal(backgroundCalls.length,2+sourcingTabUrls.length,"Every remaining tab preloads");
-const before=backgroundCalls.length;await bg.get(sourcingTabUrls[0]);assert.equal(backgroundCalls.length,before,"Tab consumes prefetched result");stop();
+await bg.get(url);assert.equal(backgroundCalls.length,2,"Buy List is the first data request");
+const countUrl=n=>'/api/sourcing/opportunities?format=run-count&coverageCycleId='+n;
+for(let n=0;n<70;n++)await bg.get(countUrl(n));
+const before=backgroundCalls.length;await bg.get(url);await bg.get(countUrl(0));
+assert.equal(backgroundCalls.length,before,'Seventy picker counts retain the Buy List and first count');
+let localChanges=0;bg.subscribeInvalidation(()=>localChanges++);bg.invalidate();assert.equal(localChanges,1);
+await bg.get(countUrl(0));assert.equal(backgroundCalls.length,before+2,'Local action refreshes picker counts');
+stop();
 let attempts=0;const failure=new SourcingResourceCache(async url=>url.includes('cache-version')?Response.json({version:'v',running:false}):(attempts++,Response.json({error:'Actual failure'},{status:500})));
 assert.equal((await (await failure.get('/api/sourcing/settings')).json()).error,'Actual failure');await failure.get('/api/sourcing/settings');assert.equal(attempts,2,'Errors are never cached');
-console.log('Resource cache: long-lived hits, revision and mutation invalidation, force refresh, single-flight, stale rejection, stale activity labels, Buy List first, all-tab preload and errors passed');
+console.log('Resource cache: long-lived hits, revision and mutation invalidation, force refresh, single-flight, stale rejection, stale activity labels, Buy List first, isolated picker cache and errors passed');
 
 // Exercise the real focus event callback, not just direct version reads.
 const events=new Map();globalThis.window={addEventListener:(name,fn)=>events.set(name,fn),removeEventListener:name=>events.delete(name)};

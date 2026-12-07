@@ -16,6 +16,8 @@ export async function fetchFlipmineBatchOptions(since?: string): Promise<Flipmin
     status: row.status, startedAt: row.started_at ?? null, completedAt: row.completed_at ?? null }));
 }
 
+export const flipmineSourceStatuses = ['running', 'paused', 'partial', 'evaluated', 'completed'];
+
 /** Source membership only; qualification/ranking remain in the normal list builder. */
 export async function flipmineOpportunityIds(tabId?: string | null): Promise<string[]> {
   if (tabId && !/^[0-9a-f-]{36}$/i.test(tabId)) throw new Error('Invalid Flipmine tab reference.');
@@ -24,7 +26,7 @@ export async function flipmineOpportunityIds(tabId?: string | null): Promise<str
     let query = supabase.from('sourcing_flipmine_rows')
       .select(tabId ? 'opportunity_id' : 'opportunity_id,sourcing_flipmine_tabs!inner(status)')
       .not('opportunity_id', 'is', null).order('tab_id').order('row_number').range(start, start + 499);
-    query = tabId ? query.eq('tab_id', tabId) : query.in('sourcing_flipmine_tabs.status', ['running', 'paused', 'partial', 'evaluated', 'completed']);
+    query = tabId ? query.eq('tab_id', tabId) : query.in('sourcing_flipmine_tabs.status', flipmineSourceStatuses);
     const { data, error } = await query;
     if (error) throw new Error(`Flipmine source membership unavailable: ${error.message}`);
     if (start === 10000 && data?.length) throw new Error('Flipmine presentation bound reached; narrow the source tab.');

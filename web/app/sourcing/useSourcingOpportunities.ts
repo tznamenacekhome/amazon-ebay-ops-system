@@ -70,7 +70,6 @@ export function useSourcingOpportunities(
       setFlipmineBatches(payload.flipmineBatches ?? []);
       setBatch(payload.batch ?? null);
       setOfferHistoryWarning(payload.offerHistoryWarning ?? null);
-      if (status === "open" && scope !== "closest_excluded" && payload.cacheVersion !== null) sourcingResources.prefetchAfterBuyList();
     } catch (err) {
       if (controller.signal.aborted) return;
       setError(err instanceof Error ? err.message : "Failed to load sourcing opportunities.");

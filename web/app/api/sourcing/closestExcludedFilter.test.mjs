@@ -21,6 +21,7 @@ const db={rpc:async()=>({data:reviews,error:null}),from(table){
  let selection='',filters=[];
  const query=new Proxy({}, {get(_,method){
   if(method==='then')return done=>{
+   if(table==='sourcing_flipmine_rows' && selection.includes('sourcing_flipmine_tabs!inner'))queriedTables.push('all_flipmine_memberships');
    let data=table==='sourcing_opportunities'?(selection.includes('sourcing_runs!inner')?priorRows:rows):
      table==='sourcing_coverage_cycles'?cycles:table==='sourcing_runs'?[{sourcing_run_id:'run-2',coverage_cycle_id:'cycle-2'}]:
      table==='sourcing_actions'?(listingActions.length?listingActions:reviews.length?[{opportunity_id:'opp-0',action_type:'matching_feedback'}]:[]):table==='sourcing_flipmine_rows'?flipmineRows:table==='sourcing_flipmine_tabs'?flipmineTabs:[];
@@ -287,6 +288,7 @@ for(const query of ['coverageCycleId=cycle-2',`flipmineTabId=${tabA}`,`flipmineT
  assert.equal(count.status,200,JSON.stringify(count.body));
  assert.equal(count.body.summary.total,normal.body.summary.total,query+' count/table parity');
  assert(!('opportunities' in count.body));
+ if(query.startsWith('flipmineTabId'))assert(!queriedTables.includes('all_flipmine_memberships'),'Selected Flipmine counts only read the selected tab');
  assert(!queriedTables.includes('amazon_sales_profitability'),'Count does not enrich last-sale display data');
 }
 const beforeCycles=[...cycles],beforeTabs=[...flipmineTabs];

@@ -13,7 +13,8 @@ const react={
 const exports={}; let invalidations=0, preloads=0;
 let onChanged=()=>{};
 const resources={get:(url)=>fetch(url,{}),invalidate:()=>invalidations++,subscribe:fn=>{onChanged=fn;return ()=>{};},prefetchAfterBuyList:()=>preloads++,getFreshnessError:()=>null,subscribeFreshness:()=>()=>{}};
-new Function("require","exports",ts.transpileModule(readFileSync(new URL("./useSourcingOpportunities.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(name=>name==="react"?react:{sourcingResources:resources},exports);
+const runFilter={};new Function("exports",ts.transpileModule(readFileSync(new URL("./closestExcludedRunFilter.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(runFilter);
+new Function("require","exports",ts.transpileModule(readFileSync(new URL("./useSourcingOpportunities.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(name=>name==="react"?react:name==="./closestExcludedRunFilter"?runFilter:{sourcingResources:resources},exports);
 let args=["open","all","","all","all_open","all",true];
 const render=()=>{cursor=0;const value=exports.useSourcingOpportunities(...args);pendingEffects.splice(0).forEach(fn=>fn());return value;};
 const requests=[];
@@ -22,7 +23,7 @@ const finish=async(index,id,status=200)=>{requests[index].resolve({ok:status===2
 render();assert.equal(requests.length,1);assert.equal(preloads,0,"No background work before Buy List resolves");
 args[4]="closest_excluded";render();
 await finish(1,"closest");await finish(0,"stale");assert.equal(render().rows[0].opportunityId,"closest","Old tab cannot overwrite new tab");
-args[4]="all_open";render();await finish(2,"buy");assert.equal(preloads,1,"Preload begins only after successful Buy List");
+args[4]="all_open";render();await finish(2,"buy");assert.equal(preloads,0,"Loading Buy List starts no speculative tab requests");
 args[6]=false;render();assert.equal(requests.length,3,"Inactive panels do not fetch opportunities");
 args[6]=true;render();await finish(3,"buy-again");
 const reload=render().reload();assert.equal(invalidations,1);await finish(4,"new");await reload;assert.equal(render().rows[0].opportunityId,"new");

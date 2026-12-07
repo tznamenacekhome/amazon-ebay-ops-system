@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { sourcingRequest } from './sourcingRequest';
 import { mutationHeaders } from '../mutationHeaders';
-import { flipmineStatus, flipmineOutcomeText, pacificTime } from './flipmineStatus';
+import { flipmineCompletedSinceLastRead, flipmineStatus, flipmineOutcomeText, pacificTime } from './flipmineStatus';
 import type { ImportOutcomes } from '../api/sourcing/flipmine/outcomes';
 type Run = { run_id: string; status: string; started_at: string; error_summary?: string; next_retry_at?:string;paused_resource?:string;summary: Record<string, number | boolean | string> };
 type Tab = { tab_id: string; tab_name: string; status: string; rows_found: number; error_summary?: string; summary: Record<string, number>; outcomes?:ImportOutcomes;outcomeError?:string };
@@ -14,34 +14,37 @@ export function FlipmineImport({ onComplete }: { onComplete: () => void }) {
   const [starting, setStarting] = useState(false);
   const callback = useRef(onComplete);
   useEffect(() => { callback.current = onComplete; }, [onComplete]);
-  const notified = useRef('');
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const lastRun = useRef<Pick<Run, "run_id" | "status"> | null | undefined>(undefined);
   const busy = starting || ['running', 'paused', 'evaluated'].includes(state.run?.status ?? '');
   const progress=flipmineStatus(state.run,state.tabs);
   useEffect(() => {
+    if (starting) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     async function read() {
       try {
-        const response = await sourcingRequest('/api/sourcing/flipmine', { cache: 'no-store' });
+        const response = await sourcingRequest(historyOpen ? '/api/sourcing/flipmine' : '/api/sourcing/flipmine?view=status', { cache: 'no-store' });
         const body = await response.json();
         if (!response.ok) throw new Error(body.error);
         if (stopped) return;
         setState(body); setError('');
-        if (body.run && ['completed', 'partial'].includes(body.run.status) && notified.current !== body.run.run_id) {
-          notified.current = body.run.run_id; callback.current();
-        }
+        const completed = flipmineCompletedSinceLastRead(lastRun.current, body.run, body.completedDuringRead);
+        lastRun.current = body.run;
+        if (completed) callback.current();
         if (['running', 'paused', 'evaluated'].includes(body.run?.status)) timer = setTimeout(read, body.run.status==='paused'?30000:5000);
       } catch (e) { if (!stopped) { setError(e instanceof Error ? e.message : 'Status unavailable'); timer = setTimeout(read, 15000); } }
     }
     void read();
     return () => { stopped = true; clearTimeout(timer); };
-  }, [starting]);
+  }, [starting, historyOpen]);
   async function start() {
     setStarting(true); setError('');
     try {
       const response = await sourcingRequest('/api/sourcing/flipmine', { method: 'POST', headers: mutationHeaders() });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
+      lastRun.current = { run_id: body.runId, status: "running" };
       setState(old => ({ ...old, run: { run_id: body.runId, status: body.status, started_at: new Date().toISOString(), summary: {} } }));
     } catch (e) { setError(e instanceof Error ? e.message : 'Import could not start'); }
     finally { setStarting(false); }
@@ -53,7 +56,7 @@ export function FlipmineImport({ onComplete }: { onComplete: () => void }) {
     </div>
     {state.run?.status==='paused'&&progress.nextRetry?<p className="mt-1 text-amber-800">Retry eligible {pacificTime(progress.nextRetry)}. The saved import resumes at the next scheduled recovery check; no new tabs are discovered.</p>:null}
     {error || state.run?.error_summary ? <p className="mt-1 text-amber-800">{error || state.run?.error_summary}</p> : null}
-    {state.tabs.length || state.history.length ? <details className="mt-1"><summary className="cursor-pointer text-slate-600">Flipmine progress / history</summary>
+    {state.tabs.length || state.history.length ? <details className="mt-1" open={historyOpen} onToggle={event => setHistoryOpen(event.currentTarget.open)}><summary className="cursor-pointer text-slate-600">Flipmine progress / history</summary>
       {state.tabs.map(tab => <div key={tab.tab_id}>{tab.tab_name}: {tab.status} · {tab.outcomes
         ? flipmineOutcomeText(tab.outcomes)
         : `${tab.rows_found} source rows · ${['evaluated','duplicates','excluded','invalid'].reduce((n,key)=>n+(tab.summary[key]??0),0)} evaluated`}

@@ -19,7 +19,7 @@ export function useClosestExcludedRuns() {
   const [revision, setRevision] = useState(0);
   const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60_000));
   useEffect(() => {
-    const unsubscribe = sourcingResources.subscribe(() => setRevision(value => value + 1));
+    const unsubscribe = sourcingResources.subscribeInvalidation(() => setRevision(value => value + 1));
     const timer = setInterval(() => setMinute(Math.floor(Date.now() / 60_000)), 60_000);
     return () => { unsubscribe(); clearInterval(timer); };
   }, []);
@@ -59,7 +59,7 @@ export function useClosestExcludedRuns() {
         const value = values[index++];
         try {
           const params = new URLSearchParams({ format: "run-count", scope: "closest_excluded", status: "all", type: "all", limit: "50", ...closestExcludedRunFilter(value) });
-          const response = await sourcingResources.get(`/api/sourcing/opportunities?${params}`, { background: true });
+          const response = await sourcingResources.get(`/api/sourcing/opportunities?${params}`);
           const payload = await response.json();
           if (!response.ok || !Number.isFinite(payload.summary?.total)) throw new Error(payload.error ?? "Run count unavailable.");
           if (!cancelled) setCounts(current => ({ ...current, [value]: payload.summary.total }));

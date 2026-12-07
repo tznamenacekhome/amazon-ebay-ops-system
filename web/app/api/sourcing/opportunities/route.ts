@@ -9,7 +9,7 @@ import { excludeBlockedOpportunities, fetchBlockedAsins } from "../blockedAsins"
 import { excludeDeclinedOffers } from "../declinedOffers";
 import { guardOfferHistory } from '../offerHistory';
 import { excludeActionedListings } from "../actionedListings";
-import { fetchFlipmineBatchOptions, flipmineOpportunityIds } from "../flipmineSource";
+import { fetchFlipmineBatchOptions, flipmineOpportunityIds, flipmineSourceStatuses } from "../flipmineSource";
 import { editionNearMissAllowed } from '../editionPresentation';
 import { platformOpportunityAllowed } from '../platformPolicy';
 
@@ -293,7 +293,7 @@ export async function GET(request: NextRequest) {
       const result = await cachedSourcingList(`closest-run-options:${Math.floor(Date.now() / 60_000)}`, params.get("fresh") === "1", async () => {
         const [coverageCycles, flipmineBatches] = await Promise.all([fetchCoverageCycleOptions(since), fetchFlipmineBatchOptions(since)]);
         return { coverageCycles, flipmineBatches };
-      });
+      }, "picker");
       return jsonNoStore(result.body);
     }
     if (!["list", "run-count"].includes(params.get("format") ?? "")) return await getOpportunities(request);
@@ -305,7 +305,7 @@ export async function GET(request: NextRequest) {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Sourcing list failed.");
       return body;
-    });
+    }, params.get("format") === "run-count" ? "picker" : "view");
     const response = jsonNoStore(result.body);
     response.headers.set("X-Sourcing-Cache", result.hit ? "HIT" : "MISS");
     response.headers.set("Server-Timing", `sourcing;dur=${(performance.now()-started).toFixed(1)}`);
@@ -335,8 +335,8 @@ async function getOpportunities(request: NextRequest) {
   const limit = Math.min(toNumber(searchParams.get("limit"), 100), 250);
   const queryLimit = Math.min(Math.max(limit * 20, 1000), 5000);
   const since = new Date(Date.now() - 7 * 86400_000).toISOString();
-  const coverageCycles = scope === "closest_excluded" ? await fetchCoverageCycleOptions(since) : [];
-  const flipmineBatches = scope === "closest_excluded" ? await fetchFlipmineBatchOptions(since) : [];
+  const [coverageCycles, flipmineBatches] = scope === "closest_excluded"
+    ? await Promise.all([fetchCoverageCycleOptions(since), fetchFlipmineBatchOptions(since)]) : [[], []];
   const latestCatalog = scope === "closest_excluded" && searchParams.get("latestCatalog") === "1" && !flipmineTabId && !requestedCoverageCycleId;
   const selectedCoverageCycle = requestedCoverageCycleId
     ? coverageCycles.find(cycle => cycle.coverageCycleId === requestedCoverageCycleId) ?? null
@@ -349,9 +349,9 @@ async function getOpportunities(request: NextRequest) {
   }
   const cycleRunIds = selectedCoverageCycle ? await fetchRunIdsForCoverageCycle(selectedCoverageCycle.coverageCycleId) : null;
   const latestRunIds = runId ? [] : cycleRunIds ?? await fetchLatestSourcingRunIds(sourceMode);
-  const latestBatches = await fetchLatestSourcingBatches(runId, latestRunIds);
+  const latestBatches = countOnly && scope === "closest_excluded" ? [] : await fetchLatestSourcingBatches(runId, latestRunIds);
   const latestBatch = latestBatches[0] ?? null;
-  const latestBatchOpportunityIds = latestBatch ? await fetchBatchOpportunityIds([latestBatch.batch_id]) : null;
+  const latestBatchOpportunityIds = latestBatch && scope !== "closest_excluded" ? await fetchBatchOpportunityIds([latestBatch.batch_id]) : null;
   if ((scope === "new_this_run" || scope === "prior_unreviewed") && !latestBatch) {
     return jsonNoStore({
       refreshedAt: new Date().toISOString(),
@@ -376,7 +376,16 @@ async function getOpportunities(request: NextRequest) {
   const businessMode = status === "business_excluded" || status === "sales_velocity_suppressed";
   const requestedStatus = businessMode ? "all" : status;
   const tabOpportunityIds = flipmineTabId ? await flipmineOpportunityIds(flipmineTabId) : null;
-  const { data, error } = scope === "new_this_run" && latestBatchOpportunityIds
+  // For a recent imported tab in the supplemental source set, the prior-run
+  // gate already requires membership before listing deduplication. Read that
+  // exact set up front, including reused catalog evaluations linked to the tab.
+  const selectedTab = flipmineBatches.find(tab => tab.tabId === flipmineTabId);
+  const tabOnly = scope === "closest_excluded" && !selectedCoverageCycle && !businessMode &&
+    ["all", "flipmine"].includes(sourceMode) && selectedTab?.startedAt &&
+    flipmineSourceStatuses.includes(selectedTab.status);
+  const { data, error } = tabOnly && tabOpportunityIds
+    ? await fetchBatchOpportunities(tabOpportunityIds, "all", type, opportunitySelect)
+    : scope === "new_this_run" && latestBatchOpportunityIds
     ? await fetchBatchOpportunities(latestBatchOpportunityIds, requestedStatus, type, opportunitySelect)
     : await fetchRunOpportunities({
         runId,
@@ -390,15 +399,17 @@ async function getOpportunities(request: NextRequest) {
   if (error) return jsonNoStore({ error: error.message }, { status: 500 });
 
   let sourceRows = (data ?? []) as OpportunityRow[];
-  if (!runId && !selectedCoverageCycle && !businessMode &&
+  if (!tabOnly && !runId && !selectedCoverageCycle && !businessMode &&
       ["all_open", "closest_excluded"].includes(scope) && ["all", "flipmine"].includes(sourceMode)) {
     const sourceIds = await flipmineOpportunityIds();
-    const supplemental = await fetchBatchOpportunities(sourceIds, scope === "closest_excluded" ? "all" : requestedStatus, type, opportunitySelect);
+    const existingIds = new Set(sourceRows.map(row => row.opportunity_id));
+    const supplemental = await fetchBatchOpportunities(sourceIds.filter(id => !existingIds.has(id)), scope === "closest_excluded" ? "all" : requestedStatus, type, opportunitySelect);
     if (supplemental.error) return jsonNoStore({ error: supplemental.error.message }, { status: 500 });
     sourceRows = [...new Map([...sourceRows, ...(supplemental.data ?? [])].map(row => [row.opportunity_id, row])).values()];
   }
 
-  const activeSuppressionByAsin = await fetchActiveSalesVelocitySuppressions();
+  const activeSuppressionByAsin = countOnly && scope === "closest_excluded" && !businessMode
+    ? new Map<string, SalesVelocitySuppressionRow>() : await fetchActiveSalesVelocitySuppressions();
   let rows: OpportunityRow[] = sourceRows.map(row => ({
     ...row,
     sourcing_ebay_candidates: row.sourcing_ebay_candidates ? {
@@ -495,6 +506,13 @@ async function getOpportunities(request: NextRequest) {
     const qualified = dedupeExactEbayListings(countRows).filter(row => !tabIds || tabIds.has(row.opportunityId));
     return jsonNoStore({ summary: { total: qualified.length }, selectedCoverageCycleId: selectedCoverageCycle?.coverageCycleId ?? null });
   }
+  // Ended open listings and other sources cannot be displayed or win dedupe.
+  // Apply those filters before the Keepa, sales and inventory lookups.
+  eligibleRows = eligibleRows.filter(row => {
+    if (!businessMode && row.status === "open" && row.sourcing_ebay_candidates?.listing_status === "ended") return false;
+    if (sourceMode === "flipmine") return row.sourcing_ebay_candidates?.source_tags?.includes("flipmine");
+    return sourceMode === "all" || row.sourcing_seed_asins?.source_mode === sourceMode;
+  });
   const eligibleAsins = eligibleRows.map((row) => row.asin);
   const [presentationByOpportunityId, keepaByAsin, myListingByAsin, lastSaleByAsin] = await Promise.all([
     scope === "closest_excluded"
@@ -643,8 +661,6 @@ async function getOpportunities(request: NextRequest) {
     })
     .filter((row) => {
       if (scope === "prior_unreviewed" && row.isNewThisRun) return false;
-      if (!businessMode && row.status === "open" && row.listingStatus === "ended") return false;
-      if (sourceMode === "flipmine" ? !row.sourceTags.includes("flipmine") : sourceMode !== "all" && row.sourceMode !== sourceMode) return false;
       if (inventoryFilter === "exclude_in_stock" && row.myQuantity > 0) return false;
       if (inventoryFilter === "only_in_stock" && row.myQuantity <= 0) return false;
       if (!queryText) return true;
@@ -1998,6 +2014,7 @@ async function fetchKeepaPriceContextByAsin(asins: string[]) {
 
 async function fetchMyListingContextByAsin(asins: string[]) {
   const uniqueAsins = [...new Set(asins.map((asin) => asin?.toUpperCase()).filter(Boolean))];
+  if (!uniqueAsins.length) return new Map<string, MyListingContext>();
   const [inventoryQuantityByAsin, pipelineQuantityByAsin] = await Promise.all([
     fetchLatestFbaInventoryQuantityByAsin(uniqueAsins),
     fetchPipelineQuantityByAsin(uniqueAsins),
