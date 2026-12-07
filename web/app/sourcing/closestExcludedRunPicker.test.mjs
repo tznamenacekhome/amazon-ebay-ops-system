@@ -17,6 +17,6 @@ assert(labels.some(label=>label.includes('Sheet9')&&label.includes('2 opportunit
 assert(!labels.some(label=>label.includes('Latest sourcing runs')),'No aggregate fallback outside the seven-day picker');
 assert.equal(mod.ClosestExcludedRunPicker({value:'flipmine:fm',onChange:()=>{}}).props.children[0].props.value,'flipmine:fm');
 payload={...payload,counts:{latest:null},error:'Counts unavailable'};
-view=mod.ClosestExcludedRunPicker({value:'older',onChange:()=>{}});assert(text(view).includes('count unavailable'));assert(text(view).includes('counting…'));assert(text(view).includes('Counts unavailable'));
+view=mod.ClosestExcludedRunPicker({value:'older',onChange:()=>{}});assert(text(view).includes('count unavailable'));assert(text(view).includes('countingâ€¦'));assert(text(view).includes('Counts unavailable'));
 effects=[];mod.ClosestExcludedRunPicker({value:'expired',onChange:value=>changed.push(value)});effects.forEach(effect=>effect());assert.deepEqual(changed,['latest_catalog'],'Expired selection returns to latest catalog');
 console.log('Picker rendered labels: nonzero/zero/loading/error counts, latest catalog default, explicit Flipmine selection and expired-selection fallback passed.');
