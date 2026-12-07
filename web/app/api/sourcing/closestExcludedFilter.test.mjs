@@ -253,6 +253,10 @@ console.log('Flipmine prior-run pair suppression happens before counts, options 
 
 // Condition dismissals carry across a seller's exact-title relistings, before
 // counts, reasons and limits in the actual catalog Closest Excluded handler.
+const savedListing=rows[20].ebay_item_id;
+const savedCandidateListing=rows[20].sourcing_ebay_candidates.ebay_item_id;
+rows[20].ebay_item_id='v1|222222222222|0';
+rows[20].sourcing_ebay_candidates.ebay_item_id='v1|222222222222|0';
 const savedSeller=rows[20].sourcing_ebay_candidates.seller_username;
 const savedTitle=rows[20].sourcing_ebay_candidates.ebay_title;
 rows[20].sourcing_ebay_candidates.seller_username='relisting-seller';
@@ -264,5 +268,5 @@ const conditionAfter=await conditionCycleGet();
 assert.equal(conditionAfter.body.summary.total,conditionBefore.body.summary.total-1);
 assert(!conditionAfter.body.opportunities.some(row=>row.opportunityId==='opp-20'));
 assert.equal(conditionAfter.body.exclusionOptions.reduce((n,o)=>n+o.count,0),conditionAfter.body.summary.total);
-listingActions=[];rows[20].sourcing_ebay_candidates.seller_username=savedSeller;rows[20].sourcing_ebay_candidates.ebay_title=savedTitle;
+listingActions=[];rows[20].ebay_item_id=savedListing;rows[20].sourcing_ebay_candidates.ebay_item_id=savedCandidateListing;rows[20].sourcing_ebay_candidates.seller_username=savedSeller;rows[20].sourcing_ebay_candidates.ebay_title=savedTitle;
 console.log('Actual GET suppresses condition-dismissed relistings before closest-excluded counts, reason options and limits.');
