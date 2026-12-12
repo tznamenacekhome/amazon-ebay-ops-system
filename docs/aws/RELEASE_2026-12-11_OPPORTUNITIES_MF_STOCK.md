@@ -30,4 +30,25 @@ remain separate. No migration, Amazon write, or scheduler deployment is needed.
 
 Use `scripts/deploy-web.ps1`, confirm the deployed SHA and steady service with
 `scripts/aws-web-status.ps1`, then verify the authenticated production Sourcing
-page. Deployment receipt and browser observations are recorded after rollout.
+page.
+
+### Production receipt
+
+- Application commit: `47f5a38fd0ae`, pushed to `origin/main`.
+- ECS task: `mbop-web-task:255`; status script confirmed `COMPLETED`, desired 1,
+  running 1, pending 0.
+- Image digest: `sha256:b7e6bf31c5719de10d87861bceaba596f5a962c7f3f5a0e874255133a22dbe57`.
+- The authenticated Chrome production page displayed build `47f5a38fd0ae` after
+  a hard reload. Buy List loaded six opportunities and stock enrichment without
+  an error. Closest Excluded loaded cycle 203 with zero opportunities.
+- Visible Buy List ASINs had no stock; positive mixed FBA/MF quantities were
+  verified by the regression fixture, not a positive-stock production example.
+- Deployment used `-AllowDirty -NoWait` because unrelated Python, documentation,
+  export and migration work remained outside the `web` Docker build context.
+  ECS stability was checked separately afterward. Those changes were not committed.
+- Docker Desktop was started for the build. A failing Windows Docker credential
+  helper required a temporary registry login configuration; its credential file
+  was confirmed removed after deployment.
+
+Rollback target: previous stable `mbop-web-task:254`, application build
+`202d51c20ff4`. Scheduler tasks and schedules were not changed.
