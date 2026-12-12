@@ -2021,8 +2021,9 @@ async function fetchKeepaPriceContextByAsin(asins: string[]) {
 async function fetchMyListingContextByAsin(asins: string[]) {
   const uniqueAsins = [...new Set(asins.map((asin) => asin?.toUpperCase()).filter(Boolean))];
   if (!uniqueAsins.length) return new Map<string, MyListingContext>();
-  const [inventoryQuantityByAsin, pipelineQuantityByAsin] = await Promise.all([
+  const [inventoryQuantityByAsin, mfQuantityByAsin, pipelineQuantityByAsin] = await Promise.all([
     fetchLatestFbaInventoryQuantityByAsin(uniqueAsins),
+    fetchMfInventoryQuantityByAsin(uniqueAsins),
     fetchPipelineQuantityByAsin(uniqueAsins),
   ]);
   const byAsin = new Map<string, MyListingContext>();
@@ -2035,6 +2036,23 @@ async function fetchMyListingContextByAsin(asins: string[]) {
       purchasedQuantity: pipeline.purchasedQuantity,
       receivedQuantity: pipeline.receivedQuantity,
       outboundQuantity: pipeline.outboundQuantity,
+      fulfillment: null,
+    });
+  }
+
+  // Stock is aggregated independently of price/listing selection. In particular,
+  // an MF-only ASIN need not have a legacy amazon_skus row to count as in stock.
+  for (const asin of uniqueAsins) {
+    const quantity = (inventoryQuantityByAsin.get(asin) ?? 0) + (mfQuantityByAsin.get(asin) ?? 0);
+    const existing = byAsin.get(asin);
+    if (existing) existing.quantity = quantity;
+    else byAsin.set(asin, {
+      price: null,
+      quantity,
+      pipelineQuantity: 0,
+      purchasedQuantity: 0,
+      receivedQuantity: 0,
+      outboundQuantity: 0,
       fulfillment: null,
     });
   }
@@ -2062,7 +2080,7 @@ async function fetchMyListingContextByAsin(asins: string[]) {
       const asin = row.asin?.toUpperCase();
       if (!asin || isInactiveListing(row)) continue;
 
-      const quantity = inventoryQuantityByAsin.get(asin) ?? listingQuantity(row);
+      const quantity = byAsin.get(asin)?.quantity ?? 0;
       const price = toNumber(row.landed_price) ?? toNumber(row.listing_price);
       if (quantity <= 0 && price === null) continue;
 
@@ -2081,7 +2099,6 @@ async function fetchMyListingContextByAsin(asins: string[]) {
         continue;
       }
 
-      existing.quantity = Math.max(existing.quantity, quantity);
       if (
         price !== null &&
         (existing.price === null ||
@@ -2160,6 +2177,38 @@ async function fetchPipelineQuantityByAsin(asins: string[]) {
   }
 
   return byAsin;
+}
+
+async function fetchMfInventoryQuantityByAsin(asins: string[]) {
+  const quantityByAsin = new Map<string, number>();
+  const marketplace = process.env.AMAZON_SP_API_MARKETPLACE_ID || process.env.AMAZON_MARKETPLACE_ID || "ATVPDKIKX0DER";
+  const { data: accounts, error: accountError } = await supabase
+    .from("amazon_mf_accounts").select("id").eq("configured", true).eq("marketplace_id", marketplace);
+  if (accountError) throw new Error(`MF inventory accounts: ${accountError.message}`);
+  const accountIds = (accounts ?? []).map(account => account.id);
+  if (!accountIds.length) return quantityByAsin;
+
+  for (let index = 0; index < asins.length; index += 200) {
+    const chunk = asins.slice(index, index + 200);
+    for (let offset = 0; ; offset += 1000) {
+      // This view excludes inactive offers and offers absent from the latest
+      // successful sync. Use Amazon-listed stock, not unreconciled physical lots.
+      const { data, error } = await supabase.from("vw_mf_inventory_listings")
+        .select("account_id,seller_sku,condition,asin,amazon_listed_quantity")
+        .in("account_id", accountIds).in("asin", chunk).eq("listing_state", "in_stock")
+        .order("account_id").order("seller_sku").order("condition")
+        .range(offset, offset + 999);
+      if (error) throw new Error(`MF inventory quantities: ${error.message}`);
+      for (const row of data ?? []) {
+        const asin = row.asin?.toUpperCase();
+        if (!asin) continue;
+        const quantity = Math.max(0, Math.floor(toNumber(row.amazon_listed_quantity) ?? 0));
+        quantityByAsin.set(asin, (quantityByAsin.get(asin) ?? 0) + quantity);
+      }
+      if ((data ?? []).length < 1000) break;
+    }
+  }
+  return quantityByAsin;
 }
 
 async function fetchLatestFbaInventoryQuantityByAsin(asins: string[]) {
@@ -2393,13 +2442,6 @@ function outboundPipelineQuantity(row: FbaShipmentPipelineRow) {
   const received = Math.max(0, Math.floor(toNumber(row.received_quantity) ?? 0));
   const available = Math.max(0, Math.floor(toNumber(row.available_quantity) ?? 0));
   return Math.max(0, quantity - received - available);
-}
-
-function listingQuantity(row: AmazonSkuListingRow) {
-  const fulfillable = toNumber(row.fulfillable_quantity);
-  if (fulfillable !== null) return Math.max(0, Math.floor(fulfillable));
-  const total = toNumber(row.total_quantity);
-  return total === null ? 0 : Math.max(0, Math.floor(total));
 }
 
 function inventoryQuantity(row: {
