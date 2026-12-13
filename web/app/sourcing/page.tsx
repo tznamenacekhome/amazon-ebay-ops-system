@@ -1779,14 +1779,15 @@ function CoverageCyclePanel() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (loading) return <div className="rounded-md border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading coverage cycle...</div>;
-  if (error) return <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>;
+  if (loading && !summary) return <div className="rounded-md border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading coverage cycle...</div>;
+  if (error && !summary) return <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>;
   const cycle = summary?.cycle;
   if (!cycle) return <div className="rounded-md border border-slate-200 bg-white p-6 text-sm text-slate-500">No coverage cycle found.</div>;
   const lastRun = summary?.lastRun;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" aria-busy={loading}>
+      {error ? <div role="status" className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Could not refresh coverage cycle. Showing previously loaded data. {error}</div> : null}
       <EbayApiQuota data={summary?.ebayQuota} />
       <div className="rounded-md border border-slate-200 bg-white p-3 shadow-sm">
         <div className="mb-3 flex items-center justify-between gap-3">
@@ -1794,8 +1795,8 @@ function CoverageCyclePanel() {
             <div className="text-sm font-semibold text-slate-900">{summary?.statusMessage ?? "Coverage cycle"}</div>
             <div className="text-xs text-slate-500">Cycle {cycle.cycle_number ?? cycle.coverage_cycle_id} started {date(cycle.started_at)}</div>
           </div>
-          <button onClick={() => void load()} className="inline-flex h-8 items-center gap-2 rounded-md border border-slate-300 bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
-            <RefreshCw className="h-3.5 w-3.5" />
+          <button onClick={() => void load()} disabled={loading} className="inline-flex h-8 items-center gap-2 rounded-md border border-slate-300 bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </button>
         </div>
