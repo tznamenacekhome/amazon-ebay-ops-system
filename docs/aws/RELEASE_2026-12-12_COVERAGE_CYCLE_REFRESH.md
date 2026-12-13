@@ -33,4 +33,24 @@ No database migrations, quota policy changes or scheduler changes are required.
 
 Deploy with `scripts/deploy-web.ps1`, confirm steady state and build with
 `scripts/aws-web-status.ps1`, then verify authenticated production Coverage Cycle.
-The production receipt will be appended after rollout.
+
+### Production receipt
+
+- Application commit `35e1c78ed876` is pushed to `origin/main`.
+- Deployed to `mbop-web-task:256` with digest
+  `sha256:5b2523ccaece6d5c6eb3206c1472141e9ea22d18f2084c7a89cdc137ae88351c`.
+- AWS status confirmed the deployed build. ECS reported `COMPLETED` and steady
+  state at December 12, 2026, 9:27 PM Pacific: desired 1, running 1, pending 0.
+- The Docker production build passed compilation, TypeScript and page generation.
+- Authenticated production browser verification remains outstanding. Both the
+  computer-use skill helper and CUA entry point failed to start with
+  `The system cannot find the file specified. (os error 2)`. No production UI
+  behavior is claimed from the local tests or ECS checks.
+- To verify in the production browser, hard-reload Sourcing and open Coverage
+  Cycle. Confirm the seven capacity columns, then click Refresh and confirm the
+  table and cycle content stay mounted. Observe across background updates too.
+- Used `-AllowDirty -NoWait` because unrelated local work is outside the web
+  Docker context; waited for ECS stability separately. Temporary Docker login
+  credentials were confirmed removed. Scheduler targets were not changed.
+
+Rollback target: `mbop-web-task:255`, build `47f5a38fd0ae`.
