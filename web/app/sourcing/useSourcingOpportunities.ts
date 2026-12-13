@@ -16,11 +16,13 @@ export function useSourcingOpportunities(
   enabled = true,
   exclusionReason = "all",
   coverageCycleId = "all",
+  includePreviouslySeen = false,
 ) {
   const [rows, setRows] = useState<SourcingOpportunity[]>([]);
   const [businessSuppressions,setBusinessSuppressions]=useState<Array<{asin:string;current_velocity:number|null;required_velocity:number|null;last_evaluated_at:string|null}>>([]);
   const [summary, setSummary] = useState<Record<string, number>>({});
   const [batch, setBatch] = useState<SourcingBatch | null>(null);
+  const [exclusionFunnel, setExclusionFunnel] = useState<Record<string, number> | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [exclusionOptions, setExclusionOptions] = useState<Array<{code: string; label: string; count: number}>>([]);
@@ -56,6 +58,7 @@ export function useSourcingOpportunities(
       if (sourceMode !== "all") params.set("sourceMode", sourceMode);
       if (inventoryFilter !== "all") params.set("inventoryFilter", inventoryFilter);
       if (scope === "closest_excluded" && exclusionReason !== "all") params.set("exclusionReason", exclusionReason);
+      if (scope === "closest_excluded" && includePreviouslySeen) params.set("includePreviouslySeen", "1");
       if (scope === "closest_excluded") for (const [key, value] of Object.entries(closestExcludedRunFilter(coverageCycleId))) params.set(key, value);
       if (debouncedSearch.trim()) params.set("q", debouncedSearch.trim());
       const response = await sourcingResources.get(`/api/sourcing/opportunities?${params}`, { fresh: force });
@@ -65,6 +68,7 @@ export function useSourcingOpportunities(
       setRows(payload.opportunities ?? []);
       setBusinessSuppressions(payload.businessSuppressions ?? []);
       setSummary(payload.summary ?? {});
+      setExclusionFunnel(payload.exclusionFunnel ?? null);
       setExclusionOptions(payload.exclusionOptions ?? []);
       setCoverageCycles(payload.coverageCycles ?? []);
       setFlipmineBatches(payload.flipmineBatches ?? []);
@@ -76,7 +80,7 @@ export function useSourcingOpportunities(
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [inventoryFilter, scope, debouncedSearch, sourceMode, status, type, enabled, exclusionReason, coverageCycleId]);
+  }, [inventoryFilter, scope, debouncedSearch, sourceMode, status, type, enabled, exclusionReason, coverageCycleId, includePreviouslySeen]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -95,5 +99,5 @@ export function useSourcingOpportunities(
     setRows(currentRows => currentRows.filter(row => !ids.has(row.opportunityId)));
   }, []);
 
-  return { rows, businessSuppressions, summary, batch, loading, error, freshnessError:freshnessError||offerHistoryWarning, exclusionOptions, coverageCycles, flipmineBatches, reload, refreshInBackground, removeRows, setError };
+  return { rows, businessSuppressions, summary, batch, loading, error, freshnessError:freshnessError||offerHistoryWarning, exclusionOptions, exclusionFunnel, coverageCycles, flipmineBatches, reload, refreshInBackground, removeRows, setError };
 }

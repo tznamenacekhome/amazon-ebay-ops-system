@@ -29,7 +29,7 @@ from score_sourcing_opportunities import (
     identity_matching_context,
 )
 from system_detection import detect_system_from_title, normalize_spaces, normalize_system, remove_system_terms
-from title_cleaning import clean_marketplace_title_for_search
+from title_cleaning import clean_marketplace_title_for_search, catalog_discovery_title
 
 
 EBAY_BROWSE_SEARCH_URL = "https://api.ebay.com/buy/browse/v1/item_summary/search"
@@ -327,7 +327,7 @@ def has_cycle_queue_columns(supabase, run_id: str) -> bool:
 
 def search_queries_for_seed(seed: dict[str, Any]) -> list[str]:
     amazon_title = str(seed.get("amazon_title") or "")
-    base_query = clean_marketplace_title_for_search(amazon_title)
+    base_query = clean_marketplace_title_for_search(catalog_discovery_title(amazon_title))
     if not base_query:
         return []
 
@@ -396,6 +396,8 @@ def empty_metrics() -> dict[str, Any]:
         "detail_reason_counts": {},
         "detail_reason_breakdown": {},
         "detail_call_records": [],
+        "exclusion_reason_counts": {},
+        "exclusion_samples": [],
     }
 
 
@@ -525,6 +527,25 @@ def increment_summary_filter(metrics: dict[str, Any], decision: dict[str, Any]) 
         metrics["summary_profitability_filtered_count"] += 1
     else:
         metrics["summary_filtered_count"] += 1
+
+
+def record_exclusion(metrics, decision, seed, candidate, *, stage):
+    """Bounded reasons, not another raw-payload archive or one row per reject."""
+    reason = (decision.get('economic_reason') if not decision.get('matching_reject') else None)
+    if not reason:
+        reason = next(iter(decision.get('hard_blocks') or []), None)
+    if not reason:
+        reason = next((f for f in (decision.get('diagnostics') or {}).get('flags', []) if f.startswith('Blocked:')), None)
+    reason = str(reason or decision.get('recommendation') or 'excluded')[:180]
+    key = stage + ': ' + reason
+    counts = metrics.setdefault('exclusion_reason_counts', {})
+    if key not in counts and len(counts) >= 40:
+        key = stage + ': other'
+    counts[key] = counts.get(key, 0) + 1
+    samples = metrics.setdefault('exclusion_samples', [])
+    if len(samples) < 20:
+        samples.append({'asin': seed.get('asin'), 'ebay_item_id': candidate.get('ebay_item_id'),
+                        'stage': stage, 'reason': reason})
 
 
 def detail_plan_for_candidate(candidate: dict[str, Any], decision: dict[str, Any]) -> dict[str, Any]:

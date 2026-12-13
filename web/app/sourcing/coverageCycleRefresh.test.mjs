@@ -16,13 +16,13 @@ const useState = initial => {
 };
 const useEffect = callback => { if (!mounted) { mounted = true; callback(); } };
 const React = { createElement: (type, props, ...children) => ({ type, props, children }) };
-const names = ["React", "useState", "useEffect", "fetchSourcing", "sourcingResources", "EbayApiQuota", "Metric", "RefreshCw", "date", "label", "stopReasonLabel", "CompletedCycleCard"];
+const names = ["React", "useState", "useEffect", "fetchSourcing", "sourcingResources", "EbayApiQuota", "Metric", "RefreshCw", "date", "label", "stopReasonLabel", "CompletedCycleCard", "SourcingDiscoveryFunnel"];
 const code = ts.transpileModule(component, { compilerOptions: { jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022 } }).outputText;
 const Panel = new Function(...names, code + "\nreturn CoverageCyclePanel;")(
   React, useState, useEffect,
   url => new Promise(resolve => requests.push({ url, resolve })),
   { subscribe: callback => { subscribed = callback; return () => {}; } },
-  "EbayApiQuota", "Metric", "RefreshCw", () => "date", value => value, () => "reason", "CompletedCycleCard",
+  "EbayApiQuota", "Metric", "RefreshCw", () => "date", value => value, () => "reason", "CompletedCycleCard", "SourcingDiscoveryFunnel",
 );
 const render = () => { cursor = 0; return Panel(); };
 const text = tree => JSON.stringify(tree);

@@ -216,11 +216,14 @@ def exclude_actioned_opportunities(supabase, rows: list[dict[str, Any]]) -> list
     for chunk in chunks(ids, 100):
         response = (
             supabase.table("sourcing_actions")
-            .select("opportunity_id,action_type")
+            .select("opportunity_id,action_type,dismiss_reason,cleanup_source:raw_action_context->>cleanup_source,kept_opportunity_id:raw_action_context->>kept_opportunity_id")
             .in_("opportunity_id", chunk)
             .execute()
         )
         for action in response.data or []:
+            from sourcing_automatic_actions import is_duplicate_compaction
+            if is_duplicate_compaction(action):
+                continue
             if str(action.get("action_type") or "").lower() in OPERATOR_ACTION_TYPES:
                 actioned.add(action.get("opportunity_id"))
     return [row for row in rows if row.get("opportunity_id") not in actioned]

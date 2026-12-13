@@ -329,7 +329,6 @@ USED_CONDITION_SIGNALS = {
     "disc is in",
     "disc only",
     "disc-only",
-    "great shape",
     "like new",
     "pre-owned",
     "preowned",

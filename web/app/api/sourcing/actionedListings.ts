@@ -1,4 +1,5 @@
 import { supabase } from "./_supabase";
+import { isDuplicateCompaction } from "./automaticActions";
 
 type Listing = {
   asin: string;
@@ -71,13 +72,14 @@ export async function excludeActionedListings<T extends Listing>(rows: T[]): Pro
     const aliases = keys.slice(offset, offset + 75).flatMap(key => key.endsWith("|0") ? [key, key.split("|")[1]] : [key]);
     for (let start = 0; ; start += 1000) {
       const { data, error } = await supabase.from("sourcing_actions")
-        .select("action_id,asin,ebay_item_id,action_type,dismiss_reason,created_at")
+        .select("action_id,asin,ebay_item_id,action_type,dismiss_reason,cleanup_source:raw_action_context->>cleanup_source,kept_opportunity_id:raw_action_context->>kept_opportunity_id,created_at")
         .in("ebay_item_id", aliases)
         .in("action_type", decisionActions)
         .order("created_at", { ascending: false }).order("action_id", { ascending: false })
         .range(start, start + 999);
       if (error) throw new Error(`Could not verify sourcing listing actions: ${error.message}`);
       for (const action of data ?? []) {
+        if (isDuplicateCompaction(action)) continue;
         const key = listingActionKey(action.ebay_item_id);
         if (!key) continue;
         if (action.action_type === "purchased") purchased.add(key);

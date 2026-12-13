@@ -772,6 +772,10 @@ def reconcile_listing_title(title, evidence):
     for value in aspects.get("rating", []):
         rating = re.match(r"\s*(E10\+|EC|E|T|M|AO|RP)\b", str(value), re.I)
         if rating: metadata.append((rating[1], "rating"))
+        # The full ESRB label corroborates the complete rating suffix, not a
+        # product installment number. Never remove a rating inside Game Name.
+        if re.fullmatch(r'\s*(?:Mature\s*17\+|M(?:ature)?\s*\(17\+\))\s*', str(value), re.I):
+            metadata.append(('M 17+', 'rating'))
     for value in aspects.get("region_code", []):
         region = re.match(r"\s*(NTSC[- ]?[UJ](?:/C)?|PAL)\b", str(value), re.I)
         if region: metadata.append((region[1], "region_code"))

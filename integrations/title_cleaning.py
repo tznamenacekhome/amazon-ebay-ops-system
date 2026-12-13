@@ -110,6 +110,16 @@ NOISE_WORDS = {
 TRIM_NOISE_WORDS = NOISE_WORDS
 
 
+def catalog_discovery_title(title: str | None) -> str:
+    """Remove a standalone catalog package annotation, not a named bundle.
+
+    Discovery still runs the shared search cleaner; full raw titles remain
+    authoritative for edition, package contents and physical-condition checks.
+    FIFA/NHL Bundle, Starter Pack, hardware bundles and subtitles stay intact.
+    """
+    return re.sub(r"\(\s*bundle\s*\)", " ", str(title or ""), flags=re.I)
+
+
 def clean_marketplace_title_for_search(title: str | None) -> str:
     """Clean an eBay/marketplace title for Amazon catalog search.
 

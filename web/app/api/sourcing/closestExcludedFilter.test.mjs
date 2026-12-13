@@ -117,6 +117,13 @@ assert(!priorLookupAsins.includes('ASIN51'),'Rows excluded on profitability do n
 assert(!cycleResult.body.opportunities.some(row=>row.opportunityId==='opp-1'));
 assert(cycleResult.body.opportunities.some(row=>row.opportunityId==='opp-2'));
 assert(cycleResult.body.opportunities.some(row=>row.opportunityId==='opp-3'));
+const historyResult=await route.GET({url:'https://example.test/api/sourcing/opportunities?status=all&scope=closest_excluded&format=list&limit=50&coverageCycleId=cycle-2&includePreviouslySeen=1'});
+assert.equal(historyResult.body.summary.total,52,'Explicit history mode retains previously seen, unreviewed pairs');
+assert(historyResult.body.opportunities.some(row=>row.opportunityId==='opp-1'));
+assert.equal(cycleResult.body.exclusionFunnel.afterPriorCycle,51);
+assert.equal(historyResult.body.exclusionFunnel.afterPriorCycle,52);
+const historyCount=await route.GET({url:'https://example.test/api/sourcing/opportunities?status=all&scope=closest_excluded&format=run-count&coverageCycleId=cycle-2&includePreviouslySeen=1'});
+assert.equal(historyCount.body.summary.total,51,'Picker counts retain the default new-exclusion semantics');
 assert.equal((await get('all')).body.summary.total,52,'Latest runs retain their existing behavior');
 priorRows=[];
 rows[0].matching_diagnostics_json={hard_blocks:['game name mismatch'],static_rules:{identity_comparison:{amazon:{coreGame:'Blazing Angels 2'},ebay:{coreGame:'Blazing Angels'},evidenceDecision:{comparisons:{coreGame:{result:'conflict',reason:'Different installment'}}}}}};

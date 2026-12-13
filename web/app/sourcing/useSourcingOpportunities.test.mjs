@@ -35,5 +35,8 @@ args[4]="closest_excluded"; args[7]="profitability"; render();
 assert(requests[7].url.includes("exclusionReason=profitability")); await finish(7,"filtered");
 onChanged();assert.equal(render().loading,false,"Freshness update retains the rendered table without a loading flash");
 assert.equal(render().rows[0].opportunityId,"filtered");await finish(8,"updated");assert.equal(render().rows[0].opportunityId,"updated");
+args[9]=true;render();
+assert(requests.at(-1).url.includes('includePreviouslySeen=1'),'History mode participates in the request/cache key');
+await finish(requests.length-1,'historical');
 slots.forEach(slot=>slot?.cleanup?.());
 console.log("Sourcing hook: Buy List first, stale response isolation, mutation invalidation, inactive panels, errors and debounce passed");

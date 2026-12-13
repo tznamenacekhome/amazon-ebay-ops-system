@@ -595,7 +595,7 @@ def update_cycle_items_after_chunk(supabase, run_id: str, items: list[dict[str, 
     )
     seed_id_by_item_id = {row["coverage_cycle_item_id"]: row["seed_id"] for row in seed_rows}
     candidate_counts = count_by_seed(supabase, "sourcing_ebay_candidates", run_id, seed_id_by_item_id.values())
-    opportunity_counts = count_by_seed(supabase, "sourcing_opportunities", run_id, seed_id_by_item_id.values())
+    opportunity_counts = qualifying_counts_by_cycle_item(supabase, [row['cycle_item_id'] for row in items])
     base_item_calls = calls_used // len(items) if items else 0
     remainder_calls = calls_used % len(items) if items else 0
     updates = []
@@ -608,7 +608,10 @@ def update_cycle_items_after_chunk(supabase, run_id: str, items: list[dict[str, 
                 "last_ebay_checked_at": now_iso(),
                 "browse_calls_used": int_value(item.get("browse_calls_used"),0) + (sum((seed_metrics or {}).get(seed_id,{}).get(k,0) for k in ("search_call_count","detail_call_count")) if seed_metrics is not None else base_item_calls + (1 if index < remainder_calls else 0)),
                 "candidate_count": int_value(item.get("candidate_count"),0) + candidate_counts.get(seed_id, 0),
-                "qualifying_opportunity_count": int_value(item.get("qualifying_opportunity_count"),0) + opportunity_counts.get(seed_id, 0),
+                # Recount current actionable rows across this item's runs. A
+                # retry must not add the same opportunity again, and a later
+                # dismissal/hold must not remain counted as qualifying.
+                "qualifying_opportunity_count": opportunity_counts.get(item['cycle_item_id'], 0),
                 "last_error": None if completed_ids is None or seed_id in completed_ids else item.get("last_error"),
                 "updated_at": now_iso(),
             }
@@ -620,6 +623,24 @@ def update_cycle_items_after_chunk(supabase, run_id: str, items: list[dict[str, 
         else:
             update["next_retry_at"]=None
         supabase.table("sourcing_coverage_cycle_items").update(update).eq("cycle_item_id", item_id).execute()
+
+
+def qualifying_counts_by_cycle_item(supabase, item_ids):
+    counts = {}
+    for batch in chunked(item_ids, 100):
+        for offset in range(0, 100000, 1000):
+            rows = (supabase.table('sourcing_opportunities')
+                    .select('opportunity_id,sourcing_seed_asins!inner(coverage_cycle_item_id)')
+                    .eq('status', 'open').in_('opportunity_type', ['buy_now', 'multi_unit', 'best_offer', 'auction'])
+                    .in_('sourcing_seed_asins.coverage_cycle_item_id', batch)
+                    .order('opportunity_id').range(offset,offset+999).execute().data or [])
+            for row in rows:
+                item_id = (row.get('sourcing_seed_asins') or {}).get('coverage_cycle_item_id')
+                if item_id: counts[item_id] = counts.get(item_id, 0) + 1
+            if len(rows) < 1000: break
+        else:
+            raise RuntimeError('Qualifying count exceeded bounded page limit')
+    return counts
 
 
 def count_by_seed(supabase, table_name: str, run_id: str, seed_ids) -> dict[str, int]:
@@ -817,6 +838,12 @@ def empty_ebay_search_summary() -> dict[str, Any]:
 def merge_ebay_search_summary(target: dict[str, Any], chunk: dict[str, Any]) -> None:
     if not chunk:
         return
+    counts = target.setdefault('exclusion_reason_counts', {})
+    for reason, count in (chunk.get('exclusion_reason_counts') or {}).items():
+        key = reason if reason in counts or len(counts) < 40 else 'other'
+        counts[key] = counts.get(key, 0) + int(count)
+    samples = target.setdefault('exclusion_samples', [])
+    samples.extend((chunk.get('exclusion_samples') or [])[:max(0,20-len(samples))])
     target["chunks"].append(
         {
             "offset": chunk.get("offset"),

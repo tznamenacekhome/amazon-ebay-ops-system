@@ -12,6 +12,7 @@ import { excludeActionedListings } from "../actionedListings";
 import { fetchFlipmineBatchOptions, flipmineOpportunityIds, flipmineSourceStatuses } from "../flipmineSource";
 import { editionNearMissAllowed } from '../editionPresentation';
 import { platformOpportunityAllowed } from '../platformPolicy';
+import { isDuplicateCompaction } from '../automaticActions';
 
 type OpportunityRow = {
   business_checks?: unknown;
@@ -320,6 +321,8 @@ export async function GET(request: NextRequest) {
 async function getOpportunities(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const countOnly = searchParams.get("format") === "run-count";
+  const includePreviouslySeen = !countOnly && searchParams.get("includePreviouslySeen") === "1";
+  const exclusionFunnel: Record<string, number> = {};
   const listOnly = ["list", "flipmine-summary", "run-count"].includes(searchParams.get("format") ?? "");
   const opportunitySelect = listOnly ? LIST_OPPORTUNITY_SELECT : OPPORTUNITY_SELECT;
   let offerHistoryWarning:string|null=null;
@@ -408,6 +411,7 @@ async function getOpportunities(request: NextRequest) {
     sourceRows = [...new Map([...sourceRows, ...(supplemental.data ?? [])].map(row => [row.opportunity_id, row])).values()];
   }
 
+  exclusionFunnel.fetched = sourceRows.length;
   const activeSuppressionByAsin = countOnly && scope === "closest_excluded" && !businessMode
     ? new Map<string, SalesVelocitySuppressionRow>() : await fetchActiveSalesVelocitySuppressions();
   let rows: OpportunityRow[] = sourceRows.map(row => ({
@@ -435,6 +439,7 @@ async function getOpportunities(request: NextRequest) {
     if (status === "open" && scope !== "closest_excluded") rows = rows.filter(row=>!activeSuppressionByAsin.has(row.asin?.toUpperCase()));
   }
   if(businessMode) rows=rows.map(row=>({...row,matching_diagnostics_json:{businessEligibilityChecks:row.business_checks??[],static_rules:{identity_comparison:{evidenceDecision:{productIdentityVerdict:row.identity_verdict??row.fallback_identity_verdict??"unknown"}}}}}));
+  exclusionFunnel.afterWorkflow = rows.length;
   const latestReviews=await fetchLatestReviews(rows);
   const reviewFor=(row:OpportunityRow)=>latestReviews.get(`${row.asin}|${row.ebay_item_id}`);
   const blockedAsins=businessMode?await fetchBlockedAsins(rows.map(row=>row.asin)):new Set<string>();
@@ -466,7 +471,8 @@ async function getOpportunities(request: NextRequest) {
       return reason.code !== "profitability" && reason.category !== "profitability" && reason.severity !== "profitability";
     });
   }
-  if (selectedCoverageCycle?.startedAt) {
+  exclusionFunnel.nearMisses = rows.length;
+  if (!includePreviouslySeen && selectedCoverageCycle?.startedAt) {
     const priorPairs = await fetchPriorCycleListingKeys(rows, selectedCoverageCycle);
     rows = rows.filter(row => !priorPairs.has(opportunityListingKey(row) ?? ""));
   }
@@ -477,7 +483,7 @@ async function getOpportunities(request: NextRequest) {
     if (batch?.startedAt) {
       const membership = new Set(tabOpportunityIds ?? await flipmineOpportunityIds(batch.tabId));
       const candidates = rows.filter(row => membership.has(row.opportunity_id));
-      const priorPairs = await fetchPriorCycleListingKeys(candidates, { coverageCycleId: null, startedAt: batch.startedAt });
+      const priorPairs = includePreviouslySeen ? new Set<string>() : await fetchPriorCycleListingKeys(candidates, { coverageCycleId: null, startedAt: batch.startedAt });
       rows = rows.filter(row => {
         const isFlipmine = row.sourcing_ebay_candidates?.source_tags?.includes("flipmine");
         if (!flipmineTabId && !isFlipmine) return true;
@@ -485,12 +491,14 @@ async function getOpportunities(request: NextRequest) {
       });
     }
   }
+  exclusionFunnel.afterPriorCycle = rows.length;
   if (scope === "closest_excluded") {
     const context = await buildClosestExcludedContext(rows);
     rows = rows.filter(row => passesClosestExcludedHistory(row, context, reviewFor(row)?.feedback?.queueChoice === "keep_closest"));
   } else if (!businessMode) {
     rows = rows.filter(platformOpportunityAllowed);
   }
+  exclusionFunnel.afterHistory = rows.length;
   let eligibleRows = scope === "closest_excluded" ? rows
     : businessMode ? rows.filter(row=>businessReasonFor(row)!==null) : rows.filter(isPresentationEligibleOpportunity);
   if (businessMode && eligibleRows.length) {
@@ -740,7 +748,7 @@ async function getOpportunities(request: NextRequest) {
     scope,
     summary: summarizeMappedRows(sortedRows, opportunities.length),
     ...(excluded ? { exclusionOptions: excluded.options } : {}),
-    ...(scope === "closest_excluded" ? { coverageCycles, flipmineBatches, selectedCoverageCycleId: selectedCoverageCycle?.coverageCycleId ?? null } : {}),
+    ...(scope === "closest_excluded" ? { coverageCycles, flipmineBatches, exclusionFunnel, selectedCoverageCycleId: selectedCoverageCycle?.coverageCycleId ?? null } : {}),
     opportunities,
     businessSuppressions: businessMode ? [...activeSuppressionByAsin.values()].filter(hold=>!queryText||hold.asin?.toLowerCase().includes(queryText.toLowerCase())) : [],
     batch: latestBatch,
@@ -1109,11 +1117,12 @@ async function fetchActionedOpportunityIds(opportunityIds: string[]) {
     const chunk = uniqueIds.slice(index, index + 100);
     const { data, error } = await supabase
       .from("sourcing_actions")
-      .select("opportunity_id,action_type")
+      .select("opportunity_id,action_type,dismiss_reason,cleanup_source:raw_action_context->>cleanup_source,kept_opportunity_id:raw_action_context->>kept_opportunity_id")
       .in("opportunity_id", chunk);
     if (error) throw new Error(`Sourcing action history: ${error.message}`);
-    for (const row of (data ?? []) as Array<{ opportunity_id: string | null; action_type: string | null }>) {
+    for (const row of (data ?? []) as Array<{ opportunity_id: string | null; action_type: string | null; dismiss_reason?: string; cleanup_source?: string; kept_opportunity_id?: string }>) {
       if (!row.opportunity_id) continue;
+      if (isDuplicateCompaction(row)) continue;
       if (isOperatorActionType(row.action_type)) ids.add(row.opportunity_id);
     }
   }

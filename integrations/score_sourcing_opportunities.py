@@ -17,6 +17,7 @@ from sourcing_match_rules import evaluate_static_match_rules, meaningful_title_t
 from system_detection import detect_system_from_title, normalize_system
 from title_cleaning import clean_marketplace_title_for_search
 from cleanup_sourcing_duplicate_asin_opportunities import enforce_one_open_opportunity_per_asin
+from sourcing_automatic_actions import is_duplicate_compaction, automatically_dismissed
 from sourcing_declined_offers import fetch_declines, is_suppressed
 
 
@@ -213,7 +214,7 @@ def fetch_existing_opportunities(supabase, run_id: str) -> list[dict[str, Any]]:
         end = start + page_size - 1
         response = (
             supabase.table("sourcing_opportunities")
-            .select("opportunity_id,candidate_id,status,created_at")
+            .select("opportunity_id,candidate_id,status,created_at,sourcing_actions(action_type,dismiss_reason,cleanup_source:raw_action_context->>cleanup_source,kept_opportunity_id:raw_action_context->>kept_opportunity_id,created_at)")
             .eq("sourcing_run_id", run_id)
             .order("opportunity_id")
             .range(start, end)
@@ -284,7 +285,10 @@ def merge_existing_opportunity(existing: dict[str, Any], scored: dict[str, Any])
         "purchased_pending_match",
         "matched_to_purchase",
     }
-    status = existing.get("status") if existing.get("status") in preserved_statuses else scored.get("status")
+    preserve = existing.get("status") in preserved_statuses
+    if existing.get('status') == 'dismissed' and automatically_dismissed(existing):
+        preserve = False
+    status = existing.get("status") if preserve else scored.get("status")
     return {
         **scored,
         "opportunity_id": existing.get("opportunity_id"),
@@ -374,7 +378,7 @@ def fetch_historical_status_by_key(supabase) -> dict[tuple[str, str], dict[str, 
     rows = paginate_table(
         supabase,
         "sourcing_actions",
-        "asin,ebay_item_id,action_type,created_at,expected_purchase_cost,required_max_landed_cost,required_roi_percent,raw_action_context",
+        "asin,ebay_item_id,action_type,dismiss_reason,created_at,expected_purchase_cost,required_max_landed_cost,required_roi_percent,raw_action_context",
         order_column="created_at",
         desc=False,
     )
@@ -387,6 +391,8 @@ def fetch_historical_status_by_key(supabase) -> dict[tuple[str, str], dict[str, 
         "inventory_snoozed": "inventory_snoozed",
     }
     for row in rows:
+        if is_duplicate_compaction(row):
+            continue
         asin = str(row.get("asin") or "").upper()
         status = action_status.get(str(row.get("action_type") or ""))
         if status == "roi_snoozed" and is_inventory_snooze_action(row):
@@ -1111,6 +1117,10 @@ def title_memory_examples(
     examples = []
     for example in (matching_context.get("examples_by_asin") or {}).get(asin, []):
         if is_explicit_pair_review(example):
+            continue
+        # A physical copy's condition/availability cannot identify another
+        # seller's copy. Exact-pair memory is consumed separately above.
+        if example.get("match_label") in {"condition_problem", "availability_system"}:
             continue
         example_key = title_memory_key(example.get("ebay_title"))
         if not example_key or example_key != candidate_key:

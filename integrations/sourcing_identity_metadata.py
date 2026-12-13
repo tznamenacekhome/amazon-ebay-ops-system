@@ -28,6 +28,12 @@ def typed_product_text(text, *, source, side, evidence, catalog):
     names = [str(v) for v in evidence.get('game_name_values', []) if not missing_game_name(v)]
     assigned, masks = [], {}
     working = raw
+    if side == 'amazon' and source == 'title':
+        from title_cleaning import catalog_discovery_title
+        working = catalog_discovery_title(working)
+        if working != raw:
+            assigned.append({'text': '(Bundle)', 'field': 'packageAnnotation', 'source': source,
+                             'reason': 'standalone catalog packaging annotation; raw bundle/contents evidence retained'})
     # Protect a meaningful bare Switch when the independent platform says this
     # is another system. Explicit Nintendo Switch remains contradictory evidence.
     if expected - {'Switch', 'Switch 2'}:

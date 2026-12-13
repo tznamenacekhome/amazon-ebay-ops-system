@@ -1,0 +1,1192 @@
+{
+  "project": "froeucjkcepuhgwisped",
+  "date": "2026-12-13",
+  "mode": "read-only audit; approved accounted diagnostic provider reads",
+  "runs": [
+    {
+      "sourcing_run_id": "b2bf9ec1-fc28-4529-ad0d-27bfb8a6aa7b",
+      "run_type": "daily_catalog_sourcing",
+      "status": "partial",
+      "started_at": "2026-12-13 11:01:11.581269+00",
+      "stop_reason": "ebay_rate_limited",
+      "asins_searched_this_run": 326,
+      "candidate_count": 185,
+      "opportunity_count": 185,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 1864,
+      "coverage_cycle_id": "ceda32d3-b36c-48de-a122-77b235bfc00c",
+      "asins_remaining_in_cycle": 1299,
+      "error_message": "Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-12-14T08:00:00+00:00"
+    },
+    {
+      "sourcing_run_id": "96035188-874d-4708-b182-17ce2f9538a8",
+      "run_type": "daily_catalog_sourcing",
+      "status": "partial",
+      "started_at": "2026-12-13 08:14:21.038381+00",
+      "stop_reason": "cycle_completed",
+      "asins_searched_this_run": 1697,
+      "candidate_count": 455,
+      "opportunity_count": 455,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 2886,
+      "coverage_cycle_id": "82f83353-d638-4e60-a47e-83c7f7878a7c",
+      "asins_remaining_in_cycle": 0,
+      "error_message": "Trading incomplete: buyer_shipping; Required evidence remains unknown: localizedAspects.Game Name"
+    },
+    {
+      "sourcing_run_id": "50132f45-0663-4201-9842-017d50c7137c",
+      "run_type": "daily_catalog_sourcing",
+      "status": "partial",
+      "started_at": "2026-12-12 10:49:39.37624+00",
+      "stop_reason": "ebay_rate_limited",
+      "asins_searched_this_run": 391,
+      "candidate_count": 193,
+      "opportunity_count": 193,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 1996,
+      "coverage_cycle_id": "82f83353-d638-4e60-a47e-83c7f7878a7c",
+      "asins_remaining_in_cycle": 1237,
+      "error_message": "Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-12-13T08:00:00+00:00"
+    },
+    {
+      "sourcing_run_id": "8e5a7a3b-dc12-4b3d-ba36-5d64dafa4759",
+      "run_type": "daily_catalog_sourcing",
+      "status": "partial",
+      "started_at": "2026-12-12 08:13:43.157877+00",
+      "stop_reason": "cycle_completed",
+      "asins_searched_this_run": 1668,
+      "candidate_count": 456,
+      "opportunity_count": 456,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 2754,
+      "coverage_cycle_id": "28479a4a-7a09-43a4-800f-9472361aea55",
+      "asins_remaining_in_cycle": 2,
+      "error_message": "Trading incomplete: buyer_shipping; Required evidence remains unknown: buyer_shipping"
+    },
+    {
+      "sourcing_run_id": "c3871168-e925-438b-aa02-01de6ff51eeb",
+      "run_type": "daily_catalog_sourcing",
+      "status": "partial",
+      "started_at": "2026-12-11 10:58:09.407849+00",
+      "stop_reason": "ebay_rate_limited",
+      "asins_searched_this_run": 339,
+      "candidate_count": 190,
+      "opportunity_count": 190,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 1920,
+      "coverage_cycle_id": "28479a4a-7a09-43a4-800f-9472361aea55",
+      "asins_remaining_in_cycle": 1287,
+      "error_message": "eBay buy.browse paused: protected_operational_capacity; retry at 2026-12-12T08:00:00+00:00"
+    },
+    {
+      "sourcing_run_id": "30db8415-71f3-45e3-85ba-69d77562a122",
+      "run_type": "daily_catalog_sourcing",
+      "status": "partial",
+      "started_at": "2026-12-11 08:13:29.21738+00",
+      "stop_reason": "cycle_completed",
+      "asins_searched_this_run": 1694,
+      "candidate_count": 463,
+      "opportunity_count": 463,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 2830,
+      "coverage_cycle_id": "61cf242e-c0fe-446c-8fcf-22e05fff28ae",
+      "asins_remaining_in_cycle": 0,
+      "error_message": "Required evidence remains unknown: localizedAspects.Game Name"
+    },
+    {
+      "sourcing_run_id": "5e5cdf7e-782b-4dc7-bf11-bdad8820dc31",
+      "run_type": "daily_catalog_sourcing",
+      "status": "partial",
+      "started_at": "2026-12-10 10:58:12.702395+00",
+      "stop_reason": "ebay_rate_limited",
+      "asins_searched_this_run": 316,
+      "candidate_count": 190,
+      "opportunity_count": 190,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 1852,
+      "coverage_cycle_id": "61cf242e-c0fe-446c-8fcf-22e05fff28ae",
+      "asins_remaining_in_cycle": 1303,
+      "error_message": "Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-12-11T08:00:00+00:00"
+    },
+    {
+      "sourcing_run_id": "2e5542c0-2345-47d3-80c3-b7c8244d2241",
+      "run_type": "daily_catalog_sourcing",
+      "status": "partial",
+      "started_at": "2026-12-10 08:13:46.777172+00",
+      "stop_reason": "cycle_completed",
+      "asins_searched_this_run": 1676,
+      "candidate_count": 465,
+      "opportunity_count": 465,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 2898,
+      "coverage_cycle_id": "0f9a9a71-9bcc-41f7-b4f9-0125de0a1974",
+      "asins_remaining_in_cycle": 0,
+      "error_message": "Required evidence remains unknown: localizedAspects.Game Name"
+    },
+    {
+      "sourcing_run_id": "85edbfa9-9b8d-492a-a948-8c70b4cfbcdf",
+      "run_type": "daily_catalog_sourcing",
+      "status": "failed",
+      "started_at": "2026-12-09 08:13:30.640933+00",
+      "stop_reason": "ebay_child_failed",
+      "asins_searched_this_run": 846,
+      "candidate_count": 196,
+      "opportunity_count": 196,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 902,
+      "coverage_cycle_id": "0f9a9a71-9bcc-41f7-b4f9-0125de0a1974",
+      "asins_remaining_in_cycle": 519,
+      "error_message": "Search chunk failed before writing a summary at offset 846"
+    },
+    {
+      "sourcing_run_id": "1bc2a956-5f5b-44ca-aaf7-1dd799e16a30",
+      "run_type": "daily_catalog_sourcing",
+      "status": "partial",
+      "started_at": "2026-12-08 10:59:00.585618+00",
+      "stop_reason": "ebay_rate_limited",
+      "asins_searched_this_run": 323,
+      "candidate_count": 206,
+      "opportunity_count": 206,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 1888,
+      "coverage_cycle_id": "0f9a9a71-9bcc-41f7-b4f9-0125de0a1974",
+      "asins_remaining_in_cycle": 1303,
+      "error_message": "Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-12-09T08:00:00+00:00"
+    },
+    {
+      "sourcing_run_id": "1f751762-0a9d-4fd5-b568-8ebc77836c1c",
+      "run_type": "daily_catalog_sourcing",
+      "status": "partial",
+      "started_at": "2026-12-08 08:13:50.830308+00",
+      "stop_reason": "cycle_completed",
+      "asins_searched_this_run": 1690,
+      "candidate_count": 465,
+      "opportunity_count": 465,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 2862,
+      "coverage_cycle_id": "8382cfc7-4938-4333-9e95-185caa1ee756",
+      "asins_remaining_in_cycle": 0,
+      "error_message": "Trading incomplete: buyer_shipping; Required evidence remains unknown: buyer_shipping"
+    },
+    {
+      "sourcing_run_id": "6abb1388-a2b8-4e12-8aaf-71ee04b1e089",
+      "run_type": "daily_catalog_sourcing",
+      "status": "partial",
+      "started_at": "2026-12-07 11:00:09.712225+00",
+      "stop_reason": "ebay_rate_limited",
+      "asins_searched_this_run": 313,
+      "candidate_count": 196,
+      "opportunity_count": 196,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 1748,
+      "coverage_cycle_id": "8382cfc7-4938-4333-9e95-185caa1ee756",
+      "asins_remaining_in_cycle": 1313,
+      "error_message": "Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-12-08T08:00:00+00:00"
+    },
+    {
+      "sourcing_run_id": "8086b3e3-140e-449f-b23b-33ad23d0ea06",
+      "run_type": "daily_catalog_sourcing",
+      "status": "partial",
+      "started_at": "2026-12-07 08:13:33.456286+00",
+      "stop_reason": "cycle_completed",
+      "asins_searched_this_run": 1688,
+      "candidate_count": 522,
+      "opportunity_count": 522,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 3002,
+      "coverage_cycle_id": "cac345ef-4947-4278-b300-ea0a119d7d25",
+      "asins_remaining_in_cycle": 0,
+      "error_message": "Trading incomplete: buyer_shipping; Required evidence remains unknown: buyer_shipping"
+    },
+    {
+      "sourcing_run_id": "62617380-2364-4e0a-bbf6-4e59913d133a",
+      "run_type": "daily_catalog_sourcing",
+      "status": "partial",
+      "started_at": "2026-12-06 11:07:09.611138+00",
+      "stop_reason": "ebay_rate_limited",
+      "asins_searched_this_run": 306,
+      "candidate_count": 192,
+      "opportunity_count": 192,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 1724,
+      "coverage_cycle_id": "cac345ef-4947-4278-b300-ea0a119d7d25",
+      "asins_remaining_in_cycle": 1336,
+      "error_message": "Listing evidence pending: eBay trading paused: protected_operational_capacity; retry at 2026-12-07T08:00:00+00:00"
+    },
+    {
+      "sourcing_run_id": "1a78dae0-f0e6-431d-9707-ac07799f6f4d",
+      "run_type": "daily_catalog_sourcing",
+      "status": "partial",
+      "started_at": "2026-12-06 08:17:26.284599+00",
+      "stop_reason": "cycle_completed",
+      "asins_searched_this_run": 1716,
+      "candidate_count": 537,
+      "opportunity_count": 537,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 3024,
+      "coverage_cycle_id": "16554c2d-4889-47fa-adc9-c81fd2fc1e66",
+      "asins_remaining_in_cycle": 0,
+      "error_message": "Trading incomplete: buyer_shipping; Required evidence remains unknown: localizedAspects.Game Name"
+    },
+    {
+      "sourcing_run_id": "cae324eb-a9b6-4901-8ce8-23be56c62cab",
+      "run_type": "flipmine",
+      "status": "completed",
+      "started_at": "2026-12-06 05:47:33.544897+00",
+      "stop_reason": null,
+      "asins_searched_this_run": null,
+      "candidate_count": 0,
+      "opportunity_count": 16,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 0,
+      "coverage_cycle_id": null,
+      "asins_remaining_in_cycle": null,
+      "error_message": null
+    },
+    {
+      "sourcing_run_id": "c5ff9718-3d4f-40d9-9e94-2f553c5117b6",
+      "run_type": "daily_catalog_sourcing",
+      "status": "partial",
+      "started_at": "2026-12-05 10:53:34.251277+00",
+      "stop_reason": "ebay_rate_limited",
+      "asins_searched_this_run": 310,
+      "candidate_count": 208,
+      "opportunity_count": 208,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 1685,
+      "coverage_cycle_id": "16554c2d-4889-47fa-adc9-c81fd2fc1e66",
+      "asins_remaining_in_cycle": 1320,
+      "error_message": "eBay buy.browse paused: protected_operational_capacity; retry at 2026-12-06T08:00:00+00:00"
+    },
+    {
+      "sourcing_run_id": "3e336e00-e92d-4ed0-ab29-ef485f7c40c3",
+      "run_type": "daily_catalog_sourcing",
+      "status": "partial",
+      "started_at": "2026-12-05 08:13:17.990801+00",
+      "stop_reason": "cycle_completed",
+      "asins_searched_this_run": 1682,
+      "candidate_count": 559,
+      "opportunity_count": 559,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 3065,
+      "coverage_cycle_id": "6e8b153d-1610-421d-848a-e9c58b2e8872",
+      "asins_remaining_in_cycle": 0,
+      "error_message": "Required evidence remains unknown: localizedAspects.Game Name"
+    },
+    {
+      "sourcing_run_id": "a71c3b73-f77a-41ae-ba85-0fddb4d49160",
+      "run_type": "flipmine",
+      "status": "completed",
+      "started_at": "2026-12-05 04:38:31.43476+00",
+      "stop_reason": null,
+      "asins_searched_this_run": null,
+      "candidate_count": 0,
+      "opportunity_count": 13,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 0,
+      "coverage_cycle_id": null,
+      "asins_remaining_in_cycle": null,
+      "error_message": null
+    },
+    {
+      "sourcing_run_id": "fc9cb151-97e8-4e39-b1b9-18c8a6b71fe5",
+      "run_type": "daily_catalog_sourcing",
+      "status": "failed",
+      "started_at": "2026-12-04 08:14:32.682022+00",
+      "stop_reason": "ebay_child_failed",
+      "asins_searched_this_run": 1095,
+      "candidate_count": 337,
+      "opportunity_count": 337,
+      "hard_blocked_count": null,
+      "profitability_reject_count": null,
+      "api_call_count": 1185,
+      "coverage_cycle_id": "6e8b153d-1610-421d-848a-e9c58b2e8872",
+      "asins_remaining_in_cycle": 362,
+      "error_message": "Search chunk failed before writing a summary at offset 1095"
+    }
+  ],
+  "cycles": [
+    {
+      "cycle_number": 208,
+      "coverage_cycle_id": "ceda32d3-b36c-48de-a122-77b235bfc00c",
+      "status": "active",
+      "started_at": "2026-12-13 10:58:08.326004+00",
+      "total_eligible_asins": 1625,
+      "searched_count": 326,
+      "remaining_count": 1299,
+      "total_candidates_found": 185,
+      "total_qualifying_opportunities": 185
+    },
+    {
+      "cycle_number": 207,
+      "coverage_cycle_id": "372e500e-f60f-42b3-aefc-f04dc45627f3",
+      "status": "completed",
+      "started_at": "2026-12-13 10:50:58.980482+00",
+      "total_eligible_asins": 2,
+      "searched_count": 2,
+      "remaining_count": 0,
+      "total_candidates_found": 0,
+      "total_qualifying_opportunities": 0
+    },
+    {
+      "cycle_number": 206,
+      "coverage_cycle_id": "a78561dd-6fa3-4650-a604-0134047142d1",
+      "status": "completed_with_exceptions",
+      "started_at": "2026-12-13 10:02:37.260029+00",
+      "total_eligible_asins": 395,
+      "searched_count": 391,
+      "remaining_count": 4,
+      "total_candidates_found": 188,
+      "total_qualifying_opportunities": 188
+    },
+    {
+      "cycle_number": 205,
+      "coverage_cycle_id": "82f83353-d638-4e60-a47e-83c7f7878a7c",
+      "status": "completed_with_exceptions",
+      "started_at": "2026-12-12 10:47:06.703767+00",
+      "total_eligible_asins": 1701,
+      "searched_count": 1695,
+      "remaining_count": 6,
+      "total_candidates_found": 460,
+      "total_qualifying_opportunities": 460
+    },
+    {
+      "cycle_number": 204,
+      "coverage_cycle_id": "9fd25f3f-07f9-461a-a393-81d7203450a3",
+      "status": "completed_with_exceptions",
+      "started_at": "2026-12-12 10:01:12.159584+00",
+      "total_eligible_asins": 341,
+      "searched_count": 339,
+      "remaining_count": 2,
+      "total_candidates_found": 178,
+      "total_qualifying_opportunities": 178
+    },
+    {
+      "cycle_number": 203,
+      "coverage_cycle_id": "28479a4a-7a09-43a4-800f-9472361aea55",
+      "status": "completed_with_exceptions",
+      "started_at": "2026-12-11 10:55:21.123113+00",
+      "total_eligible_asins": 1674,
+      "searched_count": 1668,
+      "remaining_count": 6,
+      "total_candidates_found": 468,
+      "total_qualifying_opportunities": 468
+    },
+    {
+      "cycle_number": 202,
+      "coverage_cycle_id": "a62cd71c-c126-4de1-9694-c23a07028826",
+      "status": "completed",
+      "started_at": "2026-12-11 10:07:17.815161+00",
+      "total_eligible_asins": 319,
+      "searched_count": 319,
+      "remaining_count": 0,
+      "total_candidates_found": 170,
+      "total_qualifying_opportunities": 170
+    },
+    {
+      "cycle_number": 201,
+      "coverage_cycle_id": "61cf242e-c0fe-446c-8fcf-22e05fff28ae",
+      "status": "completed_with_exceptions",
+      "started_at": "2026-12-10 10:55:24.111355+00",
+      "total_eligible_asins": 1696,
+      "searched_count": 1691,
+      "remaining_count": 5,
+      "total_candidates_found": 483,
+      "total_qualifying_opportunities": 483
+    },
+    {
+      "cycle_number": 200,
+      "coverage_cycle_id": "2d09920b-4b12-454e-beae-357a88264f40",
+      "status": "completed",
+      "started_at": "2026-12-10 10:49:02.49233+00",
+      "total_eligible_asins": 1,
+      "searched_count": 1,
+      "remaining_count": 0,
+      "total_candidates_found": 0,
+      "total_qualifying_opportunities": 0
+    },
+    {
+      "cycle_number": 199,
+      "coverage_cycle_id": "b6ff80bb-49b9-4fef-bd35-fe807a5caafd",
+      "status": "completed_with_exceptions",
+      "started_at": "2026-12-10 08:52:20.267319+00",
+      "total_eligible_asins": 1144,
+      "searched_count": 1140,
+      "remaining_count": 4,
+      "total_candidates_found": 384,
+      "total_qualifying_opportunities": 384
+    }
+  ],
+  "sampleASIN": [
+    {
+      "coverage_cycle_id": "ceda32d3-b36c-48de-a122-77b235bfc00c",
+      "asin": "B004JSDQPU",
+      "amazon_title": "Gears of War Triple Pack - Xbox 360 (Bundle) [Xbox 360]",
+      "priority_bucket": "1_recently_sold",
+      "queue_position": 31,
+      "processing_status": "searched",
+      "eligibility_reason": "sold_in_last_90_days",
+      "last_sold_at": "2026-12-10 02:17:58+00",
+      "target_sale_price": "105.99",
+      "target_sale_price_source": "most_recent_sale",
+      "last_ebay_checked_at": "2026-12-13 11:07:00.508679+00",
+      "candidate_count": 0,
+      "qualifying_opportunity_count": 0,
+      "last_error": null,
+      "discovery_queries_completed": [
+        "gears of war triple pack bundle (Xbox 360,X360,XB360,Xbox360)"
+      ]
+    },
+    {
+      "coverage_cycle_id": "ceda32d3-b36c-48de-a122-77b235bfc00c",
+      "asin": "B0051TLAZ4",
+      "amazon_title": "LEGO Harry Potter: Years 5-7 - Playstation 3 [PlayStation 3]",
+      "priority_bucket": "1_recently_sold",
+      "queue_position": 7,
+      "processing_status": "searched",
+      "eligibility_reason": "sold_in_last_90_days",
+      "last_sold_at": "2026-12-11 23:23:54+00",
+      "target_sale_price": "36.99",
+      "target_sale_price_source": "most_recent_sale",
+      "last_ebay_checked_at": "2026-12-13 11:07:00.508436+00",
+      "candidate_count": 0,
+      "qualifying_opportunity_count": 0,
+      "last_error": null,
+      "discovery_queries_completed": [
+        "lego harry potter years 5 7 (PlayStation 3,PS3)"
+      ]
+    },
+    {
+      "coverage_cycle_id": "a78561dd-6fa3-4650-a604-0134047142d1",
+      "asin": "B004JSDQPU",
+      "amazon_title": "Gears of War Triple Pack - Xbox 360 (Bundle) [Xbox 360]",
+      "priority_bucket": "1_recently_sold",
+      "queue_position": 27,
+      "processing_status": "searched",
+      "eligibility_reason": "sold_in_last_90_days",
+      "last_sold_at": "2026-12-10 02:17:58+00",
+      "target_sale_price": "105.99",
+      "target_sale_price_source": "most_recent_sale",
+      "last_ebay_checked_at": "2026-12-13 10:07:48.695597+00",
+      "candidate_count": 0,
+      "qualifying_opportunity_count": 0,
+      "last_error": null,
+      "discovery_queries_completed": [
+        "gears of war triple pack bundle (Xbox 360,X360,XB360,Xbox360)"
+      ]
+    },
+    {
+      "coverage_cycle_id": "a78561dd-6fa3-4650-a604-0134047142d1",
+      "asin": "B0051TLAZ4",
+      "amazon_title": "LEGO Harry Potter: Years 5-7 - Playstation 3 [PlayStation 3]",
+      "priority_bucket": "1_recently_sold",
+      "queue_position": 5,
+      "processing_status": "searched",
+      "eligibility_reason": "sold_in_last_90_days",
+      "last_sold_at": "2026-12-11 23:23:54+00",
+      "target_sale_price": "36.99",
+      "target_sale_price_source": "most_recent_sale",
+      "last_ebay_checked_at": "2026-12-13 10:07:48.695398+00",
+      "candidate_count": 0,
+      "qualifying_opportunity_count": 0,
+      "last_error": null,
+      "discovery_queries_completed": [
+        "lego harry potter years 5 7 (PlayStation 3,PS3)"
+      ]
+    },
+    {
+      "coverage_cycle_id": "82f83353-d638-4e60-a47e-83c7f7878a7c",
+      "asin": "B004JSDQPU",
+      "amazon_title": "Gears of War Triple Pack - Xbox 360 (Bundle) [Xbox 360]",
+      "priority_bucket": "1_recently_sold",
+      "queue_position": 23,
+      "processing_status": "searched",
+      "eligibility_reason": "sold_in_last_90_days",
+      "last_sold_at": "2026-12-10 02:17:58+00",
+      "target_sale_price": "105.99",
+      "target_sale_price_source": "most_recent_sale",
+      "last_ebay_checked_at": "2026-12-12 10:55:12.768334+00",
+      "candidate_count": 0,
+      "qualifying_opportunity_count": 0,
+      "last_error": null,
+      "discovery_queries_completed": [
+        "gears of war triple pack bundle (Xbox 360,X360,XB360,Xbox360)"
+      ]
+    },
+    {
+      "coverage_cycle_id": "82f83353-d638-4e60-a47e-83c7f7878a7c",
+      "asin": "B0051TLAZ4",
+      "amazon_title": "LEGO Harry Potter: Years 5-7 - Playstation 3 [PlayStation 3]",
+      "priority_bucket": "1_recently_sold",
+      "queue_position": 1,
+      "processing_status": "searched",
+      "eligibility_reason": "sold_in_last_90_days",
+      "last_sold_at": "2026-12-11 23:23:54+00",
+      "target_sale_price": "36.99",
+      "target_sale_price_source": "most_recent_sale",
+      "last_ebay_checked_at": "2026-12-12 10:55:12.768068+00",
+      "candidate_count": 0,
+      "qualifying_opportunity_count": 0,
+      "last_error": null,
+      "discovery_queries_completed": [
+        "lego harry potter years 5 7 (PlayStation 3,PS3)"
+      ]
+    },
+    {
+      "coverage_cycle_id": "9fd25f3f-07f9-461a-a393-81d7203450a3",
+      "asin": "B004JSDQPU",
+      "amazon_title": "Gears of War Triple Pack - Xbox 360 (Bundle) [Xbox 360]",
+      "priority_bucket": "1_recently_sold",
+      "queue_position": 14,
+      "processing_status": "searched",
+      "eligibility_reason": "sold_in_last_90_days",
+      "last_sold_at": "2026-12-10 02:17:58+00",
+      "target_sale_price": "105.99",
+      "target_sale_price_source": "most_recent_sale",
+      "last_ebay_checked_at": "2026-12-12 10:08:06.859077+00",
+      "candidate_count": 0,
+      "qualifying_opportunity_count": 0,
+      "last_error": null,
+      "discovery_queries_completed": [
+        "gears of war triple pack bundle (Xbox 360,X360,XB360,Xbox360)"
+      ]
+    },
+    {
+      "coverage_cycle_id": "9fd25f3f-07f9-461a-a393-81d7203450a3",
+      "asin": "B0051TLAZ4",
+      "amazon_title": "LEGO Harry Potter: Years 5-7 - Playstation 3 [PlayStation 3]",
+      "priority_bucket": "1_recently_sold",
+      "queue_position": 1,
+      "processing_status": "searched",
+      "eligibility_reason": "sold_in_last_90_days",
+      "last_sold_at": "2026-12-11 23:23:54+00",
+      "target_sale_price": "36.99",
+      "target_sale_price_source": "most_recent_sale",
+      "last_ebay_checked_at": "2026-12-12 10:08:06.85889+00",
+      "candidate_count": 0,
+      "qualifying_opportunity_count": 0,
+      "last_error": null,
+      "discovery_queries_completed": [
+        "lego harry potter years 5 7 (PlayStation 3,PS3)"
+      ]
+    },
+    {
+      "coverage_cycle_id": "28479a4a-7a09-43a4-800f-9472361aea55",
+      "asin": "B0051TLAZ4",
+      "amazon_title": "LEGO Harry Potter: Years 5-7 - Playstation 3 [PlayStation 3]",
+      "priority_bucket": "1_recently_sold",
+      "queue_position": 30,
+      "processing_status": "searched",
+      "eligibility_reason": "sold_in_last_90_days",
+      "last_sold_at": "2026-12-07 16:06:07+00",
+      "target_sale_price": "36.67",
+      "target_sale_price_source": "most_recent_sale",
+      "last_ebay_checked_at": "2026-12-11 11:06:14.098993+00",
+      "candidate_count": 0,
+      "qualifying_opportunity_count": 0,
+      "last_error": null,
+      "discovery_queries_completed": [
+        "lego harry potter years 5 7 (PlayStation 3,PS3)"
+      ]
+    },
+    {
+      "coverage_cycle_id": "28479a4a-7a09-43a4-800f-9472361aea55",
+      "asin": "B004JSDQPU",
+      "amazon_title": "Gears of War Triple Pack - Xbox 360 (Bundle) [Xbox 360]",
+      "priority_bucket": "1_recently_sold",
+      "queue_position": 9,
+      "processing_status": "searched",
+      "eligibility_reason": "sold_in_last_90_days",
+      "last_sold_at": "2026-12-10 02:17:58+00",
+      "target_sale_price": "105.99",
+      "target_sale_price_source": "most_recent_sale",
+      "last_ebay_checked_at": "2026-12-11 11:06:14.098807+00",
+      "candidate_count": 0,
+      "qualifying_opportunity_count": 0,
+      "last_error": null,
+      "discovery_queries_completed": [
+        "gears of war triple pack bundle (Xbox 360,X360,XB360,Xbox360)"
+      ]
+    },
+    {
+      "coverage_cycle_id": "a62cd71c-c126-4de1-9694-c23a07028826",
+      "asin": "B004JSDQPU",
+      "amazon_title": "Gears of War Triple Pack - Xbox 360 (Bundle) [Xbox 360]",
+      "priority_bucket": "1_recently_sold",
+      "queue_position": 5,
+      "processing_status": "searched",
+      "eligibility_reason": "sold_in_last_90_days",
+      "last_sold_at": "2026-12-10 02:17:58+00",
+      "target_sale_price": "105.99",
+      "target_sale_price_source": "most_recent_sale",
+      "last_ebay_checked_at": "2026-12-11 10:14:41.909397+00",
+      "candidate_count": 0,
+      "qualifying_opportunity_count": 0,
+      "last_error": null,
+      "discovery_queries_completed": [
+        "gears of war triple pack bundle (Xbox 360,X360,XB360,Xbox360)"
+      ]
+    },
+    {
+      "coverage_cycle_id": "a62cd71c-c126-4de1-9694-c23a07028826",
+      "asin": "B0051TLAZ4",
+      "amazon_title": "LEGO Harry Potter: Years 5-7 - Playstation 3 [PlayStation 3]",
+      "priority_bucket": "1_recently_sold",
+      "queue_position": 24,
+      "processing_status": "searched",
+      "eligibility_reason": "sold_in_last_90_days",
+      "last_sold_at": "2026-12-07 16:06:07+00",
+      "target_sale_price": "36.67",
+      "target_sale_price_source": "most_recent_sale",
+      "last_ebay_checked_at": "2026-12-11 10:14:41.909559+00",
+      "candidate_count": 0,
+      "qualifying_opportunity_count": 0,
+      "last_error": null,
+      "discovery_queries_completed": [
+        "lego harry potter years 5 7 (PlayStation 3,PS3)"
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "setting_id": "7632cab6-51e7-4776-8f10-b1e52c252ac8",
+      "min_amazon_price": "20.99",
+      "min_roi_percent": "40",
+      "min_profit_dollars": "5",
+      "sales_lookback_days": 90,
+      "inventory_need_months_threshold": "2",
+      "buyer_zip": "93022",
+      "buyer_country": "US",
+      "item_location_countries": [
+        "US"
+      ],
+      "delivery_country": "US",
+      "best_offer_min_ask_percent": "60",
+      "excluded_keywords": [
+        "download",
+        "gamesharing",
+        "message delivery",
+        "nfr",
+        "no game",
+        "not a game",
+        "not for resale",
+        "steam",
+        "vpn",
+        "disc only",
+        "promotional",
+        "dlc",
+        "promo"
+      ],
+      "created_at": "2026-06-08 01:04:22.573456+00",
+      "updated_at": "2026-07-31 03:07:11.993684+00"
+    }
+  ],
+  "batchFunnel": [
+    {
+      "sourcing_run_id": "b2bf9ec1-fc28-4529-ad0d-27bfb8a6aa7b",
+      "batch_sequence": 1,
+      "qualifying_opportunity_count": 3,
+      "candidates_found": 185,
+      "hard_blocked_count": 0,
+      "profitability_reject_count": 21,
+      "duplicate_count": 0,
+      "stop_reason": "ebay_rate_limited",
+      "funnel_json": {
+        "review_or_watch": 4,
+        "ebay_browse_quota": {
+          "count": 2810,
+          "limit": 5000,
+          "reset": "2026-12-14T08:00:00.000Z",
+          "resource": "buy.browse",
+          "remaining": 2190,
+          "time_window_seconds": 86400
+        },
+        "batch_opportunities": 3,
+        "scored_opportunities": 185,
+        "offer_history_pending": 0,
+        "profitability_rejects": 21,
+        "rejected_opportunities": 21,
+        "valid_open_opportunities": 3,
+        "ebay_browse_quota_reserve": 0,
+        "hard_blocked_opportunities": 0
+      }
+    },
+    {
+      "sourcing_run_id": "96035188-874d-4708-b182-17ce2f9538a8",
+      "batch_sequence": 1,
+      "qualifying_opportunity_count": 7,
+      "candidates_found": 455,
+      "hard_blocked_count": 0,
+      "profitability_reject_count": 97,
+      "duplicate_count": 0,
+      "stop_reason": "cycle_completed",
+      "funnel_json": {
+        "review_or_watch": 9,
+        "ebay_browse_quota": {
+          "count": 0,
+          "limit": 5000,
+          "reset": "2026-12-14T08:00:00.000Z",
+          "resource": "buy.browse",
+          "remaining": 5000,
+          "time_window_seconds": 86400
+        },
+        "batch_opportunities": 7,
+        "scored_opportunities": 455,
+        "offer_history_pending": 0,
+        "profitability_rejects": 97,
+        "rejected_opportunities": 97,
+        "valid_open_opportunities": 7,
+        "ebay_browse_quota_reserve": 0,
+        "hard_blocked_opportunities": 0
+      }
+    },
+    {
+      "sourcing_run_id": "50132f45-0663-4201-9842-017d50c7137c",
+      "batch_sequence": 1,
+      "qualifying_opportunity_count": 1,
+      "candidates_found": 193,
+      "hard_blocked_count": 0,
+      "profitability_reject_count": 20,
+      "duplicate_count": 0,
+      "stop_reason": "ebay_rate_limited",
+      "funnel_json": {
+        "review_or_watch": 4,
+        "ebay_browse_quota": {
+          "count": 2690,
+          "limit": 5000,
+          "reset": "2026-12-13T08:00:00.000Z",
+          "resource": "buy.browse",
+          "remaining": 2310,
+          "time_window_seconds": 86400
+        },
+        "batch_opportunities": 1,
+        "scored_opportunities": 193,
+        "offer_history_pending": 0,
+        "profitability_rejects": 20,
+        "rejected_opportunities": 20,
+        "valid_open_opportunities": 1,
+        "ebay_browse_quota_reserve": 0,
+        "hard_blocked_opportunities": 0
+      }
+    },
+    {
+      "sourcing_run_id": "8e5a7a3b-dc12-4b3d-ba36-5d64dafa4759",
+      "batch_sequence": 1,
+      "qualifying_opportunity_count": 6,
+      "candidates_found": 456,
+      "hard_blocked_count": 0,
+      "profitability_reject_count": 100,
+      "duplicate_count": 0,
+      "stop_reason": "cycle_completed",
+      "funnel_json": {
+        "review_or_watch": 9,
+        "ebay_browse_quota": {
+          "count": 0,
+          "limit": 5000,
+          "reset": "2026-12-13T08:00:00.000Z",
+          "resource": "buy.browse",
+          "remaining": 5000,
+          "time_window_seconds": 86400
+        },
+        "batch_opportunities": 6,
+        "scored_opportunities": 456,
+        "offer_history_pending": 0,
+        "profitability_rejects": 100,
+        "rejected_opportunities": 100,
+        "valid_open_opportunities": 6,
+        "ebay_browse_quota_reserve": 0,
+        "hard_blocked_opportunities": 0
+      }
+    },
+    {
+      "sourcing_run_id": "c3871168-e925-438b-aa02-01de6ff51eeb",
+      "batch_sequence": 1,
+      "qualifying_opportunity_count": 4,
+      "candidates_found": 190,
+      "hard_blocked_count": 0,
+      "profitability_reject_count": 15,
+      "duplicate_count": 0,
+      "stop_reason": "ebay_rate_limited",
+      "funnel_json": {
+        "review_or_watch": 4,
+        "ebay_browse_quota": {
+          "count": 2740,
+          "limit": 5000,
+          "reset": "2026-12-12T08:00:00.000Z",
+          "resource": "buy.browse",
+          "remaining": 2260,
+          "time_window_seconds": 86400
+        },
+        "batch_opportunities": 4,
+        "scored_opportunities": 190,
+        "offer_history_pending": 0,
+        "profitability_rejects": 15,
+        "rejected_opportunities": 15,
+        "valid_open_opportunities": 4,
+        "ebay_browse_quota_reserve": 0,
+        "hard_blocked_opportunities": 0
+      }
+    },
+    {
+      "sourcing_run_id": "30db8415-71f3-45e3-85ba-69d77562a122",
+      "batch_sequence": 1,
+      "qualifying_opportunity_count": 13,
+      "candidates_found": 463,
+      "hard_blocked_count": 0,
+      "profitability_reject_count": 96,
+      "duplicate_count": 0,
+      "stop_reason": "cycle_completed",
+      "funnel_json": {
+        "review_or_watch": 10,
+        "ebay_browse_quota": {
+          "count": 0,
+          "limit": 5000,
+          "reset": "2026-12-12T08:00:00.000Z",
+          "resource": "buy.browse",
+          "remaining": 5000,
+          "time_window_seconds": 86400
+        },
+        "batch_opportunities": 13,
+        "scored_opportunities": 463,
+        "offer_history_pending": 0,
+        "profitability_rejects": 96,
+        "rejected_opportunities": 96,
+        "valid_open_opportunities": 13,
+        "ebay_browse_quota_reserve": 0,
+        "hard_blocked_opportunities": 0
+      }
+    }
+  ],
+  "workLatestHP": [
+    {
+      "ebay_item_id": "v1|127653190710|0",
+      "status": "resolved",
+      "diagnostics": {
+        "classification": "evaluated"
+      }
+    },
+    {
+      "ebay_item_id": "v1|147690077272|0",
+      "status": "resolved",
+      "diagnostics": {
+        "classification": "evaluated"
+      }
+    },
+    {
+      "ebay_item_id": "v1|189057771427|0",
+      "status": "resolved",
+      "diagnostics": {
+        "classification": "evaluated"
+      }
+    },
+    {
+      "ebay_item_id": "v1|287060051829|0",
+      "status": "resolved",
+      "diagnostics": {
+        "classification": "evaluated"
+      }
+    },
+    {
+      "ebay_item_id": "v1|305875026935|0",
+      "status": "resolved",
+      "diagnostics": {
+        "classification": "evaluated"
+      }
+    },
+    {
+      "ebay_item_id": "v1|365961104511|0",
+      "status": "resolved",
+      "diagnostics": {
+        "classification": "evaluated"
+      }
+    },
+    {
+      "ebay_item_id": "v1|800209004189|0",
+      "status": "resolved",
+      "diagnostics": {
+        "classification": "evaluated"
+      }
+    },
+    {
+      "ebay_item_id": "v1|860118272697|0",
+      "status": "resolved",
+      "diagnostics": {
+        "classification": "evaluated"
+      }
+    }
+  ],
+  "duplicateAggregate": [
+    {
+      "duplicate_dismissed": 121,
+      "marked_active": 121,
+      "meets_at_ask": 10,
+      "no_open_sibling": 34
+    }
+  ],
+  "orphanDuplicates": [
+    {
+      "meets_at_ask_without_open_sibling": 1
+    }
+  ],
+  "closestPrior": [
+    {
+      "rejected": 21,
+      "prior_cycle_pairs": 21
+    }
+  ],
+  "weekResults": [
+    {
+      "run_day": "2026-12-06",
+      "passes": 2,
+      "batch_qualifying": 24,
+      "scored": 729,
+      "rejected": 158,
+      "hard_blocked": 0
+    },
+    {
+      "run_day": "2026-12-07",
+      "passes": 2,
+      "batch_qualifying": 18,
+      "scored": 718,
+      "rejected": 163,
+      "hard_blocked": 0
+    },
+    {
+      "run_day": "2026-12-08",
+      "passes": 2,
+      "batch_qualifying": 19,
+      "scored": 671,
+      "rejected": 122,
+      "hard_blocked": 0
+    },
+    {
+      "run_day": "2026-12-09",
+      "passes": 1,
+      "batch_qualifying": 6,
+      "scored": 196,
+      "rejected": 66,
+      "hard_blocked": 0
+    },
+    {
+      "run_day": "2026-12-10",
+      "passes": 2,
+      "batch_qualifying": 27,
+      "scored": 655,
+      "rejected": 115,
+      "hard_blocked": 0
+    },
+    {
+      "run_day": "2026-12-11",
+      "passes": 2,
+      "batch_qualifying": 17,
+      "scored": 653,
+      "rejected": 111,
+      "hard_blocked": 0
+    },
+    {
+      "run_day": "2026-12-12",
+      "passes": 2,
+      "batch_qualifying": 7,
+      "scored": 649,
+      "rejected": 120,
+      "hard_blocked": 0
+    },
+    {
+      "run_day": "2026-12-13",
+      "passes": 2,
+      "batch_qualifying": 10,
+      "scored": 640,
+      "rejected": 118,
+      "hard_blocked": 0
+    }
+  ],
+  "endMetrics": [
+    {
+      "sourcing_run_id": "96035188-874d-4708-b182-17ce2f9538a8",
+      "returned": 15379,
+      "matching_filtered": 6702,
+      "economics_filtered": 4137,
+      "searches": 1692,
+      "details": 1194,
+      "unresolved": {
+        "due": 0,
+        "total": 8,
+        "review": 8,
+        "deferred": 0,
+        "next_retry_at": null
+      }
+    },
+    {
+      "sourcing_run_id": "b2bf9ec1-fc28-4529-ad0d-27bfb8a6aa7b",
+      "returned": 5120,
+      "matching_filtered": 2168,
+      "economics_filtered": 1398,
+      "searches": 337,
+      "details": 1527,
+      "unresolved": {
+        "due": 9,
+        "total": 30,
+        "review": 8,
+        "deferred": 13,
+        "next_retry_at": "2026-12-14T08:00:00+00:00"
+      }
+    }
+  ],
+  "auditUsage": [
+    {
+      "resource": "buy.browse",
+      "job_name": "essential:opportunity_audit_2026_12_13.py",
+      "attempts": 8
+    }
+  ],
+  "usageToday": [
+    {
+      "resource": "buy.browse",
+      "job_name": "ebay_sourcing_search.py",
+      "attempts": 4750
+    },
+    {
+      "resource": "buy.browse",
+      "job_name": "essential:opportunity_audit_2026_12_13.py",
+      "attempts": 8
+    },
+    {
+      "resource": "trading",
+      "job_name": "ebay_sourcing_search.py",
+      "attempts": 4494
+    },
+    {
+      "resource": "trading",
+      "job_name": "score_sourcing_opportunities.py",
+      "attempts": 6
+    },
+    {
+      "resource": "trading",
+      "job_name": "essential:ebay_sync_order_problem_returns.py",
+      "attempts": 4
+    },
+    {
+      "resource": "trading",
+      "job_name": "essential:ebay_sync_buyer_purchases.py",
+      "attempts": 4
+    }
+  ],
+  "memoryScope": [
+    {
+      "condition_examples": 504,
+      "affected_asins": 294
+    }
+  ],
+  "olderOpen": [
+    {
+      "sourcing_run_id": "b2bf9ec1-fc28-4529-ad0d-27bfb8a6aa7b",
+      "started_at": "2026-12-13 11:01:11.581269+00",
+      "open_rows": 3,
+      "marked_active": 3,
+      "presentation_eligible": 3
+    },
+    {
+      "sourcing_run_id": "96035188-874d-4708-b182-17ce2f9538a8",
+      "started_at": "2026-12-13 08:14:21.038381+00",
+      "open_rows": 1,
+      "marked_active": 1,
+      "presentation_eligible": 1
+    },
+    {
+      "sourcing_run_id": "50132f45-0663-4201-9842-017d50c7137c",
+      "started_at": "2026-12-12 10:49:39.37624+00",
+      "open_rows": 1,
+      "marked_active": 1,
+      "presentation_eligible": 1
+    },
+    {
+      "sourcing_run_id": "c3871168-e925-438b-aa02-01de6ff51eeb",
+      "started_at": "2026-12-11 10:58:09.407849+00",
+      "open_rows": 4,
+      "marked_active": 4,
+      "presentation_eligible": 4
+    },
+    {
+      "sourcing_run_id": "5e5cdf7e-782b-4dc7-bf11-bdad8820dc31",
+      "started_at": "2026-12-10 10:58:12.702395+00",
+      "open_rows": 5,
+      "marked_active": 5,
+      "presentation_eligible": 5
+    },
+    {
+      "sourcing_run_id": "2e5542c0-2345-47d3-80c3-b7c8244d2241",
+      "started_at": "2026-12-10 08:13:46.777172+00",
+      "open_rows": 2,
+      "marked_active": 2,
+      "presentation_eligible": 2
+    },
+    {
+      "sourcing_run_id": "85edbfa9-9b8d-492a-a948-8c70b4cfbcdf",
+      "started_at": "2026-12-09 08:13:30.640933+00",
+      "open_rows": 1,
+      "marked_active": 1,
+      "presentation_eligible": 1
+    },
+    {
+      "sourcing_run_id": "1bc2a956-5f5b-44ca-aaf7-1dd799e16a30",
+      "started_at": "2026-12-08 10:59:00.585618+00",
+      "open_rows": 6,
+      "marked_active": 6,
+      "presentation_eligible": 6
+    },
+    {
+      "sourcing_run_id": "1f751762-0a9d-4fd5-b568-8ebc77836c1c",
+      "started_at": "2026-12-08 08:13:50.830308+00",
+      "open_rows": 1,
+      "marked_active": 1,
+      "presentation_eligible": 1
+    },
+    {
+      "sourcing_run_id": "6abb1388-a2b8-4e12-8aaf-71ee04b1e089",
+      "started_at": "2026-12-07 11:00:09.712225+00",
+      "open_rows": 5,
+      "marked_active": 5,
+      "presentation_eligible": 5
+    },
+    {
+      "sourcing_run_id": "8086b3e3-140e-449f-b23b-33ad23d0ea06",
+      "started_at": "2026-12-07 08:13:33.456286+00",
+      "open_rows": 1,
+      "marked_active": 1,
+      "presentation_eligible": 1
+    },
+    {
+      "sourcing_run_id": "62617380-2364-4e0a-bbf6-4e59913d133a",
+      "started_at": "2026-12-06 11:07:09.611138+00",
+      "open_rows": 3,
+      "marked_active": 3,
+      "presentation_eligible": 3
+    },
+    {
+      "sourcing_run_id": "1a78dae0-f0e6-431d-9707-ac07799f6f4d",
+      "started_at": "2026-12-06 08:17:26.284599+00",
+      "open_rows": 1,
+      "marked_active": 1,
+      "presentation_eligible": 1
+    }
+  ]
+}

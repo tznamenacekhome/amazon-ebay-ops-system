@@ -16,6 +16,8 @@ import { LazySourcingReview } from "./LazySourcingReview";
 import { sourcingRequest } from "./sourcingRequest";
 import { useSourcingOpportunities } from "./useSourcingOpportunities";
 import { ClosestExcludedRunPicker } from "./ClosestExcludedRunPicker";
+import { ClosestExcludedHistory } from "./ClosestExcludedHistory";
+import { SourcingDiscoveryFunnel } from "./SourcingDiscoveryFunnel";
 import { incorrectMatchReason, reviewFieldKeys } from "./reviewFields";
 import { dismissReasons } from "./matchingTaxonomy";
 import { mutationHeaders } from "../mutationHeaders";
@@ -104,6 +106,7 @@ export default function SourcingPage() {
   const [searchText, setSearchText] = useState("");
   const [exclusionReason, setExclusionReason] = useState("all");
   const [coverageCycleId, setCoverageCycleId] = useState("latest_catalog");
+  const [includePreviouslySeen, setIncludePreviouslySeen] = useState(false);
   const effectiveStatus =
     activeTab === "Closest Excluded"
       ? "all"
@@ -112,7 +115,7 @@ export default function SourcingPage() {
           : activeTab === "Purchased Pending Match"
             ? "purchased_pending_match"
             : status;
-  const { rows, summary, batch, loading, error, freshnessError, exclusionOptions, reload, refreshInBackground, removeRows, setError } = useSourcingOpportunities(
+  const { rows, summary, batch, loading, error, freshnessError, exclusionOptions, exclusionFunnel, reload, refreshInBackground, removeRows, setError } = useSourcingOpportunities(
     effectiveStatus,
     activeTab === "Closest Excluded" ? "all" : type,
     searchText,
@@ -122,6 +125,7 @@ export default function SourcingPage() {
     ["Buy List", "Closest Excluded", "Watchlist", "Purchased Pending Match"].includes(activeTab),
     activeTab === "Closest Excluded" ? exclusionReason : "all",
     activeTab === "Closest Excluded" ? coverageCycleId : "all",
+    activeTab === "Closest Excluded" && includePreviouslySeen,
   );
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [dismissRow, setDismissRow] = useState<SourcingOpportunity | null>(null);
@@ -276,6 +280,7 @@ export default function SourcingPage() {
         <SourcingSettingsPanel onApplied={reload} />
       ) : (
         <>
+          {activeTab === "Closest Excluded" ? <ClosestExcludedHistory includePreviouslySeen={includePreviouslySeen} onChange={setIncludePreviouslySeen} funnel={exclusionFunnel} /> : null}
           <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-5">
             <Metric label={activeTab === "Buy List" ? "Actionable Rows" : "Open Rows"} value={summary.total ?? visibleRows.length} />
             <Metric label="Buy Now" value={summary.buyNow ?? 0} /><Metric label="Best Offer" value={summary.bestOffer ?? 0} /><Metric label="Auction" value={summary.auction ?? 0} /><Metric label="Multi-Unit" value={summary.multiUnit ?? 0} />
@@ -1789,6 +1794,7 @@ function CoverageCyclePanel() {
     <div className="space-y-4" aria-busy={loading}>
       {error ? <div role="status" className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Could not refresh coverage cycle. Showing previously loaded data. {error}</div> : null}
       <EbayApiQuota data={summary?.ebayQuota} />
+      <SourcingDiscoveryFunnel runSummary={lastRun?.raw_summary_json} />
       <div className="rounded-md border border-slate-200 bg-white p-3 shadow-sm">
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
@@ -1806,7 +1812,7 @@ function CoverageCyclePanel() {
           <Metric label="Searched" value={cycle.searched_count ?? 0} />
           <Metric label="Remaining" value={cycle.remaining_count ?? 0} />
           <Metric label="Opportunities Presented" value={summary?.opportunitiesPresented?.total ?? 0} />
-          <Metric label="Calls Last Run" value={lastRun?.api_call_count ?? 0} />
+          <Metric label="Browse Calls Last Run" value={lastRun?.api_call_count ?? 0} />
           <Metric label="Quota After Run" value={lastRun?.ending_browse_quota_remaining ?? lastRun?.starting_browse_quota_remaining ?? 0} />
         </div>
         <div className="mt-3 grid gap-2 text-xs text-slate-600 md:grid-cols-4">
@@ -1914,7 +1920,7 @@ function CoverageCyclePanel() {
                 <tr>
                   <th className="px-3 py-2">Date</th>
                   <th className="px-3 py-2 text-right">Quota Start</th>
-                  <th className="px-3 py-2 text-right">Calls</th>
+                  <th className="px-3 py-2 text-right">Browse calls</th>
                   <th className="px-3 py-2 text-right">Search</th>
                   <th className="px-3 py-2 text-right">Detail</th>
                   <th className="px-3 py-2 text-right">Retries</th>
@@ -1977,7 +1983,7 @@ function CompletedCycleCard({ summary }: { summary: CoverageCycleSnapshot }) {
         <HistoryMetric label="Searched" value={String(cycle.searched_count ?? 0)} />
         <HistoryMetric label="Remaining" value={String(cycle.remaining_count ?? 0)} />
         <HistoryMetric label="Opportunities Presented" value={String(summary.opportunitiesPresented?.total ?? 0)} />
-        <HistoryMetric label="Calls" value={String(lastRun?.api_call_count ?? 0)} />
+        <HistoryMetric label="Browse calls" value={String(lastRun?.api_call_count ?? 0)} />
         <HistoryMetric label="Quota Left" value={String(lastRun?.ending_browse_quota_remaining ?? lastRun?.starting_browse_quota_remaining ?? 0)} />
       </div>
       <div className="mt-2 grid gap-1 text-xs text-slate-600">

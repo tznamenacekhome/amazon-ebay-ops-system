@@ -171,6 +171,7 @@ def run_chunk(args, db, settings, token, seeds):
                         row = search.map_item(seed,summary)
                         decision = search.candidate_decision(row,seed,settings,prices,matching)
                         if search.should_reject_summary(decision):
+                            search.record_exclusion(metrics,decision,seed,row,stage='summary')
                             if summary.get('itemId') in retained:
                                 checkpoint(db,args.run_id,cid,summary['itemId'],status='resolved',next_retry_at=None,
                                     diagnostics={'classification':'blocked_by_existing_discovery_rules'})
@@ -236,8 +237,12 @@ def run_chunk(args, db, settings, token, seeds):
                     if record:
                         record['final_candidate_disposition']='excluded'
                         search.append_detail_record(metrics,record)
+                    search.record_exclusion(metrics,decision,seed,row,stage='detail')
                     checkpoint(db,args.run_id,cid,work['ebay_item_id'],status='resolved',attempt=True,
-                               next_retry_at=None,diagnostics={'classification':'unavailable' if record.get('unavailable') else 'evaluated'})
+                               next_retry_at=None,diagnostics={'classification':'unavailable' if record.get('unavailable') else 'evaluated',
+                                   'recommendation':decision.get('recommendation'),
+                                   'hard_blocks':(decision.get('hard_blocks') or [])[:3],
+                                   'economic_reason':decision.get('economic_reason')})
                 except ListingUnavailable as error:
                     search.add_metrics(metrics,error.metrics)
                     checkpoint(db,args.run_id,cid,work['ebay_item_id'],status='resolved',attempt=True,
