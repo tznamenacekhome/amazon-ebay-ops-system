@@ -25,5 +25,23 @@ Verification:
 - Authenticated browser verification is blocked: the computer-use helper failed
   to start with `The system cannot find the file specified. (os error 2)`.
 
-Deployment receipt will be recorded after AWS service stabilization.
-Unrelated local Amazon profitability and VIP Outlet work is excluded.
+## Deployment
+
+Application commit `1d125c27cccd` is pushed to `origin/main`. The image was built
+from a clean detached checkout; unrelated local Amazon profitability and VIP
+Outlet work was excluded.
+
+- Web task **258**, image
+  `297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-web@sha256:4a49da0ee6e5d65e351ebc9cd4672674d8116fff2209e3f72564354825f1c55d`.
+- Both build SHA environment values are `1d125c27cccd`. Cloud execution guardrails
+  are retained by the documented deployment script.
+- Load balancer readback confirmed the replacement target healthy and the old
+  target draining. ECS reported desired/running 1/1 and pending 0 afterward.
+- The temporary Docker credential file was confirmed removed.
+- `aws ecs wait services-stable` succeeded. At **7:06 PM Pacific**, ECS reported
+  one COMPLETED deployment, task 258, desired/running 1/1 and pending 0.
+- Authenticated browser verification remains blocked by the missing helper;
+  AWS health and local checks do not establish production UI behavior.
+
+Rollback: web task 257/build `de5054001891`. Sourcing scheduler task 202 and
+existing sourcing schedules were not changed.
