@@ -1,4 +1,4 @@
-"""Fresh, bounded recovery of the three operator-supplied sourcing pairs.
+"""Fresh, bounded recovery of explicit sourcing ASIN/listing pairs.
 
 Plan-only by default. Uses normal matching, holds, offer verification, snapshots
 and duplicate compaction. Never clears history or changes old opportunity rows.
@@ -8,6 +8,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import uuid
@@ -17,12 +18,30 @@ sys.path.insert(0, str(ROOT/'integrations'))
 TARGETS = [('B0051TLAZ4','840217712935'), ('B0051TLAZ4','257741464924'), ('B004JSDQPU','128213347323')]
 
 
+def recovery_targets(values):
+    if not values:
+        return list(TARGETS)
+    targets = []
+    for value in values:
+        parts = value.upper().split(':')
+        if len(parts) != 2 or not re.fullmatch(r'[A-Z0-9]{10}', parts[0]) or not re.fullmatch(r'\d{12}', parts[1]):
+            raise ValueError('Targets must be ASIN:12-digit-eBay-item-ID')
+        pair = tuple(parts)
+        if pair not in targets:
+            targets.append(pair)
+    if len(targets) > 10:
+        raise ValueError('Recovery permits at most ten explicit pairs')
+    return targets
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply',action='store_true')
     parser.add_argument('--allow-protected',action='store_true',help='Only with explicit operator permission for this recovery')
     parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--target',action='append',help='Explicit ASIN:12-digit-eBay-item-ID; repeat for up to ten pairs. Defaults to the three audit examples.')
     args=parser.parse_args()
+    targets = recovery_targets(args.target)
     from sourcing_common import get_supabase_client,fetch_settings
     from sourcing_database_guard import wait_for_database
     from ebay_browse_budget import BrowseBudget,EbayQuotaPaused
@@ -37,13 +56,13 @@ def main():
     os.environ.update(CLOUD_DEPLOYMENT='true',LOCAL_SYNC_ENABLED='false',MBOP_SOURCING_PHASE3='1',MBOP_EBAY_QUOTA_GUARD='true')
     wait_for_database(db,attempts=1)
     settings=fetch_settings(db)
-    asins=sorted({a for a,_ in TARGETS})
+    asins=sorted({a for a,_ in targets})
     templates={}
     for asin in asins:
         rows=db.table('sourcing_seed_asins').select('*').eq('asin',asin).order('created_at',desc=True).limit(1).execute().data
         if not rows:raise RuntimeError('Missing seed '+asin)
         templates[asin]=rows[0]
-    plan={'targets':TARGETS,'template_titles':{a:s['amazon_title'] for a,s in templates.items()},'apply':args.apply,
+    plan={'targets':targets,'template_titles':{a:s['amazon_title'] for a,s in templates.items()},'apply':args.apply,
           'allow_protected':args.allow_protected,'provider_request_cap':10,'output':str(args.output)}
     print(json.dumps(plan),flush=True)
     if not args.apply:return 0
@@ -109,7 +128,7 @@ def main():
         owned=score.fetch_owned_units_by_asin(db,list(seed_by_asin.values()))
         candidates=[]
         router=ListingRouter(token,settings,gate=gate)
-        for asin,item in TARGETS:
+        for asin,item in targets:
             if not db.rpc('catalog_executor_lease',{'p_owner':run,'p_action':'renew'}).execute().data:raise RuntimeError('Lease lost')
             response,_=search.get_with_retries(search.EBAY_BROWSE_ITEM_URL+'/get_item_by_legacy_id',call_type='detail',
                 priority='essential' if args.allow_protected else None,bypass_cache=True,
@@ -143,11 +162,11 @@ def main():
         apply_duplicate_cleanup(db,compaction)
         score.snapshot_new_opportunities(db,run)
         from run_sourcing_workflow import create_batch,select_unbatched_open_opportunities,write_batch_items,summarize_funnel,complete_batch
-        batch=create_batch(db,run,1,3)
-        selected=select_unbatched_open_opportunities(db,run,3)
+        batch=create_batch(db,run,1,len(targets))
+        selected=select_unbatched_open_opportunities(db,run,len(targets))
         write_batch_items(db,batch['batch_id'],run,selected)
         funnel=summarize_funnel(db,run,batch['batch_id'])
-        complete_batch(db,batch['batch_id'],run,1,3,selected,funnel,0,0,0,gate.resource_counts.get('buy.browse',0),
+        complete_batch(db,batch['batch_id'],run,1,len(targets),selected,funnel,0,0,0,gate.resource_counts.get('buy.browse',0),
                        'targeted_recovery_completed',preserve_run_status=True)
         receipt['batch_id']=batch['batch_id']
         receipt['qualifying_rows']=len(selected)

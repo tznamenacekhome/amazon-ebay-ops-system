@@ -1,7 +1,8 @@
 # Sourcing false-negative fixes — December 13, 2026
 
-Local implementation following the [miss audit](sourcing_opportunities_miss_audit_2026-12-13.md).
-Deployment and recovery receipts are recorded separately after verification.
+Implementation following the [miss audit](sourcing_opportunities_miss_audit_2026-12-13.md).
+[Deployment and recovery receipts](aws/RELEASE_2026-12-13_SOURCING_MISSES.md)
+record the deployed web/scheduler images and bounded production recovery.
 No provider calls or production reprocessing were performed while implementing
 these fixes.
 
@@ -85,9 +86,9 @@ shipping evidence; no customer or credential data is included.
 
 ## Activation and recovery
 
-No SQL migration is required. Both a scheduler image deployment and a web image
-deployment will be needed to activate the whole change. A web-only deployment
-does not activate Python matching/discovery fixes. Keep production schedules on
+No SQL migration is required. Both the scheduler image and web image have been
+deployed. A web-only deployment does not activate Python matching/discovery
+fixes. Keep production schedules on
 their documented named groups and retain cloud execution guardrails.
 
 Before recovery, inspect current Supabase capacity and tiny-read availability,

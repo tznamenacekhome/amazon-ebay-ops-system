@@ -79,13 +79,47 @@ was `written`; no operator protection was bypassed. Correction receipt:
 The original recovery receipt describes outcomes at completion and is retained
 unchanged. Gears is not counted as a valid recovered Buy List opportunity.
 
-The follow-up parser correction requires a sourcing scheduler deployment.
-The web changes remain on revision 257; the follow-up is Python-only.
+The follow-up parser correction is deployed from commit `2676799ffd2d` in
+**scheduler task 202**, image digest
+`sha256:593fc156fae9e304919b362ff584772490898359f4ec4be022840b9960d16938`.
+Readback confirmed the existing sourcing schedule changed only its task reference
+and modification time; cadence, timezone, command, roles, networking, enabled
+state and Phase 3/Trading/cloud guardrails were preserved. An offline container
+check of that exact image passed the worn-wrap and negation assertions. Temporary
+Docker credentials were confirmed absent afterward. The wrapper reported a
+cleanup error removing the now-empty configuration directory after the successful
+deployment; credential-file deletion succeeded. Web remains on revision 257;
+this follow-up is Python-only. Rollback for this follow-up is scheduler task 201.
+
+## Additional automatic-compaction recovery
+
+A bounded latest-pass inspection identified two at-ask-profitable listings with
+proven automatic duplicate history and no current open ASIN sibling. The helper
+now accepts at most ten validated explicit `--target ASIN:LISTING` pairs; defaults
+remain the original three. Two offline helper tests passed, including target
+validation/deduplication/cap, plan-only behavior and quota denial before writes.
+
+At 5:02 PM Pacific, after the database gate passed again, run
+`9e6fe622-5907-4309-a62c-97ab61b8388f` completed, batch
+`66e917c0-d82c-401a-994a-3547a6b8436b`. Fresh reads and normal scoring recovered:
+
+| ASIN | eBay listing | Result | Estimated economics |
+| --- | --- | --- | --- |
+| B072QG6SWN | 164189861018 | Open, Best Offer | Item-price cap $6.41; at ask profit $14.97 / 88.3% ROI |
+| B0011E08YC | 115171357537 | Open, Buy Now | At ask profit $10.30 / 71.6% ROI |
+
+This run used **2 Browse reads, no Analytics refresh, no Trading calls**.
+Receipt: `tmp/sourcing-recovery-20261213-compaction-approved/receipt.json`.
+Across both successful recovery runs, five fresh Browse reads and one Analytics
+refresh were used. The normal-admission attempt before approval used one further
+Analytics refresh and no listing reads. Gears' guarded correction made no
+additional provider call. No marketplace writes, saved quota-policy changes,
+operator-history resets, coverage checkpoint resets or extra schedules occurred.
 
 ## Bounded recovery helper
 
 `scripts/recover-sourcing-miss-examples.py` defaults to plan-only. It verifies the
-project, capacity, exact targets and current seed context. `--apply` enables
+project, capacity, explicit targets and current seed context. `--apply` enables
 workflow writes. It uses the catalog lease, fresh exact-listing Browse evidence,
 normal matching/holds/offer-history verification, snapshots and target-ASIN-only
 duplicate compaction. It permits at most ten provider reservations plus two
@@ -113,3 +147,9 @@ The helper refuses to overwrite a receipt; inspect partial results before any
 repeat attempt. An offline regression verifies default planning has no provider
 or workflow writes, and quota denial precedes workflow writes and releases the
 lease. The helper is an operator recovery command, not a newly scheduled job.
+
+The additional bounded recovery command was:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/recover-sourcing-miss-examples.py --apply --allow-protected --target B072QG6SWN:164189861018 --target B0011E08YC:115171357537 --output tmp/sourcing-recovery-20261213-compaction-approved
+```

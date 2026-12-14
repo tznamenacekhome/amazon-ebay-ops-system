@@ -16,6 +16,15 @@ from ebay_browse_budget import EbayQuotaPaused
 
 
 class RecoveryPlanTests(unittest.TestCase):
+    def test_explicit_pairs_are_validated_deduplicated_and_bounded(self):
+        script=runpy.run_path(str(ROOT/'scripts/recover-sourcing-miss-examples.py'))
+        targets=script['recovery_targets']
+        self.assertEqual(script['TARGETS'],targets(None))
+        self.assertEqual([('B072QG6SWN','164189861018')],targets(['b072qg6swn:164189861018']*2))
+        for value in ['B072QG6SWN:bad','ASIN:164189861018','B072QG6SWN:164189861018:extra']:
+            with self.assertRaises(ValueError):targets([value])
+        with self.assertRaises(ValueError):targets([f'B072QG6SWN:{164189861000+i}' for i in range(11)])
+
     def test_plan_has_no_provider_or_workflow_writes_and_capacity_pause_precedes_writes(self):
         script=runpy.run_path(str(ROOT/'scripts/recover-sourcing-miss-examples.py'))
         writes=[];leases=[]
