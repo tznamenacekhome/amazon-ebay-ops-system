@@ -515,7 +515,7 @@ async function getOpportunities(request: NextRequest) {
       .map(row => ({ opportunityId: row.opportunity_id, score: row.score, status: row.status, createdAt: row.created_at,
         ebayItemId: row.sourcing_ebay_candidates?.ebay_item_id ?? null,
         ebayLegacyItemId: row.sourcing_ebay_candidates?.ebay_legacy_item_id ?? legacyEbayItemId(row.sourcing_ebay_candidates?.ebay_item_id),
-        ebayUrl: row.sourcing_ebay_candidates?.ebay_item_web_url ?? null }));
+        ebayUrl: opportunityEbayListingUrl(row) }));
     const tabIds = tabOpportunityIds ? new Set(tabOpportunityIds) : null;
     const qualified = dedupeExactEbayListings(countRows).filter(row => !tabIds || tabIds.has(row.opportunityId));
     return jsonNoStore({ summary: { total: qualified.length }, selectedCoverageCycleId: selectedCoverageCycle?.coverageCycleId ?? null });
@@ -584,7 +584,7 @@ async function getOpportunities(request: NextRequest) {
         ebayLegacyItemId:
           row.sourcing_ebay_candidates?.ebay_legacy_item_id ??
           legacyEbayItemId(row.sourcing_ebay_candidates?.ebay_item_id),
-        ebayUrl: row.sourcing_ebay_candidates?.ebay_item_web_url ?? null,
+        ebayUrl: opportunityEbayListingUrl(row),
         ebayTitle: row.sourcing_ebay_candidates?.ebay_title ?? "",
         ebayImageUrl: row.sourcing_ebay_candidates?.ebay_image_url ?? null,
         sellerUsername: row.sourcing_ebay_candidates?.seller_username ?? null,
@@ -1783,6 +1783,40 @@ function groupByAsinPriority<T extends { asin: string }>(rows: T[]) {
     grouped.get(key)?.push(row);
   }
   return asinOrder.flatMap((asin) => grouped.get(asin) ?? []);
+}
+
+function opportunityEbayListingUrl(row: OpportunityRow): string | null {
+  const candidate = row.sourcing_ebay_candidates;
+  let savedListing: { itemId: string; suffix: string } | null = null;
+  // Older rows may have only a URL. Accept an individual listing, never a
+  // /p/ catalog product ID, which is unrelated to the seller's item ID.
+  try {
+    const url = new URL(candidate?.ebay_item_web_url ?? "");
+    if (["https:", "http:"].includes(url.protocol) &&
+        (url.hostname === "ebay.com" || url.hostname.endsWith(".ebay.com"))) {
+      const listing = /^\/itm\/(?:[^/]+\/)?(\d{9,15})\/?$/.exec(url.pathname);
+      if (listing) {
+        const variation = url.searchParams.get("var");
+        savedListing = { itemId: listing[1],
+          suffix: variation && /^\d+$/.test(variation) && variation !== "0" ? `?var=${variation}` : "" };
+      }
+    }
+  } catch {
+    // A valid stored item ID can still supply the link.
+  }
+  for (const value of [candidate?.ebay_item_id, row.ebay_item_id, candidate?.ebay_legacy_item_id]) {
+    const id = value?.trim() ?? "";
+    const browse = /^v1\|(\d{9,15})\|(\d+)$/.exec(id);
+    if (browse) {
+      const variation = browse[2] === "0" ? "" : `?var=${browse[2]}`;
+      return `https://www.ebay.com/itm/${browse[1]}${variation}`;
+    }
+    if (/^\d{9,15}$/.test(id)) {
+      const suffix = savedListing?.itemId === id ? savedListing.suffix : "";
+      return `https://www.ebay.com/itm/${id}${suffix}`;
+    }
+  }
+  return savedListing ? `https://www.ebay.com/itm/${savedListing.itemId}${savedListing.suffix}` : null;
 }
 
 function dedupeExactEbayListings<
