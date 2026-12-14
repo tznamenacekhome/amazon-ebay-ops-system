@@ -8,6 +8,7 @@ PATTERN = re.compile(r'\b(?:'
     + DAMAGE + r'\s+(?:in|on|through|to|of)\s+(?:the\s+|its\s+|a\s+)?(?:original\s+)?(?:' + WRAP + r')'
     + r'|(?:' + WRAP + r')\s+(?:(?:is|are|has|have|shows|with|contains)\s+)?(?:(?:a|some|few|several|small|minor|tiny|visible|no|not|any|normal|factory|vent|breather|air)\s+)*'
     + r'(?:tears?|holes?|punctures?|rips?|torn|punctured|ripped)'
+    + r'|(?:' + WRAP + r')\s+(?:(?:is|looks|appears)\s+)?(?:old\s+and\s+)?(?:worn|wore)\s+out'
     + r'|(?:torn|punctured|ripped)\s+(?:' + WRAP + r'))\b', re.I)
 SEVERE = re.compile(r'\b(?:(?:factory|security)\s+seal\s+(?:(?:is|has been)\s+)?(?:removed|missing|broken)'
                      r'|(?:all|entire)\s+(?:original\s+)?shrink\s*[- ]?wrap\s+(?:(?:is|was|has been)\s+)?removed)\b', re.I)

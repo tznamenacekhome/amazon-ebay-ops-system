@@ -12,6 +12,10 @@ these fixes.
   product-identity negative memory remains effective. Original feedback is kept.
 - `great shape` alone no longer establishes used condition. Explicit used,
   opened, torn seal and cracked-case controls remain blocked.
+- Recovery verification also exposed the seller wording `seal is old and wore
+  out`. It now triggers wrapping review, with negation, hypothetical and
+  other-product exclusions retained. The actual Gears capture cannot reach Buy
+  List on this disclosure even when the seed has no catalog identity snapshot.
 - Standalone catalog `(Bundle)` annotations are excluded from the generated
   eBay query before the shared search cleaner. Named products such as FIFA/NHL
   Bundle, Triple Pack, Starter Pack, edition labels and platform filters remain.
@@ -71,7 +75,8 @@ shipping evidence; no customer or credential data is included.
 - A subsequent captured purchase-format regression passed with the local group
   of nine miss-regression tests: the first Harry Potter listing reaches `buy_now`
   with $8.43 estimated profit, and the second reaches `best_offer` with a $10.78
-  item-price cap. Gears' core-name conflict is removed while review is retained.
+  item-price cap. Gears' core-name conflict is removed. Its captured worn-wrap
+  disclosure requires review independently of product identity.
 - Actual Closest Excluded route tests, listing-action suppression tests, sourcing
   hook tests and Coverage Cycle refresh tests passed. They verify history-mode
   counts, purchases/dismissals, variation boundaries, cache/request parameters,

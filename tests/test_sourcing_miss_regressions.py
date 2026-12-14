@@ -65,6 +65,20 @@ class SourcingMissRegressions(unittest.TestCase):
         seed['amazon_title']='FIFA 19/NHL 19 Bundle PlayStation 4'
         self.assertIn('fifa 19 nhl 19 bundle',search_queries_for_seed(seed)[0])
 
+    def test_gears_disclosed_wrapping_wear_cannot_reach_buy_list(self):
+        seed,row,settings,prices = self.pair('128213347323')
+        # Production seeds can have no exact-ASIN catalog snapshot. Condition
+        # review must stand independently of package/identity corroboration.
+        seed['raw_context_json']['amazon_catalog_identity'] = None
+        row['candidate_id'] = 'offline-fixture'
+        scored = score_candidate(row,seed,settings,prices,{},
+                                 {'offline_identity_policy':'phase3_shadow'})
+        condition = scored['matching_diagnostics_json']['static_rules']['condition_review']
+        self.assertEqual('review',condition['result'])
+        self.assertIn('seal is old and wore out', ' '.join(condition['hits']))
+        self.assertEqual('Review',scored['matching_diagnostics_json']['recommendation'])
+        self.assertEqual('rejected',scored['status'])
+
     def test_captured_harry_potter_examples_reach_the_correct_purchase_format(self):
         for item,kind in [('840217712935','buy_now'),('257741464924','best_offer')]:
             seed,row,settings,prices=self.pair(item)

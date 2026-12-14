@@ -13,6 +13,8 @@ class WrappingConditionTests(unittest.TestCase):
                      'Has a few holes in seal as shown.', 'Punctures in shrink wrap.',
                      'Shrink wrap has small tears.', 'Punctured cellophane wrap.',
                      'This copy may have holes in seal.',
+                     'The seal is old and wore out, but still sealed.',
+                     'Plastic wrap looks worn out.',
                      'Holes in seal are not factory vents.'):
             with self.subTest(text=text):
                 self.assertTrue(condition_review_hits('', text))
@@ -25,6 +27,9 @@ class WrappingConditionTests(unittest.TestCase):
                      'Some items may have holes in seal.',
                      'Other items have tears in cello wrap.',
                      'The camera has tears in shrink wrap.',
+                     'Other items have seals that are worn out.',
+                     'The seal is not worn out.',
+                     'If the seal is worn out, report it.',
                      'Holes in seal must be reported for returns.',
                      'Normal factory vent holes in shrink wrap.',
                      'Holes in seal are normal factory vents.',
