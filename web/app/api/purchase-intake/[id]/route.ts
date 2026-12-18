@@ -65,8 +65,11 @@ export async function POST(request: Request, context: Context) {
     if (draft.error) throw new Error("Receipt draft not found.");
     let prepared = prepareReceipt(body.data as ReceiptData, draft.data.extracted_data);
     let matchWarning: string | undefined;
-    if (body.action === "prepare" || body.action === "match") {
-      try { prepared = await matchReceiptItems(db, prepared); }
+    if (["prepare", "match", "preview", "draft", "save"].includes(body.action)) {
+      try { prepared = await matchReceiptItems(db, prepared, {
+        discoverMissing: body.action === "prepare" || body.action === "match",
+        refreshTitles: body.action !== "preview",
+      }); }
       catch (error) { matchWarning = error instanceof Error ? error.message : "ASIN lookup unavailable. Enter the ASIN manually."; }
     }
     if (body.action === "draft") {

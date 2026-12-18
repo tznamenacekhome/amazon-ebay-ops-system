@@ -504,7 +504,10 @@ export default function PurchasesPage() {
           drawerSystem={drawerSystem}
           drawerOperatorNotes={drawerOperatorNotes}
           savingKey={savingKey}
-          onAsinChange={setDrawerAsin}
+          onAsinChange={(value) => {
+            if (value.trim().toUpperCase() !== drawerAsin.trim().toUpperCase()) setDrawerAmazonTitle("");
+            setDrawerAsin(value);
+          }}
           onAmazonTitleChange={setDrawerAmazonTitle}
           onSellPriceChange={setDrawerSellPrice}
           onEbayTitleChange={setDrawerEbayTitle}

@@ -1,6 +1,4 @@
-type SupabaseClient = {
-  from: (table: string) => any;
-};
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type AsinMetadata = {
   asin: string;
@@ -25,19 +23,24 @@ export async function resolveAsinMetadata(
     keepaSnapshot,
     amazonSku,
     latestSale,
+    catalogTitle,
+    mfTitle,
   ] = await Promise.all([
     fetchManualMatchMetadata(supabase, asin),
     fetchKeepaMetadata(supabase, asin),
     fetchAmazonSkuMetadata(supabase, asin),
     fetchLatestSalePrice(supabase, asin),
+    fetchCatalogTitle(supabase, asin),
+    fetchMfTitle(supabase, asin),
   ]);
 
   return {
     asin,
     amazonTitle:
       cleanText(manualMatch.amazonTitle) ||
+      catalogTitle ||
       cleanText(keepaSnapshot.amazonTitle) ||
-      cleanText(amazonSku.amazonTitle),
+      cleanText(amazonSku.amazonTitle) || mfTitle,
     targetPrice: highestMoney([
       manualMatch.targetPrice,
       latestSale,
@@ -46,6 +49,20 @@ export async function resolveAsinMetadata(
       amazonSku.listingPrice,
     ]),
   };
+}
+
+async function fetchCatalogTitle(supabase: SupabaseClient, asin: string) {
+  const { data, error } = await supabase.from("amazon_catalog_item_identity_snapshots")
+    .select("relevant_attributes_json").eq("asin", asin).eq("marketplace_id", "ATVPDKIKX0DER").limit(1);
+  if (error) { console.warn("Amazon catalog title lookup failed", error.message); return null; }
+  return cleanText(data?.[0]?.relevant_attributes_json?.title);
+}
+
+async function fetchMfTitle(supabase: SupabaseClient, asin: string) {
+  const { data, error } = await supabase.from("amazon_mf_offers")
+    .select("title").eq("asin", asin).limit(1);
+  if (error) { console.warn("Amazon MF title lookup failed", error.message); return null; }
+  return cleanText(data?.[0]?.title);
 }
 
 async function fetchManualMatchMetadata(supabase: SupabaseClient, asin: string) {

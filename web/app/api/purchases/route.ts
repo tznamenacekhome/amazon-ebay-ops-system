@@ -941,7 +941,7 @@ export async function PATCH(request: Request) {
   if ("asin" in body && updates.asin) {
     const metadata = await resolveAsinMetadata(supabase, updates.asin);
     if (metadata) {
-      if (!("amazon_title" in body)) {
+      if (!updates.amazon_title?.trim()) {
         updates.amazon_title = metadata.amazonTitle;
       }
       if (!("sell_price" in body) && !("target_price" in body)) {

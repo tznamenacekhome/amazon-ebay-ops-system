@@ -81,12 +81,14 @@ export function chooseReceiptAsin(item: ReceiptItem, candidates: Candidate[]) {
 }
 
 /** Reuse known Amazon listings and reviewed matches; never invent an ASIN. */
-export async function matchReceiptItems(db: SupabaseClient, data: ReceiptData): Promise<ReceiptData> {
+export async function matchReceiptItems(db: SupabaseClient, data: ReceiptData,
+  { discoverMissing = true, refreshTitles = true } = {}): Promise<ReceiptData> {
   const result = structuredClone(data);
-  for (const item of result.items.slice(0, 30)) {
-    if (item.exclude_from_purchase_reporting) continue;
+  const metadataByAsin = new Map<string, Awaited<ReturnType<typeof resolveAsinMetadata>>>();
+  for (const [index, item] of result.items.entries()) {
     let asin = normalizeAsin(item.asin);
     if (!asin) {
+      if (!discoverMissing || index >= 30 || item.exclude_from_purchase_reporting || String(item.asin || '').trim()) continue;
       const words = titleKey(item.title).split(" ").filter((word) => word.length >= 3).slice(0, 2);
       if (!words.length) continue;
       const pattern = `%${words.join("%")}%`;
@@ -110,9 +112,12 @@ export async function matchReceiptItems(db: SupabaseClient, data: ReceiptData): 
       item.match_note = asin ? "Matched from existing MBOP Amazon records." : "No unique exact match in MBOP's Amazon records. Enter the ASIN or search Amazon.";
     }
     if (asin) {
-      const metadata = await resolveAsinMetadata(db, asin);
       item.asin = asin;
+      if (!refreshTitles && item.amazon_title?.trim()) continue;
+      if (!metadataByAsin.has(asin)) metadataByAsin.set(asin, await resolveAsinMetadata(db, asin));
+      const metadata = metadataByAsin.get(asin);
       if (metadata?.amazonTitle) item.amazon_title = metadata.amazonTitle;
+      else item.match_note = "Amazon title is unavailable for this ASIN. Retry Find ASINs after catalog data is available.";
       if (item.sell_price === "" && metadata?.targetPrice != null) item.sell_price = metadata.targetPrice;
     }
   }

@@ -93,6 +93,24 @@ existing receive -> ASIN/marketplace -> listing preparation path remains in use.
 The original Purchases tab remains the combined operational item workspace;
 the new tab lists receipt drafts and non-eBay supplier orders with server paging.
 
+Saved non-eBay orders have an **Edit order** action in both the saved-receipt
+and recorded-order lists. Purchase date and order notes can be corrected after
+Receiving/listing processing. The editor updates the existing `purchases` row
+and rejects stale edits. Date-only transport avoids timezone day shifts. Item
+costs, quantities, receiving states and original receipt snapshots are preserved.
+Item ASIN/sell-price corrections remain available in ordinary Purchase Details.
+
+Typing an explicit ASIN in receipt review now resolves its Amazon title during
+normal preview, draft save and purchase save, rather than only initial preparation
+or Find ASINs. Explicit ASIN lookups apply to all receipt lines; fuzzy discovery
+remains limited to the first 30 lines. Repeated ASINs share one lookup per request.
+Title lookup uses exact-ASIN US catalog snapshots plus reviewed matches, Keepa,
+Amazon SKU and MF title records. Missing titles remain unresolved with a message;
+no live provider sync is launched from preview. Supplier titles and manually
+entered sell prices are retained. The resolved title is carried into the existing
+purchase-save transaction and `purchase_items.amazon_title` for Receiving.
+Purchase Details also resolves a supplied ASIN when its title input is blank.
+
 ## Cost and retry invariants
 
 `mbop_purchase_intake_costs` is the shared server-side authority for preview and

@@ -71,7 +71,8 @@ export function PurchaseDetailDrawer({
   const [problemAmount, setProblemAmount] = useState("");
   const [problemTracking, setProblemTracking] = useState("");
   const operationalStatus = getOperationalStatus(row);
-  const displayAmazonTitle = row.asin ? drawerAmazonTitle || row.amazon_title || "--" : "--";
+  const sameAsin = drawerAsin.trim().toUpperCase() === (row.asin || "").trim().toUpperCase();
+  const displayAmazonTitle = drawerAsin ? drawerAmazonTitle || (sameAsin ? row.amazon_title : null) || "--" : "--";
   const isSaving = savingKey === rowKey(row);
   const isReturnPending = operationalStatus.value === "return_pending";
   const hasProblemEpisode = Boolean(row.problem_case_id);
