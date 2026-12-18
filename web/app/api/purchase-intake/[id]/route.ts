@@ -22,6 +22,27 @@ export async function GET(request: Request, context: Context) {
   return error ? NextResponse.json({ error: "Draft not found." }, { status: 404 }) : NextResponse.json({ draft: data });
 }
 
+export async function DELETE(request: Request, context: Context) {
+  const denied = requireAdminApiToken(request); if (denied) return denied;
+  const { id } = await context.params;
+  if (!UUID.test(id)) return NextResponse.json({ error: "Invalid draft ID." }, { status: 400 });
+  try {
+    const db = createServerSupabaseClient();
+    // The single conditional DELETE rechecks these predicates after any save or
+    // extraction row lock, so a concurrent saved purchase cannot be removed.
+    const { data, error } = await db.from("purchase_intake_drafts").delete()
+      .eq("id", id).is("purchase_id", null).in("status", ["uploaded", "review", "failed"])
+      .select("id").maybeSingle();
+    if (error) throw error;
+    if (!data) return NextResponse.json({ error: "Draft is no longer deletable. It may have been saved, deleted, or be extracting. Close and reload its current status." }, { status: 409 });
+    // Hash-addressed originals can be reused by a concurrent upload. Retain the
+    // private immutable object; never delete it underneath another draft.
+    return NextResponse.json({ deleted: true });
+  } catch {
+    return NextResponse.json({ error: "Unable to delete the receipt draft. Try again." }, { status: 500 });
+  }
+}
+
 export async function POST(request: Request, context: Context) {
   const denied = requireAdminApiToken(request); if (denied) return denied;
   const { id } = await context.params;

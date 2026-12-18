@@ -25,14 +25,19 @@ export const receiptField = "w-full rounded border border-slate-300 bg-white px-
 export const receiptButton = "rounded border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50";
 export const blankReceiptItem = (): ReceiptItem => ({ title: "", supplier_sku: "", quantity: "", line_total: "", condition: "new", system: "", exclude_from_purchase_reporting: false, asin: "", sell_price: "" });
 
+export function receiptChargeOrZero(value: string | number | null | undefined): string | number {
+  return value == null || (typeof value === "string" && !value.trim()) ? "0" : value;
+}
+
 export function editableReceipt(draft: ReceiptDraft): ReceiptData {
   const source = draft.reviewed_data || draft.extracted_data || {};
+  const charge = (value: string | number | null | undefined) => source.cost_basis === "total_only" ? value ?? "" : receiptChargeOrZero(value);
   return {
     cost_basis: source.cost_basis || "itemized",
     supplier: source.supplier ?? "", order_id: source.order_id ?? "", order_date: source.order_date ?? "",
-    currency: source.currency || "USD", shipping: source.shipping ?? "", tax: source.tax ?? "",
-    other_charges: source.other_charges ?? "0", charge_lines: source.charge_lines || [],
-    discount: source.discount ?? "", order_total: source.order_total ?? "", notes: source.notes ?? "",
+    currency: source.currency || "USD", shipping: charge(source.shipping), tax: charge(source.tax),
+    other_charges: charge(source.other_charges), charge_lines: source.charge_lines || [],
+    discount: charge(source.discount), order_total: source.order_total ?? "", notes: source.notes ?? "",
     items: source.items?.length ? source.items.map((item) => ({ ...blankReceiptItem(), ...Object.fromEntries(Object.entries(item).map(([key, value]) => [key, value ?? ""])) })) : [blankReceiptItem()],
     warnings: source.warnings || [],
   };

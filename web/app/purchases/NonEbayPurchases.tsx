@@ -78,6 +78,7 @@ export function NonEbayPurchases({ onPurchaseSaved }: { onPurchaseSaved: () => v
     finally { setRetrying(false); }
   }
   function saved() { setSelected(null); setNotice("Purchase saved. Its items are now Ordered and available in the existing Receiving workflow."); void load(); onPurchaseSaved(); }
+  function deleted() { setSelected(null); setNotice("Receipt draft deleted."); void load(); }
   return <section>
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-lg font-semibold">Non-eBay purchases</h2><p className="text-sm text-slate-600">Upload a supplier receipt, review its items and costs, then save the purchase.</p></div>
@@ -105,7 +106,7 @@ export function NonEbayPurchases({ onPurchaseSaved }: { onPurchaseSaved: () => v
       {error && <p role="alert" className="mt-3 text-sm text-red-800">{error}</p>}
       <footer className="mt-4 flex justify-end"><button type="button" className={receiptButton} disabled={busy || !file || file.size > 12 * 1024 * 1024} onClick={() => void upload()}>{busy ? 'Uploading...' : 'Read receipt'}</button></footer>
     </section></div>}
-    {selected && (selected.status === 'review' || selected.status === 'failed') && <ReceiptReview key={selected.id} draft={selected} onRetry={() => void retry()} onSaved={saved} onClose={() => { setSelected(null); void load(); }} />}
+    {selected && (selected.status === 'review' || selected.status === 'failed') && <ReceiptReview key={selected.id} draft={selected} onRetry={() => void retry()} onSaved={saved} onDeleted={deleted} onClose={() => { setSelected(null); void load(); }} />}
     {selected && !['review', 'failed', 'saved'].includes(selected.status) && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" role="dialog" aria-modal="true" aria-labelledby="receipt-progress-title"><section className="w-full max-w-xl rounded-lg bg-white p-5 shadow-xl"><h2 id="receipt-progress-title" className="text-lg font-semibold">Reading receipt</h2><p className="my-3 text-sm">{selected.original_filename}: {selected.status}. Extraction runs in the background and may take a few minutes. You can close this window and return later.</p><div className="flex justify-end gap-2"><button type="button" className={receiptButton} disabled={retrying || (selected.status === 'extracting' && !retryAllowed)} onClick={() => void retry()}>Retry extraction</button><button type="button" className={receiptButton} onClick={() => { setSelected(null); void load(); }}>Close</button></div></section></div>}
   </section>;
 }

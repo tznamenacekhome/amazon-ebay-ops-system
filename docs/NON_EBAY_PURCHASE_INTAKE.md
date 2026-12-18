@@ -53,8 +53,11 @@ reopen the draft later. Failed extraction can be retried or reviewed manually.
 
 Review supplier, actual purchase date, order reference, product lines, quantities,
 ASINs, sell prices and resale flags. Platform/condition remain internal metadata;
-USD is the supported currency and has no editable draft control. Unknown fields remain
-blank; verify before entering zero. Merchandise line totals include line-specific
+USD is the supported currency and has no editable draft control. As of December
+17, 2026, blank shipping, tax, other/packing charges and order-wide discount
+default to zero during review and server preparation. Purchase date, quantity,
+merchandise line total, receipt grand total, ASIN and sell price are not defaulted
+to zero. Merchandise line totals include line-specific
 discounts and exclude order-wide discount, shipping and tax. The receipt total
 must reconcile. Only USD is supported. Non-resale items retain their share of
 costs but are explicitly excluded from resale reports and operational queues.
@@ -73,6 +76,15 @@ draft preserves incomplete edits. Every dialog permits dismissal without saving,
 regardless of missing fields; an upload completed after dismissal does not reopen
 the review automatically. The original extraction and final reviewed snapshot
 are retained separately.
+
+To remove an unwanted unsaved upload, open its review, choose **Delete draft**
+at the lower left, and confirm. Missing required fields do not prevent deletion.
+The server conditionally deletes only an unsaved uploaded/review/failed draft
+with no purchase ID. Saved purchases and active extraction are protected,
+including a save racing with deletion. The immutable original object remains
+private because a concurrent identical upload can reuse its hash-addressed path.
+Reuploading that document can create a fresh draft. This is draft removal, not
+purchase cancellation or original-document storage erasure.
 
 Saved items start as Ordered. A narrow Receiving view includes receipt-entered
 Ordered resale items for explicit physical verification, without inventing a

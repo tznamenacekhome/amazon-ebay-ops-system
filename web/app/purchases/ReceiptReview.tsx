@@ -5,7 +5,7 @@ import { mutationHeaders } from "../mutationHeaders";
 import { cleanMarketplaceTitleForSearch } from "./titleCleaning";
 import { blankReceiptItem, editableReceipt, receiptButton, receiptField, type ReceiptCosts, type ReceiptData, type ReceiptDraft, type ReceiptItem } from "./receiptTypes";
 
-export function ReceiptReview({ draft, onSaved, onClose, onRetry }: { draft: ReceiptDraft; onSaved: () => void; onClose: () => void; onRetry: () => void }) {
+export function ReceiptReview({ draft, onSaved, onDeleted, onClose, onRetry }: { draft: ReceiptDraft; onSaved: () => void; onDeleted: () => void; onClose: () => void; onRetry: () => void }) {
   const [data, setData] = useState<ReceiptData>(() => editableReceipt(draft));
   const [costs, setCosts] = useState<ReceiptCosts | null>(null);
   const [busy, setBusy] = useState(false);
@@ -57,6 +57,17 @@ export function ReceiptReview({ draft, onSaved, onClose, onRetry }: { draft: Rec
     } catch (error) { setError(error instanceof Error ? error.message : "Receipt action failed."); }
     finally { setBusy(false); }
   }
+  async function deleteDraft() {
+    if (!window.confirm(`Delete the receipt draft "${draft.original_filename}" and its edits? You can upload the receipt again later.`)) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/purchase-intake/${draft.id}`, { method: "DELETE", headers: mutationHeaders() });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to delete the receipt draft.");
+      onDeleted();
+    } catch (error) { setError(error instanceof Error ? error.message : "Unable to delete the receipt draft."); }
+    finally { setBusy(false); }
+  }
   return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" role="dialog" aria-modal="true" aria-labelledby="receipt-review-title" onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
     <section className="flex max-h-[94vh] w-full max-w-[1500px] flex-col rounded-lg border border-slate-300 bg-slate-100 shadow-xl">
       <header className="flex items-center justify-between border-b border-slate-300 px-4 py-3">
@@ -64,7 +75,7 @@ export function ReceiptReview({ draft, onSaved, onClose, onRetry }: { draft: Rec
         <button type="button" className={receiptButton} onClick={onClose}>Close without saving</button>
       </header>
       <div className="overflow-auto p-4">
-        <p className="mb-3 text-sm text-slate-600">Confirm the source and purchase date. Enter each merchandise line total after its own discounts, before order-wide discount, shipping, packing/other charges and tax. Unknown amounts stay blank until you verify them; enter 0 only when confirmed.</p>
+        <p className="mb-3 text-sm text-slate-600">Confirm the source and purchase date. Enter each merchandise line total after its own discounts, before order-wide discount, shipping, packing/other charges and tax. Blank shipping, tax, packing/other charges and order-wide discount are treated as $0. Enter the receipt grand total.</p>
         {draft.extraction_error && <div className="mb-3 rounded border border-amber-300 bg-amber-50 p-2 text-sm"><p>{draft.extraction_error} You can enter the receipt manually.</p><button type="button" className={`${receiptButton} mt-2`} onClick={onRetry}>Retry extraction</button></div>}
         {!!data.warnings?.length && <ul className="mb-3 list-disc rounded border border-amber-300 bg-amber-50 py-2 pl-7 text-sm">{data.warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul>}
         <label className="mb-3 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={data.cost_basis === 'total_only'} disabled={busy || (data.items.length !== 1 && data.cost_basis !== 'total_only')} onChange={(event) => edit('cost_basis', event.target.checked ? 'total_only' : 'itemized')} />This receipt has one product and only a grand total. Use that total as its landed cost; leave the merchandise/tax/shipping breakdown unknown.</label>
@@ -95,7 +106,10 @@ export function ReceiptReview({ draft, onSaved, onClose, onRetry }: { draft: Rec
         {error && <p role="alert" className="mt-3 rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800">{error}</p>}
         {notice && <p role="status" className="mt-3 text-sm text-green-800">{notice}</p>}
       </div>
-      <footer className="flex justify-end gap-2 border-t border-slate-300 p-3"><button type="button" className={receiptButton} disabled={busy || preparing} onClick={() => void action('match')}>Find ASINs</button><button type="button" className={receiptButton} disabled={busy || preparing} onClick={() => void action('draft')}>Save draft</button><button type="button" className={receiptButton} disabled={busy || preparing} onClick={() => void action('preview')}>{busy ? 'Working...' : 'Preview landed costs'}</button><button type="button" className="rounded bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={busy || preparing || calculating || !costs} onClick={() => void action('save')}>Save purchase</button></footer>
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-300 p-3">
+        <button type="button" className={`${receiptButton} text-red-700`} disabled={busy} onClick={() => void deleteDraft()}>Delete draft</button>
+        <div className="flex flex-wrap gap-2"><button type="button" className={receiptButton} disabled={busy || preparing} onClick={() => void action('match')}>Find ASINs</button><button type="button" className={receiptButton} disabled={busy || preparing} onClick={() => void action('draft')}>Save draft</button><button type="button" className={receiptButton} disabled={busy || preparing} onClick={() => void action('preview')}>{busy ? 'Working...' : 'Preview landed costs'}</button><button type="button" className="rounded bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={busy || preparing || calculating || !costs} onClick={() => void action('save')}>Save purchase</button></div>
+      </footer>
     </section>
   </div>;
 }

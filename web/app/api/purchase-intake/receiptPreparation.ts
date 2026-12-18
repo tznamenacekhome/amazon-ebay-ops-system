@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { normalizeAsin, resolveAsinMetadata } from "../_asinMetadata";
 import { normalizeSystem } from "../../purchases/matchingKeys";
 import { cleanMarketplaceTitleForSearch } from "../../purchases/titleCleaning";
-import { blankReceiptItem, type ReceiptData, type ReceiptItem } from "../../purchases/receiptTypes";
+import { blankReceiptItem, receiptChargeOrZero, type ReceiptData, type ReceiptItem } from "../../purchases/receiptTypes";
 
 export type ReceiptCharge = { key: string; title: string; amount: string };
 const feeNames = /^(packing|packaging|handling|packing fee|packaging fee|handling fee|packing charge|packaging charge|handling charge|shipping handling)$/;
@@ -21,7 +21,12 @@ function dollars(value: bigint) { return `${value / BigInt(100)}.${String(value 
 export function prepareReceipt(data: ReceiptData, original: Partial<ReceiptData> | null): ReceiptData {
   const result = structuredClone(data);
   result.currency = result.currency || original?.currency || "USD";
-  result.other_charges = result.other_charges ?? "0";
+  result.other_charges = receiptChargeOrZero(result.other_charges);
+  if (result.cost_basis !== "total_only") {
+    result.shipping = receiptChargeOrZero(result.shipping);
+    result.tax = receiptChargeOrZero(result.tax);
+    result.discount = receiptChargeOrZero(result.discount);
+  }
   result.charge_lines = result.charge_lines || [];
   result.items = result.items.map((item) => ({ ...blankReceiptItem(), ...item, condition: item.condition || "new", system: item.system || "", asin: String(item.asin || "").trim().toUpperCase(), sell_price: item.sell_price ?? "" }));
   let fees = cents(result.other_charges);
