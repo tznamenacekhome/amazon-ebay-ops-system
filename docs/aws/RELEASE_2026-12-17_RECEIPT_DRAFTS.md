@@ -35,3 +35,25 @@ required. The operator workflow is documented in
 
 Unrelated Amazon profitability, MF COGS and VIP Outlet work is excluded from this
 release. Production UI verification uses the authenticated AWS-hosted browser.
+
+## Deployment
+
+Application commit `2af722fb2557` is pushed to `origin/main`. The AWS SSO session
+was refreshed by the operator and account `297464765814` was verified. A clean
+detached checkout under `tmp/receipt-drafts-release-20261217` supplied the image.
+
+- Web task **259**, build `2af722fb2557`, digest
+  `sha256:2c982414c3e0b70e56fdeb7bbb95048b5bfb54b3f9b7a3d5fc715210b9ab8486`.
+- `aws-web-status.ps1` confirmed the new task/image and both build SHA variables.
+  `aws ecs wait services-stable` succeeded: at **6:16 PM Pacific**, the only
+  deployment was COMPLETED, task 259, desired/running 1/1 and pending 0.
+- Both temporary Docker build/deploy config files were confirmed removed.
+- Authenticated production UI verification passed through the existing Chrome
+  window: the build marker reads `2af722fb2557`. Opening the existing `image.png`
+  draft displayed shipping/other charges/discount as zero, retained tax $5.22,
+  merchandise $72, quantity four and receipt total $77.22. The purchase date
+  remains blank and the **Delete draft** control is enabled at the lower left.
+  No date, ASIN, sell price or stored draft was changed; no live deletion/save
+  was performed. The confirmed receipt PDF remains a separate saved record.
+- Rollback is web task 258/build `1d125c27cccd`. Scheduler images, receipt-worker
+  pins and saved schedules are preserved by this web-only deployment.
