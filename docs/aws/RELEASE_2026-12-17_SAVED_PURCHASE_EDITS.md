@@ -41,3 +41,32 @@ in each exact-cent allocation, so Receiving reads the persisted Amazon title.
 No migration or scheduler change is required. Unrelated Amazon profitability,
 MF COGS and VIP Outlet work must remain outside this web release.
 Deployment and authenticated production verification will be recorded below.
+
+## Deployment and production verification
+
+Application commit `da58858c89f9` is pushed to `origin/main`. Images were built
+from the clean detached receipt release checkout. Web task **260** uses digest
+`sha256:b30f4d736f55e0e5ad790fdf7636f757e3085913a029c2a144ed4d92a5b5a4c2`;
+both deployed build SHA values match the application commit. The documented
+`deploy-web.ps1` and `aws-web-status.ps1` workflow was used.
+
+Authenticated Chrome verification loaded build `da58858c89f9` in a separate
+tab. The already-saved VIP77116 receipt and recorded order both expose **Edit
+order**. Its editor loaded the canonical existing date `2027-12-12`, empty notes,
+and an enabled Save order control; Close without saving returned to the order
+list with the existing date intact. Items had already reached Received before
+the release, and their persisted title is `Wreckfest` for `B07D57FB1C`.
+
+Automatic approval review rejected an attempted unchanged-value live Save order
+probe because it would write to a real saved purchase. The action was not
+executed or retried through another path. Production verification is read-only;
+write/concurrency and explicit-ASIN persistence paths passed isolated route tests.
+No real purchase date, note, cost, quantity, status, ASIN or title was changed by
+verification. No unsaved receipt drafts remained for a live ASIN-entry test;
+that flow was verified by actual-handler tests against isolated fixtures.
+
+`aws ecs wait services-stable` succeeded. At **6:34 PM Pacific**, ECS reported a
+single COMPLETED deployment on task 260, desired/running 1/1 and pending 0.
+The temporary ECR credential file was confirmed removed.
+Rollback: web task 259/build `2af722fb2557`. Scheduler tasks and schedules remain
+unchanged. The operator can now enter the correct date and save it explicitly.
