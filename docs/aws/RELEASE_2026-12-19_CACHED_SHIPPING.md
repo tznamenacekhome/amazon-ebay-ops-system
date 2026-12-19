@@ -38,6 +38,8 @@ remaining deferred, and fully cached reads avoiding authentication entirely.
 All 167 checks passed across listing evidence, persisted evidence reuse, sourcing
 evidence contracts, catalog recovery/incremental/retry/completion, eBay discovery
 and Flipmine import. Provider and capacity failures in those tests are simulated.
+The built scheduler image also passed all 65 listing-evidence/reuse/contract
+checks, using read-only fixtures with Docker networking disabled.
 
 ## Deployment and recovery plan
 
@@ -62,8 +64,122 @@ full cycle if legitimate deferred/review work remains.
 
 ## Deployment and recovery receipt
 
-Record source commit, task revisions, image digests, AWS health, terminal worker
-status, cycle results and actual Buy List filtering after deployment/recovery.
-Authenticated browser verification was unavailable during the status audit because
-the helper could not start (`os error 3`); retry after release and record the
-actual result without substituting local handler checks for hosted UI validation.
+Source commit `2fcc4db18b7a` is pushed to `origin/main`.
+
+| Component | Task revision | Pinned image digest |
+| --- | --- | --- |
+| Worker | `mbop-scheduler-task:206` | `sha256:6fd9552ebd4c370016b1303d10d60de2ef5fd7007791188716a235b02c3136d2` |
+| Web | `mbop-web-task:264` | `sha256:9e1ee7e343b6c91dc6c69c2cc070793e4f94fb4ef421bc0720c5a56665cec595` |
+
+The temporary ECR credential file was removed after both image pushes. The web
+image completed its production compile/type/static-page build checks.
+All 21 schedule states, expressions and timezones match the previous release;
+their worker references are now 206. Keepa rolling remains disabled, web
+general/receipt pins are 206 and the separate ZFI purchase pin remains 195.
+Cloud/local flags and worker Phase 3/Trading settings are preserved. AWS confirmed
+web 264 with one COMPLETED deployment, desired/running 1, pending 0 and a healthy
+load-balancer target.
+
+### Recovery invocation
+
+Run `40042975-73e2-4904-8002-33ba6f663be2`, ECS task
+`616732732e1d4441abf8b930fdce3290`, started December 19 at 1:44 PM PST with
+the verified worker 206 digest. It uses one chunk, at most 450 seeds and 1,500
+Browse calls, with the existing live scheduler network configuration and a
+manual-task allocation of 1 vCPU/4 GiB. Daily scheduled resource allocations are
+unchanged. Preflight found no active catalog worker and an unowned catalog lease;
+the separate wholesale-email job was left running.
+
+The database guard passed before launch and at worker startup: PostgreSQL up,
+approximately 1.64 GiB available RAM, 0.44 GiB free swap and 8.62 GiB free disk.
+These metrics establish guard headroom, not a measurement of disk IO budget.
+
+Queue refresh admitted two newly eligible ASINs, taking the cycle to 1,745 total
+and 436 remaining. The chunk selected 432 due ASINs; four existing evidence
+deferrals retain their gates. Discovery and valid persisted checkpoints are reused.
+
+### Completed search/scoring result
+
+The recovery task stopped at 2:21 PM PST with exit code 0 and released its lease.
+All 432 selected ASINs completed. Provider counters record 465 Browse calls,
+975 Trading GetItem calls and 360 Trading GetItemShipping calls. No protected
+override was used. The worker passed database capacity checks before scoring;
+additional bounded status checks also remained above the guard thresholds.
+The sourcing-run record is `partial` / `manual_chunk_limit` because the four
+retained reviews still count as exceptions; this is not an unhandled worker error.
+
+Normal scoring persisted 119 evaluations, applied duplicate compaction to 28
+open rows and created 42 initial listing snapshots. Immediately after compaction
+19 rows were open (three Buy Now, 16 Best Offer). These counts include rows
+that may still be excluded by current decisions or holds at API presentation.
+
+At 2:22 PM PST the actual server GET/filter path, read locally against production
+data, returned HTTP 200 and **28 actionable unique ASINs: three Buy Now and 25
+Best Offer**. Snapshot membership matched 18 newly recovered rows and ten older
+rows. The one other open recovery row, B07SVNLBY9, was excluded by the existing
+listing-action filter. Nine earlier opportunities had also been acted on during
+recovery (three purchases, five dismissals, one inventory hold); those decisions
+were retained. Subsequent operator decisions change the live count.
+
+The previously omitted MF catalog examples B07TTHZRKX (listing 406699667247,
+Buy Now) and B0BQJZ8WCB (listing 236137029107, Best Offer) both passed the final
+Buy List filters with fresh listing evidence. The existing offer-history warning
+is absent because the account history is fresh.
+
+The full filter audit started with 115 stored open rows: one blocked ASIN was
+removed, 11 rows were excluded by listing decisions, 70 by real sales-velocity
+holds, four by the configured platform policy and one by availability/source.
+No additional presentation exclusion or declined-offer exclusion occurred.
+This verifies that stored open-row counts are not the actionable Buy List count.
+Local receipt: `tmp/release-2fcc4db/ui-filter-audit.json` (ignored, read-only audit).
+
+### Retained reviews and closing pass
+
+Cycle 218 reached 1,741 completed ASINs of 1,745. Only the same four pre-existing
+listing reviews remained; this recovery introduced no new ASIN deferrals:
+
+| ASIN / listing | Evidence still unverified |
+| --- | --- |
+| B00008KTRS / 137934850367 | Buyer shipping |
+| B007V9NHMQ / 860081726504 | Buyer shipping |
+| B072JZB85B / 287337174347 | Buyer shipping, currency and Game Name |
+| B077ZNDMST / 157982747673 | Game Name |
+
+These reviews do not block other verified listings for the same ASIN. In
+particular, B00008KTRS has a different fully evidenced listing on the Buy List.
+Review evidence, actual user decisions and physical-condition exclusions were
+not overridden.
+
+A separate standard CLI closing pass was launched after the first task stopped
+and its lease was released: run `394f4b74-e37f-4dbd-92a2-80df9cd22ac6`, task
+`3e5a4ff0e05d4136a5df81160eeefafa`, worker 206, one seed/ten Browse calls maximum
+and `--single-chunk`. Preflight verified that cycle 218 was still active with
+exactly those four reviews, no running catalog scheduler and an unowned lease.
+The normal `catalog_close_review_cycle` path can record completed-with-exceptions
+without starting another full cycle.
+
+The closing pass succeeded: cycle 218 became `completed_with_exceptions` at
+2:27 PM PST, preserving 1,741 completed ASINs and all four review exceptions.
+The task stopped at 2:27 PM with exit code 0, released its lease and made zero
+Browse calls. No new coverage cycle was created. Its zero source/opportunity
+counts describe the closing pass, not the Buy List. Its `partial` run status
+likewise reflects retained review evidence. The previous failed overnight run
+remains in history rather than being rewritten as successful.
+
+One Keepa catalog-view statement timeout occurred during queue preparation in
+the closing pass. The existing bounded retry recovered, and fresh guard/tiny-read
+checks continued to pass; no extra broad recovery or guard change was used.
+
+At the final 2:28 PM PST data/filter check the Buy List returned **21 actionable
+rows: one Buy Now and 20 Best Offer**, with no offer-history warning. The change
+from the 2:22 snapshot reflects live operational review while recovery finished;
+18 new rows passed the earlier verified snapshot. Web revision 264 remained
+stable (desired/running 1, pending 0, COMPLETED rollout), and the closing task's
+actual digest matched worker 206.
+
+### Verification limits
+
+A post-release browser attempt also failed
+at helper startup (`os error 3`, path not found). Authenticated hosted UI validation
+remains unavailable; the AWS health and local server-handler data/filter checks
+do not substitute for that validation.
