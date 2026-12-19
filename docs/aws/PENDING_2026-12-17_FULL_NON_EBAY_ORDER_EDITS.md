@@ -1,10 +1,11 @@
-# Pending full non-eBay order editor
+# Full non-eBay order editor
 
-Release authorized December 18, 2026. The earlier deployment hold is lifted.
-See `RELEASE_2026-12-18_COMBINED_WORKFLOWS.md` for the combined release record.
+Released December 18, 2026 in web task 261; the migration is applied.
+See [the combined release record](RELEASE_2026-12-18_COMBINED_WORKFLOWS.md), including
+the outstanding authenticated-browser verification. The earlier hold is closed.
 
-The current production release supports purchase date and notes. This pending
-change enables all supplier/order, charge, product, matching and resale inputs
+The previous production release supported purchase date and notes. This release
+enables all supplier/order, charge, product, matching and resale inputs
 in the existing Edit order dialog, including saved and processed purchases.
 New product lines and increased quantities start Ordered. Existing item IDs,
 physical verification and workflow history remain attached to existing units.
@@ -24,7 +25,7 @@ Original intake review/extraction records remain unchanged; saved receipt labels
 use the current canonical order supplier/reference. Published FBA/MF/COGS
 snapshots remain historical; saves return a review message for processed items.
 
-Pending migration:
+Applied migration:
 `supabase/migrations/20261218024223_mbop_saved_order_full_edit.sql`.
 It adds invoker RPCs and the service-role-only `purchase_order_edit_events` table,
 and extends the existing Ordered Receiving view to corrected older non-eBay
@@ -56,10 +57,8 @@ new Ordered units, soft cancellation, package/listing/COGS quantity bounds,
 rollback, stale and concurrent edits, idempotence across title lookup changes,
 legacy unknown totals, total-only allocations and database-role access denial.
 
-After deployment is authorized, reconcile the complete shared migration history
-with `supabase migration list --linked`, verify project `froeucjkcepuhgwisped`,
-commit the exact migration and apply it using the documented linked migration
-workflow. Do not include unrelated operator workspace changes. Then deploy the
-matching web image via `scripts/deploy-web.ps1`, confirm stable task status using
-`scripts/aws-web-status.ps1`, and verify the authenticated production editor.
-Do not overwrite published snapshots or guess the operator's intended date.
+The complete shared migration ledger was reconciled for `froeucjkcepuhgwisped`,
+the committed migration was applied through the linked workflow, and the matching
+web image reached a stable ECS state. The combined record contains image and task
+receipts. Browser verification remains pending because the local helpers could
+not start. Do not overwrite published snapshots or guess the intended date.

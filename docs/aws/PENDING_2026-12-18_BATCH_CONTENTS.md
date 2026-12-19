@@ -1,7 +1,8 @@
-# Pending expandable batch contents
+# Expandable batch contents
 
-Release authorized December 18, 2026; the earlier hold is lifted. See
-`RELEASE_2026-12-18_COMBINED_WORKFLOWS.md`. This feature itself requires no migration.
+Released December 18, 2026 in web task 261; the earlier hold is closed. See
+[the combined release record](RELEASE_2026-12-18_COMBINED_WORKFLOWS.md), including
+the outstanding authenticated-browser verification. This feature needs no migration.
 
 The **Batches Listed** table uses a left-hand expand/collapse caret instead of
 Open. The expanded panel groups contents by ASIN and then source order, including
@@ -31,11 +32,11 @@ new batch components, contents projection and API route pass focused lint.
 
 Local results: the batch contents render/grouping suite, listing API suite and
 existing listing form suite pass; `npm run build` completes successfully. No
-authenticated production verification has been performed while deployment is held.
+authenticated browser verification has been performed because the local browser
+helpers could not start.
 
-When the combined release is authorized, use a clean release checkout containing
-only the intended changes, deploy with `scripts/deploy-web.ps1`, confirm stable
-ECS task status with `scripts/aws-web-status.ps1`, and verify expansion/collapse
-on authenticated production FBA/MF batches. Do not save or relist inventory for
-verification. The separate pending full-order editor still requires its own
-migration workflow before its matching web release.
+The combined release was built from the clean committed checkout, deployed with
+`scripts/deploy-web.ps1`, and confirmed stable with `scripts/aws-web-status.ps1`.
+Its receipt records the production health checks and browser limitation. Once
+the helper is available, verify expansion/collapse on an existing authenticated
+production FBA/MF batch without saving or relisting inventory.

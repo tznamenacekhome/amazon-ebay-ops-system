@@ -1,8 +1,10 @@
 # MF sales COGS repair — December 4, 2026
 
-Release update, December 18: the worker patch and canonical migration are included
-in `aws/RELEASE_2026-12-18_COMBINED_WORKFLOWS.md`. The uncommitted/undeployed status
-below describes the original December 4 repair checkpoint.
+Release update, December 18: the worker patch and canonical migration were committed
+and pushed in `ca28449`. The worker is deployed in scheduler task 203; the existing
+applied migration matches the shared ledger. See
+[the combined release receipt](aws/RELEASE_2026-12-18_COMBINED_WORKFLOWS.md).
+The uncommitted/undeployed status below describes the original December 4 checkpoint.
 
 The checkout was clean at the start. No marketplace requests, orders, returns,
 stock allocations, credentials, permissions, schedules or deployed images were
