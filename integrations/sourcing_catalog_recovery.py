@@ -60,6 +60,45 @@ def listing_work(db, item, *, outstanding=False):
     return query.order('ebay_item_id').limit(1000).execute().data or []
 
 
+def obsolete_history_wait(work):
+    diagnostic=work.get('diagnostics') or {}
+    return (work.get('status')=='pending' and diagnostic.get('classification')=='offer_history_pending'
+            and not diagnostic.get('missing_fields') and not diagnostic.get('evidence_attempts'))
+
+
+def clear_history_deadline(db,run,work):
+    return checkpoint(db,run,work['cycle_item_id'],work['ebay_item_id'],status='pending',next_retry_at=None,
+        diagnostics={**(work.get('diagnostics') or {}),'classification':'history_advisory_recovery',
+            'retry_at':None,
+            'message':'Re-evaluating saved history-only deferral under advisory policy'})
+
+
+def retire_cycle_history_waits(db,run,cycle):
+    """Make obsolete waits due in this active cycle without changing decisions."""
+    rows=(db.table('sourcing_catalog_listing_work').select(
+        'cycle_item_id,ebay_item_id,status,diagnostics,sourcing_coverage_cycle_items!inner(coverage_cycle_id)')
+        .eq('sourcing_coverage_cycle_items.coverage_cycle_id',cycle).eq('status','pending')
+        .in_('diagnostics->>classification',['offer_history_pending','history_advisory_recovery'])
+        .order('cycle_item_id').order('ebay_item_id').limit(1000).execute().data or [])
+    if len(rows)>=1000:
+        raise RuntimeError('Legacy history-wait reconciliation bound reached')
+    touched=set()
+    for work in rows:
+        if obsolete_history_wait(work):
+            clear_history_deadline(db,run,work)
+            touched.add(work['cycle_item_id'])
+        elif (work.get('diagnostics') or {}).get('classification')=='history_advisory_recovery':
+            touched.add(work['cycle_item_id'])
+    for item in sorted(touched):
+        if not db.rpc('catalog_executor_lease',{'p_owner':run,'p_action':'renew'}).execute().data:
+            raise RuntimeError('Catalog executor lease lost')
+        db.table('sourcing_coverage_cycle_items').update({'processing_status':'paused',
+            'next_retry_at':now().isoformat(),'updated_at':now().isoformat()})\
+            .eq('coverage_cycle_id',cycle).eq('cycle_item_id',item)\
+            .in_('processing_status',['paused','retryable_failed','searched']).execute()
+    return len(touched)
+
+
 def defer(db, run, work, error):
     attempts = int(work.get('attempts') or 0) + 1
     evidence_attempts = int((work.get('diagnostics') or {}).get('evidence_attempts') or 0)
@@ -80,36 +119,15 @@ def acknowledge_scored(db, run, cycle_items, seed_ids, diagnostics=None):
     A hard interruption before this step leaves a discoverable pending listing;
     its next attempt refreshes evidence and reuses pair/idempotency safeguards.
     """
-    deferred=set()
-    opportunities=[]
-    while seed_ids:
-        page=(db.table('sourcing_opportunities').select(
-            'seed_id,ebay_item_id,offer_history_pending:matching_diagnostics_json->offer_history_pending')
-            .eq('sourcing_run_id',run).in_('seed_id',list(seed_ids))
-            .filter('matching_diagnostics_json->offer_history_pending','not.is','null')
-            .order('opportunity_id').range(len(opportunities),len(opportunities)+499).execute().data or [])
-        opportunities.extend(page)
-        if len(page)<500:break
-    waits={(r['seed_id'],r['ebay_item_id']):r.get('offer_history_pending') or
-           (r.get('matching_diagnostics_json') or {}).get('offer_history_pending') for r in opportunities}
+    # Called only after normal scoring/persistence succeeds. A protected old
+    # opportunity may retain history diagnostics without becoming actionable.
     for item in cycle_items:
         for work in listing_work(db,item['cycle_item_id'],outstanding=True):
             diagnostic=work.get('diagnostics') or {}
             if diagnostic.get('classification')=='ready_for_scoring' and diagnostic.get('seed_id') in seed_ids:
-                waiting=waits.get((diagnostic['seed_id'],work['ebay_item_id']))
-                if waiting:
-                    deferred.add(diagnostic['seed_id'])
-                    if diagnostics is not None:
-                        diagnostics.append({'classification':'offer_history_pending','cycle_item_id':item['cycle_item_id'],
-                            'ebay_item_id':work['ebay_item_id'],'retry_at':waiting.get('retry_at'),
-                            'message':'Buyer offer history pending verification'})
-                    checkpoint(db,run,item['cycle_item_id'],work['ebay_item_id'],status='pending',
-                        next_retry_at=waiting.get('retry_at') or (now()+dt.timedelta(minutes=5)).isoformat(),
-                        diagnostics={**diagnostic,'classification':'offer_history_pending',**waiting})
-                    continue
                 checkpoint(db,run,item['cycle_item_id'],work['ebay_item_id'],status='resolved',
                            next_retry_at=None,diagnostics={**diagnostic,'classification':'scored'})
-    return deferred
+    return set()
 
 
 def run_chunk(args, db, settings, token, seeds):
@@ -202,6 +220,10 @@ def run_chunk(args, db, settings, token, seeds):
                     raise RuntimeError('Catalog executor lease lost')
                 if work['status'] == 'review':
                     continue
+                if obsolete_history_wait(work):
+                    # Retire only the obsolete account-history deadline; the
+                    # normal router must still obtain fresh listing evidence.
+                    work=clear_history_deadline(db,args.run_id,work)
                 if work.get('next_retry_at') and dt.datetime.fromisoformat(work['next_retry_at'].replace('Z','+00:00')) > now():
                     continue
                 summary = fresh_summaries.get(work['ebay_item_id'],work['summary_json'])
@@ -291,7 +313,8 @@ def run_chunk(args, db, settings, token, seeds):
         completed_seed_ids=completed,attempted_seed_ids=attempted,seed_metrics=seed_metrics,offset=args.offset,
         api_call_count=search.total_browse_calls(metrics),stop_reason=stop,
         rate_limited=stop=='ebay_rate_limited',diagnostics=diagnostics[:100],
-        message=diagnostics[-1]['message'] if diagnostics else None)
+        message=(diagnostics[-1].get('message') or diagnostics[-1].get('reason') or
+                 diagnostics[-1].get('classification')) if diagnostics else None)
     db.table('sourcing_runs').update({'raw_summary_json':{'ebay_search':summary}}).eq('sourcing_run_id',args.run_id).execute()
     print('CATALOG_CHUNK '+json.dumps(summary,default=str),flush=True)
     return 0

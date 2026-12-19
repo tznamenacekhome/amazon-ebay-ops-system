@@ -4,7 +4,8 @@ import ts from 'typescript';
 let actions=[],failure=false,queries=[];
 const db={from(table){assert.equal(table,'sourcing_actions');let filters=[],start=0,end=999;const q={
  select(){return q;},in(k,v){filters.push([k,v]);return q;},order(){return q;},range(a,b){start=a;end=b;return q;},then(done){queries.push({filters,start,end});return Promise.resolve(done(failure?{error:{message:'offline'}}:{data:actions.filter(a=>filters.every(([k,v])=>v.includes(a[k]))).slice(start,end+1),error:null}));}};return q;}};
-const api={};new Function('require','exports',ts.transpileModule(readFileSync(new URL('./actionedListings.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(()=>({supabase:db}),api);
+const automatic={};new Function('exports',ts.transpileModule(readFileSync(new URL('./automaticActions.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(automatic);
+const api={};new Function('require','exports',ts.transpileModule(readFileSync(new URL('./actionedListings.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(name=>name==='./automaticActions'?automatic:({supabase:db}),api);
 const current=(change={})=>({asin:'B00000G16I',status:'open',ebay_item_id:'v1|801012968571|0',sourcing_ebay_candidates:{ebay_item_id:'v1|801012968571|0',seller_username:'god.tier.loot',ebay_title:'Sim City 3000 - PC Sealed New'},...change});
 const prior=(reason='incomplete_product',change={})=>({asin:'B00000G16I',action_type:'dismissed',dismiss_reason:reason,ebay_item_id:'v1|800983138098|0',sourcing_ebay_candidates:{ebay_item_id:'v1|800983138098|0',seller_username:'god.tier.loot',ebay_title:'Sim City 3000 - PC Sealed New'},...change});
 for(const reason of ['incomplete_product','packaging_damage']){

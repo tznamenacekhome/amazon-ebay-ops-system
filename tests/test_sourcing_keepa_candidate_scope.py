@@ -63,6 +63,7 @@ class KeepaCandidateScopeTests(unittest.TestCase):
                         "seller_sku": "OWNED-SKU",
                         "product_name": "Human Fall Flat - Nintendo Switch",
                         "fulfillment_channel": "AMAZON_NA",
+                        "marketplace_id": "ATVPDKIKX0DER",
                         "listing_price": 39.99,
                     }
                 ]

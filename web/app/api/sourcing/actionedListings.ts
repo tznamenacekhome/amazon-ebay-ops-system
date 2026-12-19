@@ -1,10 +1,11 @@
 import { supabase } from "./_supabase";
-import { isDuplicateCompaction } from "./automaticActions";
+import { isDuplicateCompaction, isWholesaleSeedCleanup, independentCatalogProvenance } from "./automaticActions";
 
 type Listing = {
   asin: string;
   ebay_item_id?: string | null;
   status?: string | null;
+  sourcing_seed_asins?: unknown;
   sourcing_ebay_candidates?: { ebay_item_id?: string | null; ebay_legacy_item_id?: string | null; seller_username?: string | null; ebay_title?: string | null } | null;
 };
 
@@ -68,6 +69,7 @@ export async function excludeActionedListings<T extends Listing>(rows: T[]): Pro
   const purchased = new Set<string>();
   const conditionDismissed = new Set<string>();
   const latestByPair = new Map<string, string>();
+  const independentLatestByPair = new Map<string, string>();
   for (let offset = 0; offset < keys.length; offset += 75) {
     const aliases = keys.slice(offset, offset + 75).flatMap(key => key.endsWith("|0") ? [key, key.split("|")[1]] : [key]);
     for (let start = 0; ; start += 1000) {
@@ -89,6 +91,7 @@ export async function excludeActionedListings<T extends Listing>(rows: T[]): Pro
         if (!["dismiss", "dismissed", "confirmed_exclusion", "confirm_exclusion", "confirmed_valid_match", "mark_valid_match"].includes(action.action_type)) continue;
         const pair = `${String(action.asin).toUpperCase()}|${key}`;
         if (!latestByPair.has(pair)) latestByPair.set(pair, action.action_type);
+        if(!isWholesaleSeedCleanup(action) && !independentLatestByPair.has(pair)) independentLatestByPair.set(pair,action.action_type);
       }
       if ((data ?? []).length < 1000) break;
     }
@@ -103,7 +106,8 @@ export async function excludeActionedListings<T extends Listing>(rows: T[]): Pro
     if (purchased.has(key) || conditionDismissed.has(key)) return false;
     const relisting = relistingKey(row.asin, row.sourcing_ebay_candidates);
     if (relisting && conditionRelistings.has(relisting)) return false;
-    const action = latestByPair.get(`${row.asin.toUpperCase()}|${key}`);
+    const actions=independentCatalogProvenance(row.sourcing_seed_asins,row.asin)?independentLatestByPair:latestByPair;
+    const action = actions.get(`${row.asin.toUpperCase()}|${key}`);
     return !action || ["confirmed_valid_match", "mark_valid_match"].includes(action);
   });
 }

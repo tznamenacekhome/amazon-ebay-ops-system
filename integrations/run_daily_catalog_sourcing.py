@@ -120,6 +120,10 @@ def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
         searched_asins_this_run,
     )
     create_daily_run(supabase, run_id, cycle["coverage_cycle_id"], settings, quota_snapshot, args.browse_quota_reserve)
+    from sourcing_catalog_recovery import retire_cycle_history_waits
+    retired_history_items=retire_cycle_history_waits(supabase,run_id,cycle['coverage_cycle_id'])
+    if retired_history_items:
+        print(f'Retired obsolete offer-history waits on {retired_history_items} cycle items; fresh evaluation required.',flush=True)
     if dismissed_restricted or marked_restricted:
         print(
             f"Fresh New-condition restrictions: dismissed opportunities={dismissed_restricted}, "

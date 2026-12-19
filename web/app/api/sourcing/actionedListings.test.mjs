@@ -8,6 +8,16 @@ const automatic={};new Function("exports",ts.transpileModule(readFileSync(new UR
 const api={};new Function("require","exports",ts.transpileModule(readFileSync(new URL("./actionedListings.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(name=>name==='./automaticActions'?automatic:({supabase:db}),api);
 const listing="v1|287652912629|0";
 const row=(asin,id=listing,status="open")=>({asin,ebay_item_id:id,status});
+const independent={...row('A'),sourcing_seed_asins:{asin:'A',source_mode:'2_purchased_not_sent',raw_context_json:{purchase_item_id:'item',purchase_id:'order'}}};
+const administrative={asin:'A',ebay_item_id:listing,action_type:'dismissed',dismiss_reason:'wholesale_title_only_seed_removed',cleanup_source:'cleanup_wholesale_title_only_sourcing',created_at:'2026-12-01'};
+actions=[administrative];
+assert.deepEqual(await api.excludeActionedListings([independent,row('A')]),[independent],'Only independent provenance bypasses exact administrative cleanup');
+for(const action_type of ['purchased','dismissed']) {
+  actions=[administrative,{asin:'A',ebay_item_id:listing,action_type,created_at:'2026-11-01'}];
+  assert.deepEqual(await api.excludeActionedListings([independent]),[],'An older real decision survives administrative cleanup');
+}
+actions=[{...administrative,cleanup_source:'unknown'}];
+assert.deepEqual(await api.excludeActionedListings([independent]),[],'Incomplete cleanup proof cannot bypass dismissal');
 actions=[{asin:"B088J1DJ2G",ebay_item_id:listing,action_type:"purchased"}];
 assert.deepEqual(await api.excludeActionedListings([row("B088J1DJ2G"),row("B0883NXHKZ"),row("B0883NXHKZ","287652912629"),row("OTHER","v1|999999999999|0"),row("B088J1DJ2G",listing,"purchased_pending_match")]),[row("OTHER","v1|999999999999|0"),row("B088J1DJ2G",listing,"purchased_pending_match")]);
 assert.deepEqual(await api.excludeActionedListings([row("OTHER","v1|287652912629|123")]),[row("OTHER","v1|287652912629|123")],"Do not conflate variations");

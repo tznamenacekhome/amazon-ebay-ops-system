@@ -49,7 +49,6 @@ def main():
     import ebay_sourcing_search as search
     import score_sourcing_opportunities as score
     from ebay_listing_evidence import ListingRouter
-    from sourcing_automatic_actions import is_duplicate_compaction
     db=get_supabase_client()
     if os.environ.get('SUPABASE_URL','').rstrip('/')!='https://froeucjkcepuhgwisped.supabase.co':
         raise RuntimeError('Unexpected project')
@@ -115,15 +114,7 @@ def main():
         for example in examples:
             context['examples_by_asin'].setdefault(example['asin'],[]).append(example)
             for key in score.ebay_identity_values(example):context['examples_by_key'].setdefault((example['asin'],key),[]).append(example)
-        history={}
-        statuses={'dismissed':'dismissed','watching':'watching','purchased':'purchased_pending_match','roi_snoozed':'roi_snoozed','inventory_snoozed':'inventory_snoozed'}
-        for action in actions:
-            if is_duplicate_compaction(action):continue
-            status=statuses.get(action.get('action_type'))
-            if not status:continue
-            if status=='roi_snoozed' and score.is_inventory_snooze_action(action):status='inventory_snoozed'
-            if status=='inventory_snoozed':history[(action['asin'],'*')]={**action,'status':status}
-            for key in score.ebay_identity_values(action):history[(action['asin'],key)]={**action,'status':status}
+        history=score.historical_status_from_actions(actions)
         prices=score.fetch_keepa_price_context_by_asin(db,asins)
         owned=score.fetch_owned_units_by_asin(db,list(seed_by_asin.values()))
         candidates=[]
@@ -134,6 +125,8 @@ def main():
                 priority='essential' if args.allow_protected else None,bypass_cache=True,
                 params={'legacy_item_id':item},headers={'Authorization':'Bearer '+token,'X-EBAY-C-MARKETPLACE-ID':'EBAY_US',
                     'X-EBAY-C-ENDUSERCTX':search.end_user_context_header(settings)},timeout=30)
+            if response.status_code in (404,410):
+                receipt['results'].append({'asin':asin,'item':item,'result':'listing_unavailable'});save();continue
             response.raise_for_status();payload=response.json()
             if payload.get('itemId')!='v1|'+item+'|0':raise RuntimeError('Unexpected listing identity')
             missing=router.missing(payload,['localizedAspects.Platform','localizedAspects.Game Name'])

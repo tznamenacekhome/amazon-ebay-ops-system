@@ -11,7 +11,7 @@ def missing_game_name(value):
     return re.sub(r'\s+', ' ', str(value or '').strip().casefold()) in MISSING_GAME_NAMES
 
 
-def typed_product_text(text, *, source, side, evidence, catalog):
+def typed_product_text(text, *, source, side, evidence, catalog, reference_core=None, fields=None):
     """Retain source text separately; return parsing text plus auditable spans.
 
     Only complete canonical legacy phrases are new removals. Region and media
@@ -63,6 +63,23 @@ def typed_product_text(text, *, source, side, evidence, catalog):
                              'source': source, 'reason': 'complete canonical platform span corroborated by independent platform'})
     for start, end in sorted(occupied, reverse=True):
         working = working[:start] + ' ' + working[end:]
+    # Seller Game Name fields sometimes include their ESRB suffix too. Remove
+    # only a corroborated rating whose removal restores the complete reference
+    # name. Real product words (for example Other M) cannot satisfy this guard.
+    if side=='ebay' and reference_core and fields:
+        for rating in (evidence.get('aspects') or {}).get('rating',[]):
+            code=re.match(r'\s*(E10\+|EC|AO|RP|E|T|M)(?!\w)',str(rating),re.I)
+            if not code:
+                continue
+            pattern=r'(?<!\w)'+re.escape(code[1])+r'(?!\w)'
+            for match in reversed(list(re.finditer(pattern,working,re.I))):
+                remainder=working[:match.start()]+' '+working[match.end():]
+                if fields(remainder)['coreGame']!=reference_core:
+                    continue
+                assigned.append({'text':match[0],'field':'rating','source':source,
+                    'corroboration':[str(rating)],
+                    'reason':'Structured ESRB rating; removing only this code restores the complete Amazon product name'})
+                working=remainder
     # Restrict new region/media extraction to terminal metadata with corroboration.
     media = evidence.get('format_values') or ([catalog['normalized_format']] if catalog.get('normalized_format') else [])
     patterns = [('region', r'USA|US Version|NTSC[- ]U(?:/C)?|PAL', evidence.get('region_code_values') or ([catalog['normalized_region']] if catalog.get('normalized_region') else [])),

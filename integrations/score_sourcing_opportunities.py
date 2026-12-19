@@ -17,7 +17,8 @@ from sourcing_match_rules import evaluate_static_match_rules, meaningful_title_t
 from system_detection import detect_system_from_title, normalize_system
 from title_cleaning import clean_marketplace_title_for_search
 from cleanup_sourcing_duplicate_asin_opportunities import enforce_one_open_opportunity_per_asin
-from sourcing_automatic_actions import is_duplicate_compaction, automatically_dismissed
+from sourcing_automatic_actions import (is_duplicate_compaction, automatically_dismissed,
+                                      is_wholesale_seed_cleanup, independent_catalog_provenance)
 from sourcing_declined_offers import fetch_declines, is_suppressed
 
 
@@ -382,6 +383,11 @@ def fetch_historical_status_by_key(supabase) -> dict[tuple[str, str], dict[str, 
         order_column="created_at",
         desc=False,
     )
+    return historical_status_from_actions(rows)
+
+
+def historical_status_from_actions(rows) -> dict[tuple[str,str],dict[str,Any]]:
+    """Shared by normal scoring and bounded recovery with scoped action reads."""
     status_by_key: dict[tuple[str, str], dict[str, Any]] = {}
     action_status = {
         "dismissed": "dismissed",
@@ -401,7 +407,12 @@ def fetch_historical_status_by_key(supabase) -> dict[tuple[str, str], dict[str, 
             status_by_key[(asin, "*")] = {**row, "status": status}
         for ebay_item_id in ebay_identity_values(row):
             if asin and ebay_item_id and status:
-                status_by_key[(asin, ebay_item_id)] = {**row, "status": status}
+                previous=status_by_key.get((asin,ebay_item_id))
+                saved={**row,"status":status}
+                if is_wholesale_seed_cleanup(row):
+                    saved['_before_administrative_cleanup']=(previous.get('_before_administrative_cleanup')
+                        if previous and is_wholesale_seed_cleanup(previous) else previous)
+                status_by_key[(asin, ebay_item_id)] = saved
     return status_by_key
 
 
@@ -666,7 +677,7 @@ def score_candidate(
         asin,
         max(0, int(to_float(seed.get("current_inventory_units"), 0) or 0)),
     )
-    historical_status = first_historical_status(historical_status_by_key or {}, candidate)
+    historical_status = first_historical_status(historical_status_by_key or {}, candidate,seed)
     if historical_status:
         status = apply_historical_status(
             historical_status,
@@ -798,10 +809,13 @@ def apply_historical_status(
 def first_historical_status(
     historical_status_by_key: dict[tuple[str, str], dict[str, Any]],
     candidate: dict[str, Any],
+    seed: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     asin = str(candidate.get("asin") or "").upper()
     for ebay_item_id in ebay_identity_values(candidate):
         status = historical_status_by_key.get((asin, ebay_item_id))
+        if status and is_wholesale_seed_cleanup(status) and independent_catalog_provenance(seed,asin):
+            status=status.get('_before_administrative_cleanup')
         if status:
             return status
     return historical_status_by_key.get((asin, "*"))

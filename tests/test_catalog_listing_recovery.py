@@ -31,27 +31,75 @@ class RecoveryTests(unittest.TestCase):
             self.run_chunk(seeds, db, Mock(), detail_required=False)
         self.assertEqual([c.args[0]['asin'] for c in boundary.call_args_list], ['ASIN1', 'ASIN2'])
 
-    def test_pending_offer_history_is_not_acknowledged_as_completed_scoring(self):
+    def test_old_offer_history_diagnostic_does_not_prevent_scoring_ack(self):
         seeds,db=fixture();seed=seeds[0]
         recovery.checkpoint(db,'run',seed['coverage_cycle_item_id'],'listing',status='pending',query='fixture',summary_json={},
             diagnostics={'classification':'ready_for_scoring','seed_id':seed['seed_id']})
         db.rows['sourcing_opportunities']=[{'sourcing_run_id':'run','seed_id':seed['seed_id'],
             'ebay_item_id':'listing','matching_diagnostics_json':{'offer_history_pending':{'retry_at':'2099-01-01T08:00:00Z'}}}]
         deferred=recovery.acknowledge_scored(db,'run',[{'cycle_item_id':seed['coverage_cycle_item_id']}],{seed['seed_id']})
-        self.assertEqual(deferred,{seed['seed_id']})
+        self.assertEqual(deferred,set())
         work=db.rows['sourcing_catalog_listing_work'][0]
-        self.assertEqual(work['status'],'pending');self.assertEqual(work['next_retry_at'],'2099-01-01T08:00:00Z')
+        self.assertEqual(work['status'],'resolved');self.assertIsNone(work['next_retry_at'])
+        self.assertIn('offer_history_pending',db.rows['sourcing_opportunities'][0]['matching_diagnostics_json'])
 
-    def test_scoring_ack_paginates_unresolved_offers_without_silent_bypass(self):
+    def test_scoring_ack_preserves_independent_listing_waits(self):
+        seeds,db=fixture()
+        for classification in ('ready_for_scoring','incomplete_evidence','history_advisory_recovery'):
+            recovery.checkpoint(db,'run','cycle1',classification,status='pending',query='fixture',summary_json={},
+                next_retry_at='2099-01-01T08:00:00Z',diagnostics={'classification':classification,'seed_id':'seed1'})
+        recovery.acknowledge_scored(db,'run',[{'cycle_item_id':'cycle1'}],{'seed1'})
+        self.assertEqual([w['status'] for w in db.rows['sourcing_catalog_listing_work']],['resolved','pending','pending'])
+
+    def test_legacy_history_deadline_is_revisited_with_fresh_listing_evidence(self):
+        seeds,db=fixture();seeds=seeds[:1]
+        db.rows['sourcing_coverage_cycle_items'][0]['discovery_completed_at']='2000-01-01T00:00:00Z'
+        recovery.checkpoint(db,'run','cycle1','saved',status='pending',query='retained',summary_json={'itemId':'saved'},
+            next_retry_at='2099-01-01T08:00:00Z',diagnostics={'classification':'offer_history_pending','seed_id':'old-seed'})
+        enrich=Mock(side_effect=lambda token,item,*a,**kw:(item,{},{}))
+        self.run_chunk(seeds,db,enrich,detail_required=False)
+        self.assertEqual(enrich.call_count,1)
+        self.assertEqual(db.rows['sourcing_catalog_listing_work'][0]['status'],'resolved')
+
+    def test_future_evidence_diagnostic_without_message_cannot_crash_summary(self):
+        seeds,db=fixture();seeds=seeds[:1]
+        db.rows['sourcing_coverage_cycle_items'][0]['discovery_completed_at']='2000-01-01T00:00:00Z'
+        recovery.checkpoint(db,'run','cycle1','saved',status='pending',query='retained',summary_json={'itemId':'saved'},
+            next_retry_at='2099-01-01T08:00:00Z',diagnostics={'classification':'incomplete_evidence','reason':'missing_evidence'})
+        enrich=Mock();self.run_chunk(seeds,db,enrich,ack=False)
+        enrich.assert_not_called()
+        summary=db.updates[-1][1]['raw_summary_json']['ebay_search']
+        self.assertEqual(summary['message'],'missing_evidence')
+        self.assertEqual(db.rows['sourcing_catalog_listing_work'][0]['status'],'pending')
+
+    def test_startup_reconciles_only_history_waits_and_survives_interruption(self):
         db=Mock();q=db.table.return_value
-        for name in ('select','eq','in_','filter','order','range','neq','limit'):getattr(q,name).return_value=q
-        pending=[{'seed_id':'seed','ebay_item_id':str(i),'offer_history_pending':{'retry_at':'2099-01-01T08:00:00Z'}} for i in range(1001)]
-        work={'cycle_item_id':'cycle','ebay_item_id':'1000','diagnostics':{'classification':'ready_for_scoring','seed_id':'seed'}}
-        q.execute.side_effect=[SimpleNamespace(data=pending[:500]),SimpleNamespace(data=pending[500:1000]),SimpleNamespace(data=pending[1000:]),SimpleNamespace(data=[work])]
-        deferred=recovery.acknowledge_scored(db,'run',[{'cycle_item_id':'cycle'}],{'seed'})
-        self.assertEqual(deferred,{'seed'})
-        self.assertEqual(q.range.call_count,3)
-        self.assertEqual(db.rpc.call_args.args[1]['p_values']['status'],'pending')
+        for method in ('select','eq','in_','order','limit','update'):getattr(q,method).return_value=q
+        old={'cycle_item_id':'a','ebay_item_id':'one','status':'pending',
+             'diagnostics':{'classification':'offer_history_pending'}}
+        interrupted={'cycle_item_id':'b','ebay_item_id':'two','status':'pending',
+                     'diagnostics':{'classification':'history_advisory_recovery'}}
+        evidence={'cycle_item_id':'c','ebay_item_id':'three','status':'pending',
+                  'diagnostics':{'classification':'offer_history_pending','missing_fields':['shipping']}}
+        q.execute.return_value=SimpleNamespace(data=[old,interrupted,evidence])
+        db.rpc.return_value.execute.return_value=SimpleNamespace(data=True)
+        with patch.object(recovery,'clear_history_deadline') as clear:
+            self.assertEqual(recovery.retire_cycle_history_waits(db,'owner','cycle'),2)
+        clear.assert_called_once_with(db,'owner',old)
+        q.eq.assert_any_call('sourcing_coverage_cycle_items.coverage_cycle_id','cycle')
+        self.assertEqual(q.update.call_count,2)
+        for call in q.update.call_args_list:
+            self.assertEqual(call.args[0]['processing_status'],'paused')
+        self.assertEqual(db.rpc.call_count,2)
+
+    def test_legacy_startup_bound_fails_before_any_mutation(self):
+        db=Mock();q=db.table.return_value
+        for method in ('select','eq','in_','order','limit'):getattr(q,method).return_value=q
+        q.execute.return_value=SimpleNamespace(data=[{}]*1000)
+        with patch.object(recovery,'clear_history_deadline') as clear:
+            with self.assertRaisesRegex(RuntimeError,'bound reached'):
+                recovery.retire_cycle_history_waits(db,'owner','cycle')
+        clear.assert_not_called();q.update.assert_not_called()
 
     def test_retry_wait_survives_utc_midnight(self):
         seeds,db=fixture()
@@ -284,7 +332,7 @@ class CliBoundaryTests(unittest.TestCase):
         self.assertEqual(payload['invocations'],3);self.assertEqual(payload['new_search_chunks'],3)
 
     def test_actual_cli_router_exceptions_have_canonical_identity(self):
-        for mode in ('capacity','systemic','evidence'):
+        for mode in ('capacity','systemic','evidence','saved-diagnostic'):
             result=subprocess.run([sys.executable,str(ROOT/'tests/fixtures/catalog_cli_probe.py'),mode],cwd=ROOT,text=True,capture_output=True,timeout=30)
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
             self.assertNotIn('Traceback',result.stderr)

@@ -693,6 +693,7 @@ def normalize_text(value: Any) -> str:
 # deployed scorer stays on legacy until the complete visibility gate passes.
 PHASE3_VERSION = "video_game_identity_phase3_shadow_v3"
 PHASE3_EDITIONS = [
+    ('Standard', r'\bblack[ -]+label\b'),
     ('Enhanced Edition', r'\benhanced(?:\s+edition)?\b'),
     ("Director's Cut", r'\bdirector\s*s?\s+cut\b'),
     ("Complete Edition", r"\bcomplete\s+edition\b"),
@@ -708,7 +709,7 @@ PHASE3_EDITIONS = [
     ("Player's Choice", r'\bplayer\s*s?\s+choice\b'),
 ]
 PHASE3_PLATFORM = re.compile(
-    r"\b(?:(?:sony\s+)?play\s*station\s*[1-5]?|ps\s*[1-5]|"
+    r"\b(?:(?:sony\s+)?(?:psp|play\s*station\s+portable)|(?:sony\s+)?play\s*station\s*[1-5]?|ps\s*[1-5]|"
     r"(?:microsoft\s+)?xbox\s*(?:360|one(?:\s+x)?|series\s*[xs])?|"
     r"(?:nintendo\s+)?(?:switch(?:\s+2)?|3ds|nds|ds|wii\s+u|wii(?!\s+play))|"
     r"nintendo|windows|pc|mac)\b", re.I)
@@ -770,7 +771,7 @@ def reconcile_listing_title(title, evidence):
     for key in ("release_year", "genre", "sub-genre"):
         metadata.extend((str(v), key) for v in aspects.get(key, []))
     for value in aspects.get("rating", []):
-        rating = re.match(r"\s*(E10\+|EC|E|T|M|AO|RP)\b", str(value), re.I)
+        rating = re.match(r"\s*(E10\+|EC|E|T|M|AO|RP)(?!\w)", str(value), re.I)
         if rating: metadata.append((rating[1], "rating"))
         # The full ESRB label corroborates the complete rating suffix, not a
         # product installment number. Never remove a rating inside Game Name.
@@ -940,7 +941,8 @@ def phase3_side(title, side, evidence=None, catalog=None, platform=None, platfor
     parsed = []
     for row in rows:
         product_text, metadata_spans, masks = typed_product_text(
-            row['text'], source=row['source'], side=side, evidence=evidence, catalog=catalog)
+            row['text'], source=row['source'], side=side, evidence=evidence, catalog=catalog,
+            reference_core=reference_core, fields=general_product_fields)
         if masks:
             row['_platform_text'] = product_text
         assigned.extend(metadata_spans)

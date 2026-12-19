@@ -19,6 +19,11 @@ from test_catalog_listing_recovery import fixture
 mode=sys.argv[1]
 seeds,db=fixture();seeds=seeds[:1]
 seeds[0].update(sourcing_run_id='run',amazon_title='Dead or Alive 5 PS3',source_mode='3_catalog_remaining')
+if mode=='saved-diagnostic':
+    from sourcing_catalog_recovery import checkpoint
+    db.rows['sourcing_coverage_cycle_items'][0]['discovery_completed_at']='2000-01-01T00:00:00Z'
+    checkpoint(db,'run','cycle1','saved',status='pending',query='retained',summary_json={'itemId':'saved'},
+        next_retry_at='2099-01-01T08:00:00Z',diagnostics={'classification':'incomplete_evidence','reason':'missing_evidence'})
 gate=Mock();gate.app='test';gate.cached.return_value=None
 router=evidence.ListingRouter('test',settings(),gate=gate)
 if mode=='capacity':

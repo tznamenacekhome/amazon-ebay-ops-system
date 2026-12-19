@@ -13,6 +13,7 @@ from postgrest.exceptions import APIError
 
 from sourcing_common import chunked, fetch_settings, get_supabase_client, paginate_table, to_float
 from system_detection import detect_system_from_title, normalize_system
+from amazon_sku_identity import fulfillment_method
 
 
 VIDEO_GAME_PRODUCT_GROUPS = {"video games"}
@@ -191,7 +192,7 @@ def build_full_listing_seeds(supabase, settings, limit: int, *, planning_cache=N
         "amazon_skus",
         (
             "asin,seller_sku,product_name,listing_status,item_status,condition,"
-            "fulfillment_channel,listing_price,last_listing_sync_at,updated_at"
+            "fulfillment_channel,marketplace_id,listing_price,last_listing_sync_at,updated_at"
         ),
         max_rows=20000,
         order_column="last_listing_sync_at",
@@ -221,11 +222,16 @@ def build_full_listing_seeds(supabase, settings, limit: int, *, planning_cache=N
     blocked_asins = fetch_blocked_asins(supabase)
 
     by_asin: dict[str, dict[str, Any]] = {}
+    marketplace=os.getenv('AMAZON_SP_API_MARKETPLACE_ID') or os.getenv('AMAZON_MARKETPLACE_ID') or 'ATVPDKIKX0DER'
+    # Keep the prior FBA preference when both methods exist for an ASIN. Each
+    # chosen SKU retains the method and marketplace of its own observed row.
+    listing_rows=sorted(listing_rows,key=lambda row:fulfillment_method(row.get('fulfillment_channel'))!='FBA')
     for row in listing_rows:
         asin = str(row.get("asin") or "").upper()
         if not asin or asin in by_asin:
             continue
-        if not is_fba_listing(row.get("fulfillment_channel")):
+        method=fulfillment_method(row.get('fulfillment_channel'))
+        if method is None or row.get('marketplace_id')!=marketplace or not row.get('seller_sku'):
             continue
 
         keepa = keepa_by_asin.get(asin, {})
@@ -236,7 +242,7 @@ def build_full_listing_seeds(supabase, settings, limit: int, *, planning_cache=N
             continue
 
         seller_sku = str(row.get("seller_sku") or "")
-        listing_context = listing_context_by_sku.get(seller_sku) or listing_context_by_asin.get(asin) or {}
+        listing_context = (listing_context_by_sku.get(seller_sku) or listing_context_by_asin.get(asin) or {}) if method=='FBA' else {}
         by_asin[asin] = {
             "asin": asin,
             "amazon_title": row.get("product_name") or keepa.get("title") or asin,
@@ -258,6 +264,8 @@ def build_full_listing_seeds(supabase, settings, limit: int, *, planning_cache=N
             "listing_source": {
                 "source_table": "amazon_skus",
                 "seller_sku": seller_sku or None,
+                "marketplace_id": marketplace,
+                "fulfillment_method": method,
                 "last_listing_sync_at": row.get("last_listing_sync_at"),
                 "updated_at": row.get("updated_at"),
             },
@@ -642,11 +650,37 @@ def latest_listing_context_by_asin(supabase) -> dict[str, dict[str, Any]]:
 
 
 def is_fba_listing(value: Any) -> bool:
-    channel = str(value or "").strip().upper()
-    return channel in {"AMAZON", "AMAZON_NA"} or "AMAZON" in channel
+    return fulfillment_method(value)=='FBA'
 
 
 def latest_inventory_by_asin(supabase) -> dict[str, float]:
+    inventory=latest_fba_inventory_by_asin(supabase)
+    for asin,quantity in latest_mf_inventory_by_asin(supabase).items():
+        inventory[asin]=inventory.get(asin,0)+quantity
+    return inventory
+
+
+def latest_mf_inventory_by_asin(supabase) -> dict[str,float]:
+    marketplace=os.getenv('AMAZON_SP_API_MARKETPLACE_ID') or os.getenv('AMAZON_MARKETPLACE_ID') or 'ATVPDKIKX0DER'
+    accounts=(supabase.table('amazon_mf_accounts').select('id').eq('configured',True)
+        .eq('marketplace_id',marketplace).execute().data or [])
+    ids=[a['id'] for a in accounts]
+    inventory=defaultdict(float)
+    if not ids:
+        return {}
+    for start in range(0,20000,1000):
+        rows=(supabase.table('vw_mf_inventory_listings').select('account_id,seller_sku,condition,asin,amazon_listed_quantity')
+            .in_('account_id',ids).eq('listing_state','in_stock')
+            .order('account_id').order('seller_sku').order('condition').range(start,start+999).execute().data or [])
+        for row in rows:
+            if row.get('asin'):
+                inventory[str(row['asin']).upper()]+=max(0,int(to_float(row.get('amazon_listed_quantity'),0)))
+        if len(rows)<1000:
+            return dict(inventory)
+    raise RuntimeError('MF sourcing inventory read bound reached')
+
+
+def latest_fba_inventory_by_asin(supabase) -> dict[str, float]:
     latest_response = (
         supabase.table("amazon_fba_inventory_snapshots")
         .select("captured_at")

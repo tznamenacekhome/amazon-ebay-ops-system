@@ -12,7 +12,7 @@ def standard(value):
 
 def canonical_catalog_edition(value):
     key = re.sub(r'[^a-z0-9]+',' ',str(value or '').casefold()).strip()
-    if key in {'standard','standard edition'}:
+    if key in {'standard','standard edition','black label'}:
         return 'Standard'
     for name in ('deluxe','limited','premium','gold','ultimate','special','enhanced'):
         if key in {name,name+' edition'}:

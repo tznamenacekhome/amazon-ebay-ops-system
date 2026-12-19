@@ -12,7 +12,7 @@ LOG = logging.getLogger('flipmine')
 ASIN_TABLES = {'amazon_sales_profitability', 'amazon_skus', 'vw_latest_amazon_listing_snapshot',
                'vw_latest_keepa_product_snapshot', 'wholesale_amazon_candidates',
                'amazon_catalog_item_identity_snapshots', 'sourcing_blocked_asins',
-               'sourcing_sales_velocity_suppressions', 'amazon_fba_inventory_snapshots'}
+               'sourcing_sales_velocity_suppressions', 'amazon_fba_inventory_snapshots','vw_mf_inventory_listings'}
 
 
 class LocalRows:
