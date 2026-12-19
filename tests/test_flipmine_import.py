@@ -26,6 +26,47 @@ def item(title='Mario Kart 8 Deluxe Nintendo Switch', platform='Nintendo Switch'
                 categories=[{'categoryId':'139973','categoryName':'Video Games'}], **kwargs)
 
 class ImportTests(unittest.TestCase):
+    def test_legacy_offer_history_checkpoint_no_longer_waits_for_reset(self):
+        for wait in (
+            {'resource':'offer_history','retry_at':'2099-01-01T08:00:00Z','attempts':6},
+            {'resource':'trading','reason':'offer_history_pending','retry_at':'2099-01-01T08:00:00Z'},
+        ):
+            with self.subTest(wait=wait):
+                self.assertIsNone(fm.row_capacity_wait({'evaluation':{'api_wait':wait}}))
+
+    def test_real_capacity_and_evidence_waits_remain_blocking(self):
+        for resource in ('trading','buy.browse','checkpoint'):
+            with self.subTest(resource=resource):
+                wait=fm.row_capacity_wait({'evaluation':{'api_wait':{
+                    'resource':resource,'retry_at':'2099-01-01T08:00:00Z'}}})
+                self.assertEqual(wait.resource,resource)
+        row={'evaluation':{
+            'api_wait':{'resource':'offer_history','retry_at':'2099-01-01T08:00:00Z'},
+            'evidence_wait':{'attempts':1,'retry_at':'2099-01-01T08:00:00Z'}}}
+        self.assertEqual(fm.row_capacity_wait(row).resource,'evidence')
+        row['evaluation']['evidence_wait']['attempts']=6
+        self.assertEqual(fm.row_capacity_wait(row).resource,'evidence_review')
+
+    def test_saved_offer_history_waits_are_evaluated_while_evidence_remains_deferred(self):
+        tab={**self.tab,'source_hash':'saved'}
+        rows=[{**self.row,'status':'pending','evaluation':{'api_wait':{
+            'resource':'offer_history','reason':'offer_history_pending','retry_at':'2099-01-01T08:00:00Z'}}},
+            {**self.row,'row_number':3,'status':'pending','evaluation':{'evidence_wait':{
+                'attempts':1,'retry_at':'2099-01-01T08:00:00Z'}}}]
+        def checkpoint_rpc(db,name,**args):
+            self.calls.append((name,copy.deepcopy(args)))
+            if name=='flipmine_claim_tab':return tab
+        with patch.object(fm,'rpc',side_effect=checkpoint_rpc),patch.object(fm,'read_rows',return_value=rows),\
+             patch.object(self.worker,'heartbeat'),patch.object(self.worker,'process_row',return_value='evaluated') as process,\
+             patch.object(fm,'wait_for_database'),patch.object(fm,'enforce_one_open_opportunity_per_asin'),\
+             patch.object(fm,'snapshot_new_opportunities'),patch.dict(os.environ,{'MBOP_EBAY_TRADING_ENRICHMENT':'true'}):
+            with self.assertRaises(fm.EbayRateLimitedError) as deferred:
+                self.worker.process_tab({'sheet_id':0,'tab_name':'Saved'})
+        process.assert_called_once_with(tab,rows[0])
+        self.assertEqual(rows[0]['status'],'evaluated')
+        self.assertEqual(rows[1]['status'],'pending')
+        self.assertEqual(deferred.exception.resource,'evidence')
+
     def test_offer_history_wait_does_not_interrupt_unrelated_buy_now_row(self):
         tab={**self.tab,'source_hash':'saved'}
         rows=[{**self.row,'status':'pending'},{**self.row,'row_number':3,'status':'pending'}]

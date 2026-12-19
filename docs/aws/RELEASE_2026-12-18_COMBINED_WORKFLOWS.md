@@ -122,3 +122,8 @@ independently read back. No ledger repair or repeat application was needed.
 Docker's Windows credential helper failed; deployment used a temporary ignored
 Docker configuration for ECR instead. That temporary credential file was removed
 after both image pushes; the normal user Docker configuration was not changed.
+
+The post-release screenshot exposed persisted waits and old rejected decisions
+that the initial rollout had not revisited. See
+[the checkpoint recovery follow-up](RELEASE_2026-12-18_OFFER_CHECKPOINT_RECOVERY.md)
+for the compatibility patch and bounded guarded recovery.

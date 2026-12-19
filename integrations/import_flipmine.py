@@ -35,7 +35,14 @@ def rpc(db, name, **args): return db.rpc(name, args).execute().data
 
 def row_capacity_wait(row):
     evaluation=row.get('evaluation') or {}
-    wait=evaluation.get('api_wait') or evaluation.get('evidence_wait') or {}
+    wait=evaluation.get('evidence_wait') or evaluation.get('api_wait') or {}
+    # Before history became advisory, saved rows carried a quota-style wait.
+    # Revisit those rows through the current evaluator immediately; a separate
+    # evidence wait still owns its retry deadline and bounded attempt count.
+    if not evaluation.get('evidence_wait') and (
+        wait.get('resource')=='offer_history' or wait.get('reason')=='offer_history_pending'
+    ):
+        return None
     if int(wait.get('attempts') or 0)>=6:
         return EbayRateLimitedError('Listing requires operator review after bounded retries',retry_at='9999-01-01T00:00:00+00:00',resource='evidence_review')
     try:
