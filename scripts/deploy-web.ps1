@@ -6,6 +6,7 @@ param(
   [string]$RepositoryUri = "297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-web",
   [string]$ContainerName = "mbop-web",
   [string]$ZfiPurchaseTaskDefinition = "",
+  [string]$SchedulerTaskDefinition = "",
   [switch]$AllowDirty,
   [switch]$NoWait
 )
@@ -132,6 +133,13 @@ Set-ContainerEnv $container "CLOUD_DEPLOYMENT" "true"
 Set-ContainerEnv $container "LOCAL_SYNC_ENABLED" "false"
 Set-ContainerEnv $container "MBOP_BUILD_SHA" $gitSha
 Set-ContainerEnv $container "NEXT_PUBLIC_MBOP_BUILD_SHA" $gitSha
+if ($SchedulerTaskDefinition) {
+  if ($SchedulerTaskDefinition -notmatch '^mbop-scheduler-task:[0-9]+$') {
+    throw "SchedulerTaskDefinition must be an immutable mbop-scheduler-task:<revision>."
+  }
+  Set-ContainerEnv $container "MBOP_SCHEDULER_TASK_DEFINITION" $SchedulerTaskDefinition
+  Set-ContainerEnv $container "MBOP_RECEIPT_TASK_DEFINITION" $SchedulerTaskDefinition
+}
 if ($ZfiPurchaseTaskDefinition) {
   if ($ZfiPurchaseTaskDefinition -notmatch '^mbop-scheduler-task:[0-9]+$') {
     throw "ZfiPurchaseTaskDefinition must be an immutable mbop-scheduler-task:<revision>."

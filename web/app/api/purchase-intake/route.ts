@@ -19,7 +19,13 @@ export async function GET(request: Request) {
     purchases.order("order_date", { ascending: false, nullsFirst: false }).order("purchase_id").range((page - 1) * 50, page * 50 - 1),
   ]);
   if (drafts.error || orders.error) return NextResponse.json({ error: drafts.error?.message || orders.error?.message }, { status: 500 });
-  return NextResponse.json({ drafts: drafts.data, purchases: orders.data, total: orders.count, page });
+  const savedIds = [...new Set((drafts.data || []).map(draft => draft.purchase_id).filter(Boolean))];
+  const saved = savedIds.length ? await db.from("purchases").select("purchase_id,supplier,supplier_order_id")
+    .in("purchase_id", savedIds) : { data: [], error: null };
+  if (saved.error) return NextResponse.json({ error: "Unable to load the saved receipt order details." }, { status: 500 });
+  const byId = new Map((saved.data || []).map(order => [order.purchase_id, order]));
+  // Keep the reviewed original immutable; labels reflect the current order.
+  return NextResponse.json({ drafts: (drafts.data || []).map(draft => ({ ...draft, saved_order: byId.get(draft.purchase_id) || null })), purchases: orders.data, total: orders.count, page });
 }
 
 export async function POST(request: Request) {

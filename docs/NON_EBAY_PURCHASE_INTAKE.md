@@ -100,6 +100,39 @@ and rejects stale edits. Date-only transport avoids timezone day shifts. Item
 costs, quantities, receiving states and original receipt snapshots are preserved.
 Item ASIN/sell-price corrections remain available in ordinary Purchase Details.
 
+### Pending: full saved-order editing (December 17, 2026)
+
+Implemented locally and **held from deployment** at the operator's request.
+The next release expands **Edit order** to supplier, invoice reference, purchase
+date, shipping, tax, other/packing charges, discount, grand total, costing basis,
+notes, and every product input: supplier title/SKU, ASIN, Amazon title, platform,
+condition, sell price, quantity, merchandise line total and resale flag. Product
+lines can be added or removed. Processing does not make these inputs read-only.
+The full editor also fills a blank Amazon title from the entered ASIN using the
+existing cached metadata resolver; manually edited Amazon titles take precedence.
+
+The backend saves the complete correction in one transaction with an audit event,
+stale-state protection and idempotent retries. It preserves existing item IDs and
+workflow states, and creates additional units as Ordered for explicit Receiving.
+Linked package, listing and COGS quantities cannot be reduced or removed until
+those allocations are resolved. Removal retains the original row as Cancelled
+and excluded, with its history intact. Downstream published snapshots retain
+their original values and the save returns a review message for processed items.
+
+The editor displays existing unit cost allocations separately. Merchandise
+shares are reconstructed from their current landed costs and the recorded order
+charges; metadata-only changes preserve stored unit costs exactly. Financial
+edits must reconcile the grand total and use the same backend exact-cent policy
+as receipt intake. Total-only saved orders may contain multiple cost allocations
+and use quantity weights. The original draft's one-product restriction remains.
+Up to 500 preserved item allocations per order are supported. Original receipt
+documents, extracted data and saved intake snapshots remain immutable.
+
+Pending schema: `supabase/migrations/20261218024223_mbop_saved_order_full_edit.sql`.
+It has been tested in disposable local PostgreSQL only and must be applied
+through the shared migration workflow before the accompanying web release.
+No production schema, purchase data or deployment is changed by this work.
+
 Typing an explicit ASIN in receipt review now resolves its Amazon title during
 normal preview, draft save and purchase save, rather than only initial preparation
 or Find ASINs. Explicit ASIN lookups apply to all receipt lines; fuzzy discovery

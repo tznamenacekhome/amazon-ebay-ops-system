@@ -124,10 +124,10 @@ class FlipmineImporter:
             if opportunities:
                 waiting=(opportunities[0].get('matching_diagnostics_json') or {}).get('offer_history_pending')
                 if waiting and opportunities[0].get('status')=='rejected':
-                    # An unresolved catalog evaluation is not a reusable terminal
-                    # result. Its owner must finish before provenance-only reuse.
-                    raise EbayRateLimitedError('Existing evaluation awaits buyer offer history',
-                        reason='offer_history_pending',resource='trading',retry_at=waiting.get('retry_at'))
+                    # Re-evaluate legacy history-only deferrals through the
+                    # guarded owner, preserving reviewed rows and saved holds.
+                    from sourcing_phase3_refresh import refresh_existing
+                    refresh_existing(opportunities[0]['opportunity_id'])
                 rpc(self.db, 'flipmine_bind_candidate', p_run=self.run_id, p_tab=tab_id, p_row=row['row_number'], p_candidate=existing[0])
                 return 'duplicate'
         seed = self.context.seed(asin)
@@ -174,9 +174,9 @@ class FlipmineImporter:
         if not scored: raise RuntimeError('Shared sourcing evaluator returned no decision')
         diagnostics = scored['matching_diagnostics_json']
         if diagnostics.get('offer_history_pending'):
-            state=diagnostics['offer_history_pending']
-            raise EbayRateLimitedError('Buyer offer history pending verification',
-                reason='offer_history_pending',resource='trading',retry_at=state.get('retry_at'))
+            from ebay_offer_history import annotate_history_warning
+            scored=annotate_history_warning(scored,diagnostics['offer_history_pending'])
+            diagnostics=scored['matching_diagnostics_json']
         if not diagnostics.get('hard_rule_pass', False):
             # Normal Browse discovery discards matching_reject before opportunity persistence.
             self.row_update(tab_id, row, status='excluded', evaluation=diagnostics, error='Blocked by existing MBOP match rules')

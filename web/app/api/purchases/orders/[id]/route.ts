@@ -1,60 +1,64 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient, requireAdminApiToken } from "../../../_server";
+import { matchReceiptItems } from "../../../purchase-intake/receiptPreparation";
+import { receiptChargeOrZero, type ReceiptData } from "../../../../purchases/receiptTypes";
 
+export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const COLUMNS = "purchase_id,supplier,supplier_order_id,order_date,notes,total_order_cost,order_status";
 type Context = { params: Promise<{ id: string }> };
+type RpcError = { code?: string; message: string };
+function failure(error: RpcError) {
+  const status = error.code === "P0002" ? 404 : ["40001", "55P03", "40P01"].includes(error.code || "") ? 409 : 400;
+  const message = ["55P03", "40P01"].includes(error.code || "")
+    ? "Another workflow is updating these items. Close and reopen the order after it finishes." : error.message;
+  return NextResponse.json({ error: message }, { status });
+}
 
 export async function GET(_request: Request, context: Context) {
   const { id } = await context.params;
   if (!UUID.test(id)) return NextResponse.json({ error: "Invalid purchase ID." }, { status: 400 });
-  const { data, error } = await createServerSupabaseClient().from("purchases")
-    .select(COLUMNS).eq("purchase_id", id).not("supplier", "ilike", "ebay").maybeSingle();
-  if (error) return NextResponse.json({ error: "Unable to load the purchase order." }, { status: 500 });
-  if (!data || String(data.supplier).trim().toLowerCase() === "ebay") return NextResponse.json({ error: "Non-eBay purchase order not found." }, { status: 404 });
-  return NextResponse.json({ order: data }, { headers: { "Cache-Control": "private, no-store" } });
+  const { data, error } = await createServerSupabaseClient().rpc("mbop_get_non_ebay_order", { p_id: id });
+  if (error) return failure(error);
+  return NextResponse.json(data, { headers: { "Cache-Control": "private, no-store" } });
 }
 
-function dateOnly(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
-
-export async function PATCH(request: Request, context: Context) {
+async function review(request: Request, context: Context, save: boolean) {
   const denied = requireAdminApiToken(request); if (denied) return denied;
   const { id } = await context.params;
   if (!UUID.test(id)) return NextResponse.json({ error: "Invalid purchase ID." }, { status: 400 });
   try {
-    const body = await request.json();
-    if (!body || Object.keys(body).some(key => !["order_date", "notes", "expected"].includes(key))) {
-      return NextResponse.json({ error: "Only purchase date and order notes can be changed here." }, { status: 400 });
-    }
-    if (!dateOnly(body.order_date)) return NextResponse.json({ error: "Enter a valid purchase date." }, { status: 400 });
-    if (typeof body.notes !== "string" || body.notes.length > 10000 || !body.expected ||
-        !Object.hasOwn(body.expected, "order_date") || !Object.hasOwn(body.expected, "notes")) {
+    const text = await request.text();
+    if (text.length > 1500000) return NextResponse.json({ error: "Order is too large." }, { status: 413 });
+    const body = JSON.parse(text);
+    if (!body?.data || !Array.isArray(body.data.items) || body.data.items.length < 1 || body.data.items.length > 500 ||
+        typeof body.version !== "string" || !/^[a-f0-9]{32}$/.test(body.version) ||
+        (save && (typeof body.request_id !== "string" || !UUID.test(body.request_id)))) {
       return NextResponse.json({ error: "Reload the order before saving its details." }, { status: 400 });
     }
+    const data: ReceiptData = structuredClone(body.data);
+    // Saved lines already represent stock allocations. Draft fee detection
+    // must not silently remove stock when a product title is corrected.
+    for (const field of ["shipping", "tax", "other_charges", "discount"] as const) {
+      if (data.cost_basis !== "total_only") data[field] = receiptChargeOrZero(data[field]);
+    }
+    data.items = data.items.map(item => ({ ...item, asin: String(item.asin || "").trim().toUpperCase(),
+      amazon_title: String(item.amazon_title || ""), sell_price: item.sell_price ?? "" }));
     const db = createServerSupabaseClient();
-    const current = await db.from("purchases").select(COLUMNS).eq("purchase_id", id)
-      .not("supplier", "ilike", "ebay").maybeSingle();
-    if (current.error) throw current.error;
-    if (!current.data || String(current.data.supplier).trim().toLowerCase() === "ebay") return NextResponse.json({ error: "Non-eBay purchase order not found." }, { status: 404 });
-    if (current.data.order_date !== body.expected.order_date || current.data.notes !== body.expected.notes) {
-      return NextResponse.json({ error: "Order details changed. Close and reopen the order before saving." }, { status: 409 });
-    }
-    let update = db.from("purchases").update({ order_date: body.order_date, notes: body.notes.trim() || null })
-      .eq("purchase_id", id).eq("supplier", current.data.supplier);
-    // Recheck edited fields after acquiring the row lock; no item cost, stock,
-    // receiving status or immutable original receipt snapshot is rewritten.
-    for (const field of ["order_date", "notes"] as const) {
-      update = current.data[field] == null ? update.is(field, null) : update.eq(field, current.data[field]);
-    }
-    const { data, error } = await update.select(COLUMNS).maybeSingle();
-    if (error) throw error;
-    if (!data) return NextResponse.json({ error: "Order details changed. Close and reopen the order before saving." }, { status: 409 });
-    return NextResponse.json({ order: data });
+    // Explicitly edited Amazon titles and sell prices take precedence over the
+    // same cached Amazon title lookup used by receipt intake.
+    let prepared = data;
+    let matchWarning: string | undefined;
+    try { prepared = await matchReceiptItems(db, data, { discoverMissing: false, refreshTitles: false }); }
+    catch { matchWarning = "Amazon title lookup is unavailable. Enter the title manually or retry."; }
+    const { data: result, error } = await db.rpc(save ? "mbop_save_non_ebay_order" : "mbop_preview_non_ebay_order", {
+      p_id: id, p_data: prepared, p_version: body.version, ...(save ? { p_request: body.request_id, p_submitted_data: data } : {}),
+    });
+    if (error) return failure(error);
+    return NextResponse.json(save ? { result, matchWarning } : { ...result, data: prepared, matchWarning });
   } catch {
-    return NextResponse.json({ error: "Unable to save the purchase order. Try again." }, { status: 500 });
+    return NextResponse.json({ error: "Unable to read the order edits. Check the fields and try again." }, { status: 400 });
   }
 }
+
+export async function POST(request: Request, context: Context) { return review(request, context, false); }
+export async function PATCH(request: Request, context: Context) { return review(request, context, true); }

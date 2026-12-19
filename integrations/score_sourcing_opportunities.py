@@ -107,7 +107,7 @@ def score_candidate_batches(supabase, candidates, seed_by_id, settings, keepa_pr
             scored=score_candidate(candidate, seed_by_id.get(candidate.get("seed_id")), settings,
                                   keepa_prices, historical_status, context,
                                   owned_units_by_asin=owned_units)
-            from ebay_offer_history import demand_history, defer_opportunity
+            from ebay_offer_history import demand_history, annotate_history_warning
             if scored and scored.get('status')=='open' and scored.get('opportunity_type')=='best_offer':
                 if history_state is None:
                     history_state=demand_history(supabase,candidate,scored) if verify_offers else {
@@ -116,7 +116,7 @@ def score_candidate_batches(supabase, candidates, seed_by_id, settings, keepa_pr
                         context['declined_offers']=fetch_declines(supabase,batch)
                         scored=score_candidate(candidate,seed_by_id.get(candidate.get('seed_id')),settings,
                             keepa_prices,historical_status,context,owned_units_by_asin=owned_units)
-                if history_state['status']!='fresh':scored=defer_opportunity(scored,history_state)
+                if history_state['status']!='fresh':scored=annotate_history_warning(scored,history_state)
             yield scored
 
 

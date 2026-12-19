@@ -92,6 +92,17 @@ def unresolved_evidence(rows: list[dict]) -> list[dict]:
     return offer_evidence(rows, {""}, "offer_amount")
 
 
+def observed_offers(rows: list[dict]) -> list[dict]:
+    """BestOfferList membership proves only that this buyer offered on a listing.
+
+    Preserve that fact even when currency, amount or outcome is unavailable.
+    Variation parents are annotated only; their amounts still cannot suppress
+    another variation through the existing USD/variation guards.
+    """
+    ids = {str(row.get('ebay_legacy_item_id') or '') for row in rows}
+    return [{'ebay_legacy_item_id':item_id} for item_id in sorted(ids) if item_id.isascii() and item_id.isdigit()]
+
+
 def offer_evidence(rows: list[dict], statuses: set[str], amount_field: str) -> list[dict]:
     highest: dict[str, Decimal] = {}
     for row in rows:
@@ -126,7 +137,8 @@ def main() -> int:
     evidence = declined_evidence(rows)
     unresolved = unresolved_evidence(rows)
     print(json.dumps({"offers_returned": len(rows), "statuses": dict(Counter(r["status"] for r in rows)),
-                      "declined_usd_listings": len(evidence), "unresolved_usd_listings": len(unresolved), "applied": args.apply}))
+                      "declined_usd_listings": len(evidence), "unresolved_usd_listings": len(unresolved),
+                      "observed_offer_listings": len(observed_offers(rows)), "applied": args.apply}))
     return 0
 
 

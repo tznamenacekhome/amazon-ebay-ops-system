@@ -642,13 +642,7 @@ export default function FbaPage() {
 
       {activeView === "shipments" ? (
         <>
-        <ListedBatches refreshKey={freshnessKey} onOpen={opened => {
-          setBatch(opened);
-          setMethod(opened.fulfillment_method);
-          setQuantityDrafts(opened.selection);
-          if (opened.fulfillment_method === "FBA" && opened.external_reference !== "FBA draft") setShipmentId(opened.external_reference);
-          setActiveView("prep");
-        }} />
+        <ListedBatches refreshKey={freshnessKey} />
         <h2 className="mb-3 text-lg font-semibold">FBA shipment tracking</h2>
         <ShipmentView
           data={shipmentData}

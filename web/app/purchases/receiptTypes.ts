@@ -1,4 +1,5 @@
 export type ReceiptItem = {
+  item_id?: string; workflow_status?: string;
   title: string; supplier_sku: string; quantity: string | number; line_total: string | number;
   condition: string; system: string; exclude_from_purchase_reporting: boolean;
   asin: string; sell_price: string | number; amazon_title?: string; match_note?: string;
@@ -17,6 +18,7 @@ export type ReceiptCosts = {
   items: (ReceiptItem & { landed_total: number; average_unit_cost: number; extra_quantity: number })[];
 };
 export type ReceiptDraft = {
+  saved_order?: { supplier: string; supplier_order_id: string | null } | null;
   id: string; original_filename: string; status: string; created_at: string;
   extracted_data: Partial<ReceiptData> | null; reviewed_data: Partial<ReceiptData> | null;
   extraction_error: string | null; extraction_started_at: string | null; purchase_id: string | null;

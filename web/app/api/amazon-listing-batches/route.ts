@@ -4,11 +4,31 @@ import { GET as getPreparation } from "../fba-shipments/route";
 import { inventoryLabExportRows } from "../fba-shipments/inventoryLabExport";
 import { BUSINESS_TIMEZONE, listingCsv, mfReference, selectedQuantities } from "../../fba/listingBatch";
 import { fetchListingSkuMappings, resolveListingSku, resolveMfExportSku } from "../amazonSkuIdentity";
+import { batchContents, draftAllocations } from "./batchContents";
 export const dynamic = "force-dynamic";
 const db = createServerSupabaseClient();
 export async function GET(request: NextRequest) {
     try {
         const id = request.nextUrl.searchParams.get("id");
+        if (request.nextUrl.searchParams.get("contents") === "1") {
+            if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
+                throw new Error("Valid batch ID required.");
+            const { data, error } = await db.from("amazon_listing_batches")
+                .select("id,status,selection,allocations:amazon_listing_allocations!amazon_listing_allocations_batch_id_fkey(id,source_key,purchase_id,quantity,listed_quantity,transferred_quantity,snapshot)")
+                .eq("id", id).single();
+            if (error) throw error;
+            let contents = batchContents(data);
+            if (data.status === "draft" && !data.allocations.length) {
+                const selection = selectedQuantities(data.selection);
+                const itemIds = Object.keys(selection).filter(key => !key.startsWith("amazon-return:"));
+                const items = itemIds.length ? await db.from("purchase_items")
+                    .select("item_id,purchase_id,asin,amazon_title,title,condition,unit_cost,received_date,purchases(supplier,supplier_order_id,order_date)")
+                    .in("item_id", itemIds) : { data: [], error: null };
+                if (items.error) throw items.error;
+                contents = batchContents({ ...data, allocations: draftAllocations(selection, items.data || []) });
+            }
+            return NextResponse.json(contents, { headers: { "Cache-Control": "private, no-store" } });
+        }
         if (id) {
             const { data, error } = await db.from("amazon_listing_batches").select("*,allocations:amazon_listing_allocations!amazon_listing_allocations_batch_id_fkey(*),lots:amazon_listing_completions(*,lots:amazon_merchant_inventory_lots(*))").eq("id", id).single();
             if (error)

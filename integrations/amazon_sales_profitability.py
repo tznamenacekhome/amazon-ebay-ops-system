@@ -1,8 +1,8 @@
 """Calculate Amazon sales profitability rollups.
 
 Profitability is backend-owned. This script reads Amazon sales order/item rows,
-financial events, optional Veeqo label data, and legacy InventoryLab valuation
-cost basis, then writes amazon_sales_profitability rows.
+financial events, optional Veeqo label data, exact MF shipment allocations and
+legacy FBA InventoryLab cost basis, then writes amazon_sales_profitability rows.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from dotenv import load_dotenv
@@ -17,9 +18,11 @@ from supabase import create_client
 try:
     from .sales_shipping_costs import allocate_cost, order_label_cost
     from .amazon_sku_identity import fulfillment_method
+    from .amazon_mf import condition as mf_condition
 except ImportError:
     from sales_shipping_costs import allocate_cost, order_label_cost
     from amazon_sku_identity import fulfillment_method
+    from amazon_mf import condition as mf_condition
 
 LOGGER = logging.getLogger("amazon_sales_profitability")
 BATCH_SIZE = 200
@@ -226,12 +229,24 @@ def build_order_profitability(
         else:
             fulfillment_cost, fulfillment_source = allocated_shipping[item_id], order_shipping_source
         existing_fifo_consumption = fetch_existing_mbop_fifo_consumption(supabase, item_id)
-        if existing_fifo_consumption:
+        # MF inventory is already consumed by immutable shipment allocations.
+        # Rebuild their cost projection, rather than allocating stock a second time.
+        # Preserve older explicit FIFO assignments; only our own MF projection is rebuilt.
+        mf_consumption = []
+        if existing_fifo_consumption and not any(
+            row.get("source_reference_type") == "amazon_mf_lot"
+            for row in existing_fifo_consumption
+        ):
             cogs = round(
                 sum(to_float(row.get("total_cogs")) or 0 for row in existing_fifo_consumption),
                 2,
             )
             cogs_source = "mbop_fifo"
+            cogs_reference = None
+        elif fulfillment_method(order.get("fulfillment_channel")) == "MF":
+            existing_fifo_consumption = []
+            cogs, mf_consumption = lookup_mf_shipment_cogs(supabase, order, item, quantity)
+            cogs_source = "mbop_fifo" if cogs is not None else "missing"
             cogs_reference = None
         else:
             cogs, cogs_source, cogs_reference = lookup_cogs(supabase, item, quantity, fulfillment_channel=order.get("fulfillment_channel"))
@@ -272,7 +287,9 @@ def build_order_profitability(
         }
         rows.append(row)
 
-        if existing_fifo_consumption:
+        if mf_consumption:
+            consumption_rows.extend(mf_consumption)
+        elif existing_fifo_consumption:
             consumption_rows.extend(
                 {
                     "amazon_order_id": amazon_order_id,
@@ -305,6 +322,87 @@ def build_order_profitability(
             )
 
     return rows, consumption_rows
+
+
+def lookup_mf_shipment_cogs(
+    supabase, order: dict[str, Any], item: dict[str, Any], quantity: int,
+) -> tuple[float | None, list[dict[str, Any]]]:
+    """Project costs from existing MF shipments. Never reserve or consume inventory.
+
+    An explicit shipment-to-lot link survives subsequent MSKU reconciliation on
+    the lot. Order/item identity, configured account, marketplace, ASIN and
+    condition must agree; an ASIN-only or FBA fallback is never permitted.
+    """
+    condition = mf_condition(item.get("condition_id"), item.get("condition_subtype_id"))
+    if quantity <= 0 or condition == "unknown" or not all(
+        (order.get("marketplace_id"), item.get("seller_sku"), item.get("asin"))
+    ):
+        return None, []
+    accounts = (supabase.table("amazon_mf_accounts").select("id")
+                .eq("marketplace_id", order["marketplace_id"]).eq("configured", True)
+                .limit(2).execute().data or [])
+    if len(accounts) != 1:
+        return None, []
+    account_id = accounts[0]["id"]
+    matches = (supabase.table("amazon_mf_order_items")
+               .select("id,account_id,seller_sku,asin,condition,shipped,anomaly")
+               .eq("account_id", account_id).eq("amazon_order_id", order["amazon_order_id"])
+               .eq("amazon_order_item_id", item["amazon_order_item_id"])
+               .limit(2).execute().data or [])
+    if len(matches) != 1:
+        return None, []
+    mf_item = matches[0]
+    if (mf_item["seller_sku"] != item["seller_sku"] or mf_item["asin"] != item["asin"]
+            or mf_item["condition"] != condition or mf_item.get("anomaly")
+            or (mf_item.get("shipped") or 0) < quantity):
+        return None, []
+    events = (supabase.table("amazon_mf_shipment_events").select("id")
+              .eq("order_item_id", mf_item["id"]).execute().data or [])
+    if not events:
+        return None, []
+    allocations = (supabase.table("amazon_mf_shipment_allocations")
+                   .select("event_id,lot_id,quantity")
+                   .in_("event_id", [event["id"] for event in events]).execute().data or [])
+    if not allocations:
+        return None, []
+    lots = (supabase.table("amazon_mf_lots")
+            .select("id,account_id,asin,condition,unit_cost")
+            .in_("id", sorted({a["lot_id"] for a in allocations})).execute().data or [])
+    lots_by_id = {lot["id"]: lot for lot in lots}
+    quantities: dict[str, int] = {}
+    seen = set()
+    for allocation in allocations:
+        key = (allocation["event_id"], allocation["lot_id"])
+        allocated = allocation["quantity"]
+        if key in seen or isinstance(allocated, bool) or not isinstance(allocated, int) or allocated <= 0:
+            return None, []
+        seen.add(key)
+        quantities[allocation["lot_id"]] = quantities.get(allocation["lot_id"], 0) + allocated
+    if sum(quantities.values()) != quantity:
+        return None, []
+    consumption = []
+    total = Decimal(0)
+    for lot_id, allocated in sorted(quantities.items()):
+        lot = lots_by_id.get(lot_id)
+        if not lot or (lot["account_id"], lot["asin"], lot["condition"]) != (account_id, item["asin"], condition):
+            return None, []
+        try:
+            unit_cost = Decimal(str(lot["unit_cost"]))
+        except (InvalidOperation, TypeError, ValueError):
+            return None, []
+        if not unit_cost.is_finite() or unit_cost < 0:
+            return None, []
+        cost = unit_cost * allocated
+        total += cost
+        consumption.append({
+            "amazon_order_id": order["amazon_order_id"],
+            "amazon_order_item_id": item["amazon_order_item_id"],
+            "asin": item["asin"], "seller_sku": item["seller_sku"],
+            "quantity_consumed": allocated, "unit_cogs": float(unit_cost),
+            "total_cogs": float(cost), "cost_source": "mbop_fifo",
+            "source_reference_type": "amazon_mf_lot", "source_reference_id": lot_id,
+        })
+    return round(float(total), 2), consumption
 
 
 def fetch_order_items(supabase, amazon_order_id: str) -> list[dict[str, Any]]:

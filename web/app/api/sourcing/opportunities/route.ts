@@ -7,7 +7,7 @@ import { businessExclusion, recordedHoldCheck, selectRecordedHold } from "../bus
 import { fetchLatestReviews } from "../reviewActions";
 import { excludeBlockedOpportunities, fetchBlockedAsins } from "../blockedAsins";
 import { excludeDeclinedOffers } from "../declinedOffers";
-import { guardOfferHistory } from '../offerHistory';
+import { guardOfferHistory, fetchPriorOfferPresence } from '../offerHistory';
 import { excludeActionedListings } from "../actionedListings";
 import { fetchFlipmineBatchOptions, flipmineOpportunityIds, flipmineSourceStatuses } from "../flipmineSource";
 import { editionNearMissAllowed } from '../editionPresentation';
@@ -538,6 +538,10 @@ async function getOpportunities(request: NextRequest) {
     fetchLastSaleContextByAsin(eligibleAsins),
   ]);
   const amazonImageByAsin = await fetchAmazonImageFallbackByAsin(eligibleAsins, keepaByAsin);
+  const offerListingId = (row: OpportunityRow) => row.sourcing_ebay_candidates?.ebay_legacy_item_id
+    || legacyEbayItemId(row.sourcing_ebay_candidates?.ebay_item_id);
+  const offerPresence = await fetchPriorOfferPresence(eligibleRows.map(offerListingId));
+  if (!offerPresence.available) offerHistoryWarning = 'Recorded offer flags are temporarily unavailable. Recommendations remain available; check eBay for recent offers.';
 
   const mappedRows = eligibleRows
     .map((row) => {
@@ -571,6 +575,7 @@ async function getOpportunities(request: NextRequest) {
       return {
         latestReview: reviewFor(row) ?? null,
         opportunityId: row.opportunity_id,
+        priorOfferMade: offerPresence.known.has(offerListingId(row) || '') ? true : offerPresence.available ? false : null,
         candidateId: row.candidate_id ?? null,
         runId: row.sourcing_run_id,
         asin: row.asin,

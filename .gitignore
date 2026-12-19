@@ -30,6 +30,8 @@ data/*.csv
 data/*.xlsx
 data/imports/*.csv
 exports/*.csv
+# Generated VIP research captures/checkpoints are retained locally, outside Git.
+exports/vip-outlet/
 tmp/
 temp/
 PhotoDateAudit.csv

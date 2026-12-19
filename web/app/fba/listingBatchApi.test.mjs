@@ -4,15 +4,17 @@ import ts from "typescript";
 function module(file,require=()=>{throw Error("Unexpected import");}){const out={};new Function("exports","require",ts.transpileModule(readFileSync(new URL(file,import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(out,require);return out;}
 const helpers=module("./listingBatch.ts"),exporter=module("../api/fba-shipments/inventoryLabExport.ts");
 const skuIdentity=module("../api/amazonSkuIdentity.ts");
+const contentsHelper=module("../api/amazon-listing-batches/batchContents.ts");
 const id="00000000-0000-0000-0000-000000000001",item="00000000-0000-0000-0000-000000000002",other="00000000-0000-0000-0000-000000000003";
 const detail={item_id:item,purchase_id:other,source_type:"purchase_item",asin:"B07RCCHQLD",amazon_title:"Game",quantity:3,unit_cost:12.34,order_date:"2026-01-01",received_date:"2026-01-05",condition:"new",supplier:"eBay"};
-let existing=null,calls=[],preparations=0,history=[],missingSku=false,lookupMappings=[];
-const db={from:()=>({select(){return this;},eq(){return this;},order(){return this;},async limit(){return {data:history};},async maybeSingle(){return {data:existing};}}),async rpc(name,args){calls.push({name,args});return {data:{id,export_csv:args.p_csv}};}};
+let existing=null,calls=[],preparations=0,history=[],missingSku=false,lookupMappings=[],contentsFixture=null,readTables=[],draftSourceRows=[];
+const db={from:(table)=>{readTables.push(table);return {select(){return this;},eq(){return this;},order(){return this;},async in(){return {data:draftSourceRows};},async single(){return {data:contentsFixture};},async limit(){return {data:history};},async maybeSingle(){return {data:existing};}};},async rpc(name,args){calls.push({name,args});return {data:{id,export_csv:args.p_csv}};}};
 const route=module("../api/amazon-listing-batches/route.ts",name=>{
  if(name==="next/server")return {NextRequest:class{constructor(url){this.url=String(url);}},NextResponse:{json:(body,options)=>({status:options?.status||200,json:async()=>body})}};
  if(name==="../_server")return {createServerSupabaseClient:()=>db,requireAdminApiToken:()=>null};
  if(name==="../fba-shipments/route")return {GET:async request=>{preparations++;const method=new URL(request.url).searchParams.get("method");return {ok:true,json:async()=>({rows:[{asin:detail.asin,fulfillment_method:method,msku:missingSku?null:method==="MF"?"MF-ONLY-SKU":"FBA-ONLY-SKU",title:"Game",system:"PS 4",sell_price:47.99,details:[{...detail,fulfillment_method:method},{...detail,fulfillment_method:method,item_id:other,unit_cost:20}]}]})};}};
  if(name.endsWith("amazonSkuIdentity"))return {...skuIdentity,fetchListingSkuMappings:async(_db,_asins,method)=>lookupMappings.filter(row=>row.fulfillment_method===method)};
+ if(name==="./batchContents")return contentsHelper;
  if(name.endsWith("inventoryLabExport"))return exporter;
  if(name.endsWith("listingBatch"))return helpers;
  throw Error(name);
@@ -82,3 +84,26 @@ assert.equal(response.status,200);
 assert.equal(calls.at(-1).name,"mbop_complete_mf_listing");
 assert.equal(calls.at(-1).args.p_local,"2026-11-29T15:58");
 console.log("Blank dates are accepted only before IL confirmation; listing requires the actual date.");
+
+contentsFixture={id,status:"completed",allocations:[{id:item,source_key:item,purchase_id:other,quantity:3,listed_quantity:2,transferred_quantity:1,
+ snapshot:{asin:detail.asin,amazon_title:"Saved game title",supplier_order_id:"SAVED-ORDER",supplier:"eBay",order_date:"2026-11-01",unit_cost:12.34,seller_sku:"SAVED-MF-SKU"}}]};
+readTables=[];const writesBefore=calls.length,prepBefore=preparations;
+const expanded=await route.GET({nextUrl:new URL(`https://mbop.example/api/amazon-listing-batches?id=${id}&contents=1`)});
+assert.equal(expanded.status,200);const expandedBody=await expanded.json();
+assert.equal(expandedBody.groups[0].title,"Saved game title");assert.equal(expandedBody.groups[0].orders[0].reference,"SAVED-ORDER");
+assert.equal(expandedBody.groups[0].orders[0].lines[0].seller_sku,"SAVED-MF-SKU");assert.equal(expandedBody.groups[0].total_cost,24.68);
+assert.deepEqual(readTables,["amazon_listing_batches"]);assert.equal(calls.length,writesBefore);assert.equal(preparations,prepBefore);
+for(const invalid of ["", "invalid"]) {
+ readTables=[];
+ assert.equal((await route.GET({nextUrl:new URL(`https://mbop.example/api/amazon-listing-batches?id=${invalid}&contents=1`)})).status,400);
+ assert.equal(readTables.length,0);
+}
+console.log("Batch contents use only the saved batch snapshot, retain historical order/MSKU/cost, validate IDs and never query Prep Queue or write inventory.");
+contentsFixture={id,status:"draft",selection:{[item]:"2",[other]:"0"},allocations:[]};
+draftSourceRows=[{item_id:item,purchase_id:other,asin:detail.asin,amazon_title:"Draft game",unit_cost:12.34,purchases:{supplier_order_id:"DRAFT-ORDER",supplier:"Vendor",order_date:"2026-12-01"}}];
+readTables=[];
+const draftContents=await (await route.GET({nextUrl:new URL(`https://mbop.example/api/amazon-listing-batches?id=${id}&contents=1`)})).json();
+assert.equal(draftContents.basis,"draft_selection");assert.equal(draftContents.groups.length,1);
+assert.equal(draftContents.groups[0].quantity,2);assert.equal(draftContents.groups[0].orders[0].reference,"DRAFT-ORDER");
+assert.deepEqual(readTables,["amazon_listing_batches","purchase_items"]);assert.equal(preparations,prepBefore);assert.equal(calls.length,writesBefore);
+console.log("Draft contents preserve saved selected quantities, omit exclusions and explicitly use bounded current source details before export.");

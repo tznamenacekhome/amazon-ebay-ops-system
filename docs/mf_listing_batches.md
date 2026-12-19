@@ -34,6 +34,47 @@ supabase db push --linked
 
 ## Focused checks
 
+### Pending batch history expansion (December 18, 2026)
+
+Implemented locally; deployment remains on hold with the other pending changes.
+In **Batches Listed**, the Open action is replaced by a caret at the left of
+every FBA/MF batch row. Expanding it leaves the current workspace in place and
+shows the batch contents grouped by ASIN, with individual source orders beneath
+each group. Orders with several cost allocations retain separate unit-cost,
+condition and saved-MSKU lines. Matching invoice references on different purchase
+IDs remain separate. ASIN titles link to the Amazon product page.
+
+Exported and completed contents come from `amazon_listing_allocations.snapshot`,
+including historical order references and prices. They remain visible after the
+source stock leaves Received or is split. Units moved to recovery are displayed
+separately and excluded from active unit/cost totals. Totals are calculated on
+the server; unknown costs remain unknown. Saved drafts display their selected
+quantities with explicitly labeled current source details, since their export
+snapshot has not yet been created. Missing draft source details remain unresolved.
+
+Details load only when a row is expanded. Collapsing cancels the detail request;
+the response cannot reopen a collapsed row. Expansion performs read-only API
+calls, does not restore the Prep Queue selection and does not write inventory or
+call Amazon. Multiple rows can stay expanded. The Prep Queue's separate history
+resume controls remain available for unfinished listing work. No schema change
+is required for this feature.
+
+Additional focused checks:
+
+```powershell
+cd web
+node app/fba/batchContents.test.mjs
+node app/fba/listingBatchApi.test.mjs
+node app/fba/listingBatchForm.test.mjs
+npx.cmd eslint app/fba/ListedBatches.tsx app/fba/BatchContents.tsx app/fba/page.tsx app/api/amazon-listing-batches
+npm.cmd run build
+```
+
+These are local checks; authenticated production verification is pending the
+combined release via `scripts/deploy-web.ps1` and `scripts/aws-web-status.ps1`.
+
+### Existing listing workflow checks
+
 ```powershell
 node web/app/fba/listingBatch.test.mjs
 node web/app/fba/listingBatchApi.test.mjs

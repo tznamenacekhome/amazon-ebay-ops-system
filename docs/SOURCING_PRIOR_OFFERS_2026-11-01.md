@@ -27,3 +27,43 @@ requests on each page load. Previously cached pages require Refresh.
 No eBay offers are submitted or modified. The new table has RLS and server-only
 grants; the aggregate view uses security_invoker. The existing explicit-decline
 table and guarded decision RPCs retain their confirmed-decline semantics.
+
+## Pending December 18, 2026: advisory refresh and prior-offer flags
+
+Implemented locally and held from deployment with the other pending changes.
+A failed/quota-paused account-history refresh no longer hides every open Best
+Offer on the web or turns every otherwise-qualified offer into a rejection in
+the shared scorer. It adds an advisory warning. Independent identity, economic,
+seller, availability, purchase and operator-hold decisions are unchanged. Known
+listing-specific USD amount limits and variation safeguards continue to apply.
+
+The importer now retains the exact eBay listing IDs returned in a complete
+`GetMyeBayBuying` BestOfferList even when amount, currency or outcome is absent.
+That positive listing-level fact is stored separately from confirmed declines
+and unresolved amount evidence. It never invents an amount or outcome. A read
+view also recognizes IDs already stored in either old evidence table, without a
+historical backfill. Matching opportunities display **Offer previously made** in
+the table and review dialog. Listing-level presence alone does not suppress an
+opportunity or assert which variation received an offer.
+
+Page loading checks these local records in batches of at most 100 IDs, with no
+eBay requests. An absent flag means no offer is recorded in MBOP, not proof that
+the operator never offered. A failed local presence lookup is reported as unknown
+and does not remove recommendations. New offers made outside MBOP still require
+one later successful eBay history synchronization before MBOP can detect them;
+requesting IDs alone does not exempt that synchronization from eBay quotas.
+
+The existing once-per-Pacific-day claim, lease, pagination and quota controls are
+preserved. A new finish wrapper records IDs only within the same fenced success
+transaction as existing evidence. Failed/partial responses add no IDs and do not
+claim fresh/empty history. The Flipmine importer can re-evaluate a retained legacy
+history-only deferral through the existing guarded refresh owner instead of
+pausing the entire import. Saved holds/reviews remain protected. Other legacy
+rejections are not mass-promoted; normal guarded re-scoring applies current rules.
+
+Pending migration:
+`supabase/migrations/20261219035014_mbop_offer_presence_nonblocking_history.sql`.
+It remains unapplied. Apply it through the shared ledger workflow only when the
+combined release is authorized, before deploying the matching scheduler/web code.
+The original finish RPC remains compatible for older workers. No production
+opportunities, quota policies, history claims or provider offers were modified.

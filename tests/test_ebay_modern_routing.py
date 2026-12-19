@@ -77,13 +77,18 @@ class DemandOffers(unittest.TestCase):
         history.demand_history(None,{},dict(status='open',opportunity_type='best_offer'),refresh=refresh)
         refresh.assert_called_once()
 
-    def test_failed_history_is_pending_not_empty_or_actionable(self):
+    def test_failed_history_is_advisory_without_claiming_verified_empty_history(self):
         row={'status':'open','opportunity_type':'best_offer','profit':12,'roi_percent':55,
-             'matching_diagnostics_json':{'hard_rule_pass':True},'ai_flags':[]}
-        result=history.defer_opportunity(row,{'status':'unresolved','reason':'TradingError','retry_at':'2099-01-01T08:00:00Z'})
-        self.assertEqual(result['status'],'rejected')
-        self.assertIn('offer_history_pending',result['matching_diagnostics_json'])
-        self.assertTrue(result['matching_diagnostics_json']['businessEligibilityChecks'][-1]['blocking'])
+             'matching_diagnostics_json':{'hard_rule_pass':True,'canonicalDecision':{
+                 'businessEligibility':'eligible','policyRole':'phase3_active_stored_evidence'}},'ai_flags':[]}
+        result=history.annotate_history_warning(row,{'status':'unresolved','reason':'TradingError','retry_at':'2099-01-01T08:00:00Z'})
+        self.assertEqual(result['status'],'open')
+        self.assertNotIn('offer_history_pending',result['matching_diagnostics_json'])
+        self.assertIn('offer_history_warning',result['matching_diagnostics_json'])
+        self.assertFalse(result['matching_diagnostics_json']['businessEligibilityChecks'][-1]['blocking'])
+        self.assertEqual(result['matching_diagnostics_json']['canonicalDecision']['businessEligibility'],'eligible')
+        self.assertEqual(result['matching_diagnostics_json']['canonicalDecision'],row['matching_diagnostics_json']['canonicalDecision'])
+        self.assertNotIn('offer_history_warning',row['matching_diagnostics_json'])
         self.assertEqual(row['status'],'open')
 
     def test_busy_fresh_and_daily_failed_claims_do_not_call_provider(self):
@@ -106,11 +111,37 @@ class DemandOffers(unittest.TestCase):
         with patch.dict(os.environ,EBAY_CLIENT_ID='fixture'),patch('sync_ebay_buying_offers.get_access_token',return_value='fixture'),patch('sync_ebay_buying_offers.fetch_offers',return_value=[]):
             self.assertEqual(history.ensure_history(db)['status'],'fresh')
         self.assertTrue(db.rpc.call_args.args[1]['p_success'])
+        self.assertEqual(db.rpc.call_args.args[0],'ebay_offer_history_finish_observed')
+        self.assertEqual(db.rpc.call_args.args[1]['p_seen'],[])
 
     def test_pending_offer_verification_cannot_mark_scoring_run_complete(self):
         from score_sourcing_opportunities import scoring_run_update
         self.assertEqual(scoring_run_update(5,False,1)['status'],'partial')
         self.assertNotIn('status',scoring_run_update(5,True,1))
+
+    def test_quota_failure_keeps_qualified_offers_open_and_other_decisions_unchanged(self):
+        from score_sourcing_opportunities import score_candidate_batches
+        candidates=[{'seed_id':'s','candidate_id':status} for status in ['open','rejected','watching','open']]
+        def score(candidate,*args,**kwargs):
+            return {'status':candidate['candidate_id'],'opportunity_type':'best_offer','profit':10,'roi_percent':50,
+                    'matching_diagnostics_json':{'hard_rule_pass':True},'ai_flags':[]}
+        with patch('score_sourcing_opportunities.fetch_declines',return_value={'123':10}),\
+             patch('score_sourcing_opportunities.score_candidate',side_effect=score),\
+             patch.object(history,'demand_history',return_value={'status':'unresolved','reason':'EbayQuotaPaused'}) as refresh:
+            rows=list(score_candidate_batches(None,candidates,{'s':{}},None,{}, {}, {}, {}))
+        self.assertEqual([row['status'] for row in rows],['open','rejected','watching','open'])
+        self.assertEqual(refresh.call_count,1)
+        self.assertTrue(all('offer_history_pending' not in row['matching_diagnostics_json'] for row in rows))
+        self.assertTrue(all('offer_history_warning' in rows[index]['matching_diagnostics_json'] for index in [0,3]))
+
+    def test_id_only_offer_is_written_with_fenced_success_even_without_amount(self):
+        db=Mock();db.rpc.return_value.execute.side_effect=[SimpleNamespace(data={'status':'claimed'}),SimpleNamespace(data={'status':'fresh'})]
+        with patch.dict(os.environ,EBAY_CLIENT_ID='fixture'),patch('sync_ebay_buying_offers.get_access_token',return_value='fixture'),\
+             patch('sync_ebay_buying_offers.fetch_offers',return_value=[{'ebay_legacy_item_id':'123456789012','status':'','amount':None}]):
+            history.ensure_history(db)
+        args=db.rpc.call_args.args[1]
+        self.assertEqual(args['p_seen'],[{'ebay_legacy_item_id':'123456789012'}])
+        self.assertEqual(args['p_declines'],[]);self.assertEqual(args['p_unresolved'],[])
 
 
 class AvailabilityPause(unittest.TestCase):

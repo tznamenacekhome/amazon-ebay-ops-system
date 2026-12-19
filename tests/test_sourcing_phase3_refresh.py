@@ -18,7 +18,7 @@ class RefreshTransportTests(unittest.TestCase):
         write=rpc.call_args.args[1]['p_rows'][0]
         self.assertEqual(write['hash'],'after');self.assertEqual(write['state'],{'fresh':True})
 
-    def test_offer_failure_cannot_promote_existing_row_or_weaken_guard(self):
+    def test_offer_refresh_failure_is_advisory_and_preserves_existing_guard(self):
         import sourcing_phase3_refresh as refresh
         rpc=Mock(side_effect=[[{'protected':None,'hash':'guard','state':{},'candidate':{}}],[{'result':'written'}]])
         scored={'status':'open','opportunity_type':'best_offer','profit':10,'roi_percent':50,
@@ -27,8 +27,9 @@ class RefreshTransportTests(unittest.TestCase):
              patch('sourcing_common.get_supabase_client'),patch('ebay_offer_history.demand_history',return_value={'status':'unresolved'}):
             refresh.refresh_existing('id')
         write=rpc.call_args.args[1]['p_rows'][0]
-        self.assertEqual(write['hash'],'guard');self.assertEqual(write['patch']['status'],'rejected')
-        self.assertIn('offer_history_pending',write['patch']['matching_diagnostics_json'])
+        self.assertEqual(write['hash'],'guard');self.assertEqual(write['patch']['status'],'open')
+        self.assertNotIn('offer_history_pending',write['patch']['matching_diagnostics_json'])
+        self.assertIn('offer_history_warning',write['patch']['matching_diagnostics_json'])
 
     def test_exact_decimal_transport(self):
         value={'x':Decimal('12345678901234567890.123456789'),'zero':Decimal('-0.00'),'null':None,'bool':False}

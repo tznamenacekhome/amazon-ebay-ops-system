@@ -125,20 +125,22 @@ class ImportTests(unittest.TestCase):
         self.fetch.assert_not_called(); self.context.seed.assert_not_called(); self.assertIsNone(self.result())
         self.assertEqual(self.calls[0][0],'flipmine_bind_candidate')
 
-    def test_unresolved_existing_offer_is_pending_not_completed_duplicate(self):
+    def test_legacy_offer_deferral_uses_guarded_rescore_then_reuses_provenance(self):
         self.db.existing=[dict(candidate_id='existing',asin=self.row['asin'],ebay_item_id='v1|123456789012|0',ebay_legacy_item_id='123456789012')]
         self.db.ops=[dict(opportunity_id='waiting',status='rejected',matching_diagnostics_json={
             'hard_rule_pass':True,'offer_history_pending':{'retry_at':'2099-01-01T08:00:00Z'}})]
-        with self.assertRaises(fm.EbayRateLimitedError) as caught:self.worker.process_row(self.tab,self.row)
-        self.assertEqual(caught.exception.reason,'offer_history_pending')
-        self.assertEqual(self.calls,[]);self.fetch.assert_not_called()
+        with patch('sourcing_phase3_refresh.refresh_existing',return_value={'result':'written'}) as refresh:
+            self.assertEqual(self.worker.process_row(self.tab,self.row),'duplicate')
+        refresh.assert_called_once_with('waiting')
+        self.fetch.assert_not_called()
 
-    def test_new_offer_history_failure_never_writes_or_completes_opportunity(self):
-        result={'matching_diagnostics_json':{'hard_rule_pass':True,'offer_history_pending':{
+    def test_offer_history_failure_does_not_pause_import_or_drop_qualified_opportunity(self):
+        result={'status':'open','opportunity_type':'best_offer','profit':10,'roi_percent':50,'ai_flags':[],
+                'matching_diagnostics_json':{'hard_rule_pass':True,'offer_history_pending':{
             'status':'unresolved','retry_at':'2099-01-01T08:00:00Z'}}}
         with patch.object(fm,'score_candidate_batches',return_value=iter([result])):
-            with self.assertRaises(fm.EbayRateLimitedError):self.worker.process_row(self.tab,self.row)
-        self.assertIsNone(self.result())
+            self.assertEqual(self.worker.process_row(self.tab,self.row),'evaluated')
+        self.assertIsNotNone(self.result())
     def test_catalog_exclusion_never_trusts_export(self):
         self.context.seed.return_value=None
         self.worker.process_row(self.tab,self.row)

@@ -103,7 +103,7 @@ def refresh_existing(opportunity_id):
     if captured['protected']: return {'result':'protected_skip','reason':captured['protected']}
     patch=evaluate_capture(captured)
     if patch is None:return {'result':'insufficient_evidence_skip'}
-    from ebay_offer_history import demand_history,defer_opportunity
+    from ebay_offer_history import demand_history,annotate_history_warning
     from sourcing_common import get_supabase_client
     history=demand_history(get_supabase_client(),captured.get('candidate'),patch)
     if history and history['status']=='fresh':
@@ -114,7 +114,7 @@ def refresh_existing(opportunity_id):
         patch=evaluate_capture(captured)
         if patch is None:return {'result':'insufficient_evidence_skip'}
     elif history:
-        patch={k:v for k,v in defer_opportunity(patch,history).items() if k in PATCH_FIELDS}
+        patch={k:v for k,v in annotate_history_warning(patch,history).items() if k in PATCH_FIELDS}
     return rpc('sourcing_closeout_write_batch',{'p_allowed_ids':[opportunity_id],
         'p_rows':[{'requestId':str(uuid.uuid4()),'opportunityId':opportunity_id,'state':captured['state'],'hash':captured['hash'],'patch':patch}]})[0]
 

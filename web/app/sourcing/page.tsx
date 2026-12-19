@@ -620,6 +620,7 @@ function ReplenishmentTable({
                   </td>
                   <td className="px-2 py-2">
                     <div className="font-medium text-slate-950">{row.ebayTitle}<FlipmineSourceBadge sources={row.sourceTags} /></div>
+                    {row.priorOfferMade && <div className="mt-1 text-xs font-medium text-amber-800" title="MBOP has recorded an offer on this listing. The amount or outcome may be unknown.">Offer previously made</div>}
                     {!closestExcludedMode ? (
                       <div className="mt-1 flex flex-wrap gap-1">
                         <PresentationBadge row={row} />
@@ -1078,6 +1079,7 @@ function DismissOpportunityDialog({row,actionBusyId,onClose,onReview,saveError,c
           <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Review Match / Dismiss</div>
           {saveError ? <p role="alert" className="text-sm text-red-700">{saveError}</p> : null}
           <div className="mt-1 text-sm font-medium text-slate-950">{row.ebayTitle}</div>
+          {row.priorOfferMade && <p className="mt-1 text-xs font-medium text-amber-800">Offer previously made on this listing; amount or outcome may be unknown.</p>}
           <div className="mt-1 font-mono text-xs text-slate-500">{row.asin}</div>
         </div>
         <div className={`grid gap-0 ${diagnosticsOpen ? "lg:grid-cols-[minmax(380px,480px)_1fr]" : ""}`}>

@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "integrations"))
-from sync_ebay_buying_offers import declined_evidence, unresolved_evidence, fetch_offers, parse_page, request_body
+from sync_ebay_buying_offers import declined_evidence, unresolved_evidence, observed_offers, fetch_offers, parse_page, request_body
 
 
 def xml(status="Declined", amount="60.00", currency="USD", pages=1, ack="Success"):
@@ -15,6 +15,18 @@ def xml(status="Declined", amount="60.00", currency="USD", pages=1, ack="Success
 
 
 class BuyingOfferTests(unittest.TestCase):
+    def test_listing_presence_survives_missing_amount_outcome_currency_and_variation(self):
+        response=xml(status='').replace('<BestOffer currencyID="USD">60.00</BestOffer>','')
+        rows,_=parse_page(response)
+        self.assertEqual(observed_offers(rows),[{'ebay_legacy_item_id':'123456789012'}])
+        self.assertEqual(declined_evidence(rows),[]);self.assertEqual(unresolved_evidence(rows),[])
+        for status in ['Pending','Accepted','Declined','Expired','']:
+            rows,_=parse_page(xml(status=status,currency='GBP',amount='bad'))
+            rows[0]['variation']=True
+            self.assertEqual(observed_offers(rows*2),[{'ebay_legacy_item_id':'123456789012'}])
+            self.assertEqual(declined_evidence(rows),[])
+        self.assertEqual(observed_offers([{'ebay_legacy_item_id':bad} for bad in ['','abc','１２３',None]]),[])
+
     def test_startup_does_not_fetch_history_before_progressive_run(self):
         import run_sourcing_workflow as workflow
         from types import SimpleNamespace

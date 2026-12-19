@@ -1,4 +1,5 @@
 export type SourcingOpportunity = {
+  priorOfferMade?: boolean | null;
   reviewGuardHash?: string | null;
   reviewEvidenceLoaded?: boolean;
   evaluationId?: unknown;
