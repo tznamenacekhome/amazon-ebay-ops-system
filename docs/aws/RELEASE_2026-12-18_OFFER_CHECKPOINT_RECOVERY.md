@@ -56,15 +56,62 @@ A diagnostic execution of the unchanged server GET handler against production
 data returned HTTP 200 and eight Best Offer rows after recovery, with the history
 advisory. This is a local server-handler diagnostic, not hosted browser proof.
 The browser helper still fails to start with OS error 3, so authenticated browser
-verification remains outstanding. No credentials or Cognito bypass were used.
+verification remains outstanding. No browser credentials were extracted, and no
+Cognito bypass was used.
 
-No schema change is needed. Deploy the worker patch from the current scheduler
-base, retain schedule settings, align the web's general and receipt pins, then
-resume only the saved import above through `--resume-run-id` with a bounded
-deadline. No new Google tabs, broad sync, quota-policy change or protected-quota
-override is part of this recovery. Real evidence/capacity waits may still pause it.
+No schema change was needed. The worker patch was deployed from scheduler base
+203, schedule settings were retained, and the matching web build pins its general
+and receipt workers to 204. Only the saved import above was resumed through
+`--resume-run-id` with a 120-second checkpoint deadline. No new Google tabs,
+broad sync, quota-policy change or protected-quota override was part of recovery.
 
 ## Deployment receipt
 
-Record final source commit, task revisions, worker exit and saved checkpoint
-readback after rollout and the bounded resume.
+Source commit: `8626a5c2f727`, committed and pushed from a clean checkout.
+
+| Component | Released version |
+| --- | --- |
+| Web ECS task | `mbop-web-task:262` |
+| Web image digest | `sha256:09bb09b65e21b63cff49eed2160a132617ee0f054d84868a4cc85c5ebff02ef8` |
+| Scheduler ECS task | `mbop-scheduler-task:204` |
+| Scheduler image digest | `sha256:46253dacdb19062958475bdf476fee830ec36a61dc2e4368573a050643aa31e1` |
+| Web build variables | `8626a5c2f727` |
+| General scheduler / receipt pins | `mbop-scheduler-task:204` |
+| Separate ZFI purchase pin | Preserved at `mbop-scheduler-task:195` |
+
+The running web task and bounded recovery worker match those image digests.
+Both images built successfully. All 21 schedules target worker 204; their states,
+expressions and timezones exactly match the captured pre-fix snapshot. The Keepa
+rolling schedule remains disabled. `CLOUD_DEPLOYMENT=true` and
+`LOCAL_SYNC_ENABLED=false` are preserved.
+The documented `scripts/aws-web-status.ps1` readback confirms web task 262 reached
+COMPLETED / steady state at 9:42 PM Pacific with one desired/running task and zero
+pending tasks. Its ALB target is healthy.
+
+Bounded recovery task `50198f85a1be4947bd8447cfdbed75cc` exited 0. Its command was:
+
+```text
+python integrations/import_flipmine.py --resume-run-id b43b9cd3-0086-4157-926f-a0d9390bccce --max-seconds 120
+```
+
+All four obsolete-history pending rows were evaluated and qualified as Best
+Offers: row 2 / B0086V5UF0, row 6 / B0B57S8484, row 11 / B00009ZVHY and
+row 31 / B000AB603U. The checkpoint now has 36 terminal rows and one pending
+row. That remaining row, 34 / B00DC7G0GG / listing 287654404969, still lacks
+`localizedAspects.Game Name`; its original evidence wait was preserved without
+spending a retry. The run now reports `paused_resource=evidence`, with retry at
+December 19, 12:00 AM Pacific, rather than an offer-history pause.
+
+Import Browse usage rose from 22 to 26 calls; Browse ledger used/remaining changed
+from 816/4184 to 820/4180. Trading stayed at 4532 used / 468 remaining. No protected
+reserve override was applied. The stored-decision recovery above used zero calls.
+
+Normal duplicate-ASIN compaction retained one of the six B004VQBWCY listings.
+The final unchanged server-handler diagnostic returned HTTP 200 and **seven Best
+Offer opportunities across seven ASINs**, including all four resumed rows. The
+history warning remains advisory. This read still does not substitute for an
+authenticated hosted browser check; the browser helper remains unavailable.
+
+Temporary ECR Docker credentials were removed after both image pushes. Only the
+receipt documentation changes after the deployed source commit; no image rebuild
+is required for the final receipt commit.
