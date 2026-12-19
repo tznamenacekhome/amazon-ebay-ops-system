@@ -45,8 +45,8 @@ The minimum sale reference ($20.99), minimum profit ($5), minimum ROI (40%),
 The focused Python group covers catalog recovery, incremental processing, parent
 retry/completion, typed identity, edition and wording policy, discovery, feedback,
 ASIN history, MF admission, fulfillment scope, current inventory, Flipmine and
-targeted recovery. All 232 checks passed; two additional recovery-helper checks
-also passed. Sixteen disposable PostgreSQL checks passed with no published ports
+targeted recovery. All 234 checks passed in the combined final group.
+Sixteen disposable PostgreSQL checks passed with no published ports
 or production database connection. Nine current Node suites, focused lint and
 the Next.js compile/type/build checks passed.
 
@@ -91,7 +91,119 @@ Buy List filtering; do not equate generated rows with actionable unique ASINs.
 
 ## Deployment and recovery receipt
 
-Record source commit, image digests/task revisions, reprocessing receipts and
-observed production results after deployment. Authenticated browser verification
-will be attempted; the prior helper-start failures must not be presented as a
-successful UI check.
+Application source commit: `29db47783abe` (pushed to `origin/main`).
+
+| Component | Task revision | Pinned ECR digest |
+| --- | --- | --- |
+| Web | `mbop-web-task:263` | `sha256:15fe2638420c786d5656b6aed2ec803d25241e9b1d5c7df9b7e66edac3fe9d44` |
+| Scheduler | `mbop-scheduler-task:205` | `sha256:16d9d11809ba3e4f19eb1d087dce9b44a97b77030ca6e17673d5fb53ea5fe913` |
+
+All 21 EventBridge schedule states, expressions and timezones match the previous
+release; only their worker pin changed to 205. Keepa rolling remains disabled.
+Web general/receipt pins are 205 and the separate ZFI purchase pin remains 195.
+Cloud/local flags and worker Phase 3/Trading settings retain their previous values.
+The temporary ECR credential file was removed after both image pushes.
+
+### Explicit listing recovery
+
+Run `c66e4633-26a2-4dea-a7ca-196dcf9fa6b8` completed using seven fresh Browse
+reads and one Analytics refresh, without a protected-quota override. Database
+capacity gates passed before the plan, target recovery and AWS chunk launch.
+The seven targets had no sourcing block or fresh restriction, and scoped action
+history was read before reprocessing.
+
+| ASIN / listing | Fresh result |
+| --- | --- |
+| B00005BZC7 / 920263303590 (Shrek 2) | Open Best Offer; maximum offer $25.15 |
+| B0002J9UBY / 198391486410 (Midnight Club 3) | Open Best Offer; maximum offer $190.00 |
+| B0009WPZPY / 128000850824 (Mortal Kombat Unchained) | Rejected financially; current ask cannot meet the offer floor |
+| B06W564MKT / 187413276307, 398155217565, 404222775842, 168757493636 | All four retain the real ASIN inventory hold from December 17 PST |
+
+The existing administrative dismissal rows remain intact. Fresh Puyo evaluations
+are held by the later operator decision, rather than by the obsolete title-only
+cleanup action. The recovery batch contains two qualifying rows. The actual
+server GET/filter implementation, read locally against production data, returned
+both rows and a Buy List total of two. This is data/filter verification, not an
+authenticated request to the hosted application.
+
+Receipt: ignored local `tmp/sourcing-recovery-20261218-29db477/receipt.json`;
+the completed run's persisted `raw_summary_json.targeted_recovery` also contains
+the receipt. Existing protected opportunity rows were not bulk reopened.
+
+### Bounded catalog continuation
+
+Run `b866c368-d8c9-4d06-bb29-25ef9ae68c11` completed its bounded invocation as
+ECS task `1d01c8538c3444e7914409c3fd5ae3a1`, using the verified worker 205 digest,
+one chunk, at most 150 seeds and 1,000 normal-quota Browse calls. The task ran
+December 18, 10:45-10:57 PM PST, exited 0 and released its catalog lease.
+The persisted sourcing-run status is intentionally `partial`, with stop reason
+`manual_chunk_limit`, because the invocation stopped after one chunk while the
+cycle still has work. This is distinct from the original crash.
+
+Startup refreshed cycle 218 without resetting completed discovery and admitted
+39 newly eligible ASINs (1,704 to 1,743 total). This includes B07TTHZRKX,
+B0BHLFLRM6 and B0BQJZ8WCB with explicit US-marketplace MF seller-SKU provenance;
+the increase also reflects current eligibility/catalog freshness and is not
+attributed entirely to MF. The worker reconciled all nine obsolete history-only
+listing waits across four cycle items. Independent evidence and real decisions
+retain their own gates.
+
+The chunk completed 147 ASINs using 352 Browse calls and scored 31 candidates.
+After normal prior-action handling and duplicate compaction, this run added seven
+open recommendations: one Buy Now, five Best Offer and one multi-unit. Six rows
+retain Watching, four retain Purchased Pending Match, nine are dismissed and five
+are rejected. These stored rows are not all actionable opportunities. Initial
+listing snapshots were created for 17 retained positive/workflow rows.
+
+Three ASINs retain unresolved listing evidence; other fully evidenced listings
+for the same ASIN can still qualify:
+
+| ASIN | Remaining evidence gate |
+| --- | --- |
+| B004VQBWCY | One listing lacks Game Name; Trading admission respected protected operational capacity and deferred that fallback until the midnight reset |
+| B072JZB85B | One listing has incomplete Game Name, buyer shipping and currency evidence |
+| B00008KTRS | One listing lacks verified buyer shipping |
+
+The retained error text records those per-listing deferrals; it is not the
+previous `KeyError` or a blanket offer-history block. No protected override was
+used and no unknown shipping was replaced with zero.
+
+Cycle 218 now has 611 completed ASINs of 1,743, with 1,132 remaining, compared
+with 464 completed before this recovery. Normal Browse remaining was 3,821 after
+the chunk. The unchanged daily schedule at December 19, 12:10 AM PST continues
+the existing cycle with worker 205 after the provider reset.
+
+### Observed final Buy List
+
+The actual server GET/filter implementation, read locally against production
+data after both recoveries, returned HTTP 200 and **nine actionable unique ASINs**:
+one Buy Now, seven Best Offer and one multi-unit. This comprises the two explicit
+recoveries plus the seven new catalog recommendations. Real holds, purchases,
+watch decisions, declines, exclusions and duplicate handling remain in force.
+The existing warning correctly describes offer history as advisory.
+
+| ASIN | Type | Listing |
+| --- | --- | --- |
+| B003DNH95K | Buy Now | 336920190191 |
+| B002TDIEDQ | Multi-unit | 227640602767 |
+| B0002J9UBY | Best Offer | 198391486410 |
+| B00005BZC7 | Best Offer | 920263303590 |
+| B002I0GXWO | Best Offer | 147647458515 |
+| B004VQBWCY | Best Offer | 315717770141 |
+| B003M986MU | Best Offer | 168903264991 |
+| B003HO0RPE | Best Offer | 405951988976 |
+| B00008KTRS | Best Offer | 146173264581 |
+
+This is an observation at recovery completion; subsequent operator actions and
+normal scheduled work can change the count. The full cycle is not complete.
+
+### Verification limits
+
+The browser helper still fails at startup with Windows `os error 3` (path not
+found). Authenticated production UI verification remains outstanding; neither
+the local build nor the server-handler data check substitutes for that check.
+The documented `scripts/aws-web-status.ps1` verification confirmed web revision
+263 at steady state, desired/running 1, pending 0, one COMPLETED deployment, and
+build SHA `29db47783abe`. The running task's actual image digest matches the
+release table, and its load-balancer target is healthy. Recovery status and
+persisted results were verified after the worker stopped successfully.
