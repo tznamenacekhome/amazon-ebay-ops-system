@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -64,8 +65,10 @@ class SharedEvidenceReuseTests(unittest.TestCase):
         catalog.get('123456789012')
         fm,g=self.router('import_flipmine.py')
         g.reserve.side_effect=AssertionError('A fresh cache hit cannot require quota')
-        with patch.object(flipmine,'router_for',return_value=fm):
+        with patch.object(flipmine,'router_for',return_value=fm), \
+             patch('refresh_sourcing_listing_availability_trading_fallback.get_access_token') as token:
             item=flipmine.fetch_listing('another-token','123456789012',SETTINGS)
+        token.assert_not_called()
         self.assertEqual(item['itemId'],'v1|123456789012|0')
         fm.trading.assert_not_called();fm.browse.assert_not_called()
         self.assertEqual(len(self.db.rows),1)
@@ -94,12 +97,57 @@ class SharedEvidenceReuseTests(unittest.TestCase):
         item=payload();item['shippingOptions']=[];item['mbopEvidence']['shippingType']='Calculated'
         first.trading.return_value=item
         first.get('123456789012',viable=lambda _:False)
-        second,_=self.router('import_flipmine.py');second.user_token='offline-user'
-        from xml.etree.ElementTree import fromstring
-        quote=fromstring('<Response xmlns="urn:ebay:apis:eBLBaseComponents"><ShippingDetails><ShippingServiceOptions><ShippingService>USPS</ShippingService><ShippingServiceCost currencyID="USD">5</ShippingServiceCost></ShippingServiceOptions></ShippingDetails></Response>')
-        with patch.object(evidence,'call',return_value=quote) as call:
+        second,_=self.router('import_flipmine.py')
+        quote=requests.Response();quote.status_code=200
+        quote._content=b'<Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><ShippingDetails><ShippingServiceOptions><ShippingService>USPS</ShippingService><ShippingServiceCost currencyID="USD">5</ShippingServiceCost></ShippingServiceOptions></ShippingDetails></Response>'
+        with patch('refresh_sourcing_listing_availability_trading_fallback.get_access_token',return_value='offline-user') as token, \
+             patch('ebay_trading.post',return_value=quote) as post:
             result,_=second.get('123456789012',viable=lambda _:True)
-        second.trading.assert_not_called();call.assert_called_once()
+        token.assert_called_once();second.trading.assert_not_called();post.assert_called_once()
+        self.assertEqual(post.call_args.kwargs['headers']['X-EBAY-API-CALL-NAME'],'GetItemShipping')
+        self.assertEqual(post.call_args.kwargs['headers']['X-EBAY-API-IAF-TOKEN'],'offline-user')
+        self.assertIn('<DestinationPostalCode>93022</DestinationPostalCode>',post.call_args.kwargs['data'])
+        self.assertIn('<QuantitySold>1</QuantitySold>',post.call_args.kwargs['data'])
+        self.assertEqual(result['shippingOptions'][0]['shippingCost']['value'],'5')
+
+    def test_cached_shipping_token_failure_uses_verified_browse_fallback(self):
+        first,_=self.router('catalog')
+        item=payload();item['shippingOptions']=[];item['mbopEvidence']['shippingType']='Calculated'
+        first.trading.return_value=item
+        first.get('123456789012',viable=lambda _:False)
+        second,_=self.router('catalog-retry')
+        with patch('refresh_sourcing_listing_availability_trading_fallback.get_access_token',side_effect=requests.HTTPError('offline authorization failure')), \
+             patch('ebay_trading.post') as post:
+            result,_=second.get('123456789012',viable=lambda _:True)
+        post.assert_not_called();second.trading.assert_not_called();second.browse.assert_called_once()
+        self.assertEqual(result['shippingOptions'][0]['shippingCost']['value'],'4.25')
+
+    def test_cached_shipping_token_failure_cannot_invent_shipping(self):
+        first,_=self.router('catalog')
+        item=payload();item['shippingOptions']=[];item['mbopEvidence']['shippingType']='Calculated'
+        first.trading.return_value=item
+        first.get('123456789012',viable=lambda _:False)
+        second,_=self.router('catalog-retry');second.browse.return_value=(item,{})
+        with patch('refresh_sourcing_listing_availability_trading_fallback.get_access_token',side_effect=requests.HTTPError('offline authorization failure')), \
+             patch('ebay_trading.post') as post:
+            with self.assertRaises(evidence.EbayTransientError) as failure:
+                second.get('123456789012',viable=lambda _:True)
+        post.assert_not_called();second.trading.assert_not_called();second.browse.assert_called_once()
+        self.assertIn('buyer_shipping',failure.exception.context['missing_fields'])
+        self.assertEqual(item['shippingOptions'],[])
+
+    def test_fresh_getitem_and_shipping_share_one_loaded_token(self):
+        router=evidence.ListingRouter('offline-browse',SETTINGS,gate=gate(self.db,'catalog'))
+        detail=requests.Response();detail.status_code=200
+        detail._content=ET.tostring(xml(shipping='<ShippingType>Calculated</ShippingType>'))
+        quote=requests.Response();quote.status_code=200
+        quote._content=b'<Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><ShippingDetails><ShippingServiceOptions><ShippingService>USPS</ShippingService><ShippingServiceCost currencyID="USD">5</ShippingServiceCost></ShippingServiceOptions></ShippingDetails></Response>'
+        with patch('refresh_sourcing_listing_availability_trading_fallback.get_access_token',return_value='offline-user') as token, \
+             patch('ebay_trading.post',side_effect=[detail,quote]) as post:
+            result,_=router.get('123456789012',viable=lambda _:True)
+        token.assert_called_once()
+        self.assertEqual([c.kwargs['headers']['X-EBAY-API-CALL-NAME'] for c in post.call_args_list],['GetItem','GetItemShipping'])
+        self.assertTrue(all(c.kwargs['headers']['X-EBAY-API-IAF-TOKEN']=='offline-user' for c in post.call_args_list))
         self.assertEqual(result['shippingOptions'][0]['shippingCost']['value'],'5')
 
     def test_cached_exclusion_can_be_rechecked_without_capacity_or_shipping(self):

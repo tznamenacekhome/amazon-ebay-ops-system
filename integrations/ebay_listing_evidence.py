@@ -263,13 +263,18 @@ class ListingRouter:
         if not response.ok:raise EbayTransientError(f'Browse HTTP {response.status_code}',metrics)
         return response.json(),metrics
 
-    def trading(self,legacy):
+    def trading_call(self,method,fields):
+        # Cached GetItem evidence can reach a shipping quote before this router
+        # has made any Trading request. Authenticate every live Trading path.
         if self.user_token is None:
             from refresh_sourcing_listing_availability_trading_fallback import get_access_token
             self.user_token=get_access_token()
+        return call(self.user_token,method,fields,priority=self.priority)
+
+    def trading(self,legacy):
         fields=f'<ItemID>{legacy}</ItemID><DetailLevel>ReturnAll</DetailLevel><IncludeItemSpecifics>true</IncludeItemSpecifics>'
         fields+=''.join(f'<OutputSelector>{s}</OutputSelector>' for s in SELECTORS)
-        return normalize_item(call(self.user_token,'GetItem',fields,priority=self.priority),self.settings)
+        return normalize_item(self.trading_call('GetItem',fields),self.settings)
 
     def picture_urls(self,item_id):
         """Optional URL metadata only; never retrieve or interpret image bytes.
@@ -452,7 +457,7 @@ class ListingRouter:
                         if zipcode:
                             fields=f'<ItemID>{match[1]}</ItemID><DestinationCountryCode>{escape(country)}</DestinationCountryCode><DestinationPostalCode>{escape(zipcode)}</DestinationPostalCode><QuantitySold>{quantity}</QuantitySold>'
                             try:
-                                quote=call(self.user_token,'GetItemShipping',fields,priority=self.priority)
+                                quote=self.trading_call('GetItemShipping',fields)
                             except (EbayQuotaPaused,EbayRateLimitedError,EbayTransientError,TradingError,requests.RequestException):
                                 self.remember(key,payload)
                                 raise
