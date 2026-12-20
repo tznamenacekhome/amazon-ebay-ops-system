@@ -18,13 +18,19 @@ export function skuCondition(value: string | null | undefined): string | null {
   return ({ "1": "usedlikenew", "2": "usedverygood", "3": "usedgood", "4": "usedacceptable" } as Record<string, string>)[condition] || condition;
 }
 
-type SkuMapping = { asin: string; seller_sku: string; condition: string | null; fulfillment_method: FulfillmentMethod };
+type SkuMapping = { asin: string; seller_sku: string; condition: string | null; fulfillment_method: FulfillmentMethod; preferred?: boolean };
 
 /** An ASIN alone never identifies a seller listing. Unknown or ambiguous mappings stay blank. */
 export function resolveListingSku(mappings: SkuMapping[], asin: string, method: FulfillmentMethod, condition?: string | null) {
   const wantedCondition = skuCondition(condition);
   const matches = mappings.filter(row => row.asin === asin && row.fulfillment_method === method &&
     (!wantedCondition || skuCondition(row.condition) === wantedCondition));
+  const preferred = [...new Set(matches.filter(row => row.preferred).map(row => row.seller_sku).filter(Boolean))];
+  if (preferred.length) {
+    // A condition-specific choice cannot settle which condition an unknown item has.
+    if (!wantedCondition && new Set(matches.map(row => skuCondition(row.condition))).size !== 1) return null;
+    return preferred.length === 1 ? preferred[0] : null;
+  }
   const skus = [...new Set(matches.map(row => row.seller_sku).filter(Boolean))];
   return skus.length === 1 ? skus[0] : null;
 }
@@ -84,6 +90,18 @@ export async function fetchListingSkuMappings(db: ReturnType<typeof createServer
           mappings.push({ asin: row.asin, seller_sku: row.seller_sku, condition: row.condition, fulfillment_method: "MF" });
         }
       }
+    }
+    const { data: preferences, error: preferenceError } = await db.from("amazon_listing_sku_preferences")
+      .select("asin,seller_sku,condition").eq("marketplace_id", marketplace)
+      .eq("fulfillment_method", method).in("asin", chunk);
+    if (preferenceError) throw new Error(`Listing MSKU preference lookup failed: ${preferenceError.message}`);
+    for (const preference of preferences || []) {
+      const selected = mappings.filter(row => row.asin === preference.asin && row.seller_sku === preference.seller_sku &&
+        row.fulfillment_method === method && skuCondition(row.condition) === preference.condition);
+      if (!selected.length) {
+        throw new Error(`Saved ${method} MSKU ${preference.seller_sku} no longer matches ${preference.asin} (${preference.condition}); review the listing mapping before export.`);
+      }
+      for (const row of selected) row.preferred = true;
     }
   }
   return mappings;

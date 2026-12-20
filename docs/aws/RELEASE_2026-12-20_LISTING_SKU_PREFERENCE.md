@@ -45,4 +45,35 @@ provider sync, quota change or scheduler rollout is included.
 
 ## Validation and release
 
-Pending implementation, local validation, linked migration and web rollout.
+Four isolated PostgreSQL 17 checks passed using the actual migration and
+operator-selection SQL: idempotency/history preservation, changed-identity
+rejection, unique scope/foreign keys/condition validation, and server-only
+access. The full shared ledger matched before the linked dry run and push;
+only migration `20261220184955` was pending and it is now recorded remotely.
+The CLI's post-push catalog-cache export emitted a missing local certificate
+warning; the migration itself succeeded, with both table and ledger verified.
+
+The committed guarded selection was applied to verified project
+`froeucjkcepuhgwisped`. One US/New/FBA preference now selects `1071454126`;
+both original listing rows remain. RLS is enabled, anon/authenticated have no
+table privileges, and service_role can read it. The security advisor reports
+the expected informational "RLS enabled, no policies" notice for this
+server-only table; no public access policy is needed. See
+[Supabase RLS service access](https://supabase.com/docs/guides/database/postgres/row-level-security#bypassing-row-level-security).
+
+Five targeted Node suites passed: SKU identity/lookup, listing API, export
+formatting, listing form and batch helpers. The regression reproduces the
+actual two-SKU error without a preference, resolves it with the persisted
+choice, and checks the MF CSV, saved allocation identity and immutable retry.
+Additional coverage retains method/marketplace/condition boundaries, existing
+MF reuse, unknown mixed conditions, stale preferences and unchanged numeric
+fallbacks. Focused ESLint, TypeScript and the production Next.js build passed.
+
+A bounded read-only invocation of the actual shared data owner against
+production confirms FBA `1071454126` and derived MF `MF-1071454126`, including
+the source item's unspecified condition (both observed candidates are New).
+This local data probe is not hosted authenticated UI verification; the local
+admin-token credential was unavailable, so a full actual-handler export
+preview was not invoked. No export or batch was created as a verification step.
+
+Web rollout and authenticated browser verification are pending.
