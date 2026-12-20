@@ -31,7 +31,7 @@ The choice lives separately from sync-owned listing observations.
 
 ## Application behavior
 
-The shared SKU lookup will honor a saved preference only within its matching
+The shared SKU lookup honors a saved preference only within its matching
 marketplace, ASIN, method and condition. A missing or changed selected listing
 must fail explicitly. A preference does not resolve an unknown condition when
 the candidate listings span multiple conditions. Other ambiguous identities
@@ -76,4 +76,25 @@ This local data probe is not hosted authenticated UI verification; the local
 admin-token credential was unavailable, so a full actual-handler export
 preview was not invoked. No export or batch was created as a verification step.
 
-Web rollout and authenticated browser verification are pending.
+## Deployment receipt
+
+Schema/selection commit `ec682e7` and application commit `a33d7d23ddd3` are
+pushed to `origin/main`. The documented AWS web workflow deployed
+`mbop-web-task:266`, pinned to
+`297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-web@sha256:83125eb1c35c5e76b898cc7ef6412e48f25186c9281e1aa9ca365b41afe5e194`.
+The actual running task `ac9c8d075b2448d89bf6353c0d4c4748` reports that digest;
+both build variables identify `a33d7d23ddd3`.
+
+ECS reached steady state at 11:00:42 AM PST on December 20. The final
+`scripts/aws-web-status.ps1` check reports COMPLETED, desired/running 1 and
+pending 0, with a healthy load-balancer target. Scheduler/receipt task pins
+remain 206 and ZFI purchases 195. Cloud/local flags are preserved. No scheduler
+revision or schedule change was made. The release-specific ECR credential
+file was removed and its absence verified.
+
+Authenticated production browser verification remains unavailable. Browser
+helper startup failed with Windows `os error 3`; the documented native
+computer-use initialization also failed with `os error 2`. No browser session
+or authentication bypass was attempted. Export regression, production-data
+identity resolution, release build and AWS rollout health passed; a signed-in
+visual check is not claimed.
