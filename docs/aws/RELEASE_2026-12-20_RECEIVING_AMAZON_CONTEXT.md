@@ -84,7 +84,26 @@ request to the AWS-hosted route or browser verification.
 
 ## Deployment receipt
 
-Web-only release using the documented AWS deployment script. Keep scheduler and
-receipt pins at worker 206 and the separate ZFI purchase pin at 195. Record source
-commit, web revision/digest, stable AWS health and browser verification outcome
-after deployment.
+Source commit `170cab6af537` is pushed to `origin/main`. The documented AWS
+web deployment script built and deployed `mbop-web-task:265`, pinned to
+`297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-web@sha256:6a3dd3ac64c4d16eb3abe03fc7340260e53a818e8ebeb62e844ec07116081636`.
+The actual running task's digest and build SHA match. Scheduler and receipt pins
+remain worker 206; ZFI purchases remain on 195. Cloud/local flags are preserved.
+This release did not register a scheduler revision or update schedules. The
+release's temporary ECR credential file was removed after the push.
+
+ECS completed the web rollout with desired/running 1 and pending 0, and its
+load-balancer target is healthy. A final server/filter data check at approximately
+10:27 AM PST returned the same 46 actionable Buy List rows, with no offer-history
+warning. This check and the new reference endpoint probes remain read-only.
+
+Additional production-data probes confirmed positive sale history as well as
+unknown data: B0051TLAZ4 returned last unit sale $36.99 with 6/9/16 units in the
+three windows; B004JSDQPU returned $105.99 with 1/1/1 units. The two MF examples
+returned current prices $69.99 and $59.99 with one listed unit each. These are
+point-in-time observations, not fixed fixtures or price updates.
+
+Authenticated browser verification remains unavailable: the post-release browser
+helper failed to start with Windows `os error 3` (path not found). The build,
+React rendering, actual API/data-owner probes and AWS health checks are not
+presented as a successful signed-in visual check.
