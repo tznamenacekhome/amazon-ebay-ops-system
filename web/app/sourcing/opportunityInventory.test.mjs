@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 
-const source = readFileSync(new URL("../api/sourcing/opportunities/route.ts", import.meta.url), "utf8");
+const source = readFileSync(new URL("../api/_amazonItemContext.ts", import.meta.url), "utf8");
 const contextSource = source.slice(source.indexOf("async function fetchMyListingContextByAsin("), source.indexOf("async function fetchPipelineQuantityByAsin("));
 const mfSource = source.slice(source.indexOf("async function fetchMfInventoryQuantityByAsin("), source.indexOf("async function fetchLatestFbaInventoryQuantityByAsin("));
 const queries = [];

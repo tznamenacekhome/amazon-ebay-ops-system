@@ -18,6 +18,8 @@ const db={rpc:async()=>({data:[],error:null}),from(table){let select='',held=fal
  }reads.push({table,select,ids});return Promise.resolve(done({data,error:null}));};return (...args)=>{if(method==='select')select=args[0];if(method==='in'&&args[0]==='status')held=true;if(method==='in'&&args[0]==='opportunity_id')ids=args[1];return query;};}});return query;}};
 const cache=new Map();function load(file){file=resolve(file);if(cache.has(file))return cache.get(file);const out={};cache.set(file,out);new Function('require','exports',ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(name=>{
  if(name==='next/server')return {NextResponse:{json:(body,init)=>({body,status:init?.status??200,headers:new Headers()})}};
+ if(name==='server-only')return {};
+ if(name.endsWith('/_server'))return {createServerSupabaseClient:()=>db};
  if(name.endsWith('/_supabase')||name==='./_supabase')return {supabase:db,toNumber:(v,d=0)=>Number.isFinite(Number(v))?Number(v):d};
  if(name.endsWith('.json')){const value=JSON.parse(readFileSync(resolve(dirname(file),name),'utf8'));return {default:value,...value};}
  if(name.startsWith('.'))return load(resolve(dirname(file),name+'.ts'));return require(name);

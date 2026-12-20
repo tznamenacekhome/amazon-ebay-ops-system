@@ -15,8 +15,12 @@ const requests = [];
 const row = {item_id:"item",purchase_id:"purchase",supplier_order_id:"23-15127-96456",
   title:"Ghost Recon Breakpoint",system:"Xbox One",quantity:2,current_status:"shipped_no_tracking",
   asin:null,target_price:null,unit_cost:13.99};
-globalThis.fetch = async (url, options) => {requests.push({url,options});return Response.json([row]);};
-globalThis.window = {setTimeout,clearTimeout,addEventListener:(k,v)=>listeners.set(k,v),
+globalThis.fetch = async (url, options) => {
+  requests.push({url,options});
+  if(String(url).includes('/amazon-context?'))return Response.json({contexts:{B000000001:{myPrice:99,lastSalePrice:60,myQuantity:7,myPipelineQuantity:2,myPurchasedQuantity:2,myReceivedQuantity:0,myOutboundQuantity:0,lastSoldAt:'2026-12-19T12:00:00Z',unitsSold90d:2,unitsSold120d:5,unitsSold365d:9}}});
+  return Response.json([row]);
+};
+globalThis.window = {location:{search:""},setTimeout,clearTimeout,addEventListener:(k,v)=>listeners.set(k,v),
   removeEventListener:(k,v)=>{if(listeners.get(k)===v)listeners.delete(k);}};
 const same = (a,b) => a && b && a.length===b.length && a.every((v,i)=>Object.is(v,b[i]));
 const hooks = {
@@ -70,7 +74,14 @@ assert(asin);asin.props.onChange({target:{value:"UNSAVED"}});render();
 button("Cancel").props.onClick();render();
 nodes().find(n=>n.type==="tr"&&n.props.onClick).props.onClick();render();
 assert.equal(nodes().find(n=>n.type==="input"&&n.props.placeholder==="ASIN").props.value,"");
+nodes().find(n=>n.type==="input"&&n.props.placeholder==="ASIN").props.onChange({target:{value:'B000000001'}});
+render();
+nodes().find(n=>n.type==="input"&&n.props.inputMode==="decimal").props.onChange({target:{value:'47.50'}});
+render();await new Promise(r=>setTimeout(r,350));render();
+assert.equal(nodes().find(n=>n.type?.name==='ReceivingAmazonContext').props.context.myPrice,99,'Loaded references reach the dialog');
+assert.equal(nodes().find(n=>n.type==="input"&&n.props.inputMode==="decimal").props.value,'47.50','Arriving Amazon references must not overwrite the operator sell price');
+button("Cancel").props.onClick();render();assert(!hasDetail());
 assert(!requests.some(r=>r.options?.method==="POST"),"Dismissal must never persist receiving data");
-console.log("Receiving dismissal regression passed: Cancel, X, Escape, delayed scan, explicit reopen, draft discard, zero writes.");
+console.log("Receiving dismissal regression passed: Cancel, X, Escape, delayed scan, explicit reopen, draft discard, reference arrival preserves entered sell price, zero writes.");
 
 

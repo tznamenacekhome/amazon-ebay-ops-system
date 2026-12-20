@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { LastSoldDetails, MyPriceDetails } from "../components/AmazonItemContext";
 import {
   Ban,
   Check,
@@ -645,18 +646,7 @@ function ReplenishmentTable({
                     <CostCell row={row} />
                   </td>
                   <td className="px-2 py-2 whitespace-nowrap">
-                    <div className="font-medium">{money(row.lastSalePrice)}</div>
-                    <div className="text-xs text-slate-500">{dateOnly(row.lastSoldAt)}</div>
-                    <div className="mt-1 text-[11px] leading-tight text-slate-500">
-                      <span>{row.unitsSold90d ?? 0}</span>
-                      <span className="text-slate-400"> / </span>
-                      <span>{row.unitsSold120d ?? 0}</span>
-                      <span className="text-slate-400"> / </span>
-                      <span>{row.unitsSold365d ?? 0}</span>
-                    </div>
-                    <div className="text-[10px] uppercase leading-tight text-slate-400">
-                      90 / 120 / 365
-                    </div>
+                    <LastSoldDetails context={row} />
                   </td>
                   <td className="px-2 py-2 whitespace-nowrap">
                     <div className="font-medium">{money(row.keepaAvg90Price)}</div>
@@ -674,17 +664,7 @@ function ReplenishmentTable({
                     <div className="text-xs text-slate-500">{row.keepaCurrentPriceLabel ?? "--"}</div>
                   </td>
                   <td className="px-2 py-2 whitespace-nowrap">
-                    <div className="font-medium text-slate-900">{money(row.myPrice)}</div>
-                    {row.myQuantity > 0 ? (
-                      <div className="text-xs text-slate-500">{row.myQuantity} in stock</div>
-                    ) : (
-                      <div className="text-xs text-slate-400">not in stock</div>
-                    )}
-                    {row.myPipelineQuantity > 0 ? (
-                      <div className="text-xs font-medium text-blue-700" title={myPipelineTitle(row)}>
-                        +{row.myPipelineQuantity} pipeline
-                      </div>
-                    ) : null}
+                    <MyPriceDetails context={row} />
                   </td>
                   <td className="px-2 py-2 whitespace-nowrap">
                     <div className={
@@ -2446,14 +2426,6 @@ function quotaReserve(run?: CoverageDailyRun | null) {
 
 function money(value: number | null | undefined) {
   return typeof value === "number" ? `$${value.toFixed(2)}` : "--";
-}
-
-function myPipelineTitle(row: SourcingOpportunity) {
-  return [
-    row.myPurchasedQuantity > 0 ? `${row.myPurchasedQuantity} purchased/not received` : null,
-    row.myReceivedQuantity > 0 ? `${row.myReceivedQuantity} received/not sent` : null,
-    row.myOutboundQuantity > 0 ? `${row.myOutboundQuantity} outbound to Amazon` : null,
-  ].filter(Boolean).join("; ");
 }
 
 function originalCurrencyCostLabel(row: SourcingOpportunity) {

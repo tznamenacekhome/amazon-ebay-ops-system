@@ -45,6 +45,8 @@ const db={rpc:async()=>({data:reviews,error:null}),from(table){
 }};
 const modules=new Map();function load(file){file=resolve(file);if(modules.has(file))return modules.get(file);const out={};modules.set(file,out);new Function('require','exports',ts.transpileModule(readFileSync(file,'utf8')+(file.endsWith('route.ts')?'\nexport {persistedExclusionReason,persistedDecisionTrace};':''),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(name=>{
  if(name==='next/server')return {NextResponse:{json:(body,init)=>({body,json:async()=>body,ok:!init?.status||init.status<400,status:init?.status??200,headers:new Headers()})}};
+ if(name==='server-only')return {};
+ if(name.endsWith('/_server'))return {createServerSupabaseClient:()=>db};
  if(name.endsWith('/_supabase')||name==='./_supabase')return {supabase:db,toNumber:(v,d=0)=>Number.isFinite(Number(v))?Number(v):d};
  // Exercise actual list building without the independent server-cache layer.
  if(name==='../readCache')return {cachedSourcingList:async(_key,_fresh,build)=>({body:await build(),hit:false})};

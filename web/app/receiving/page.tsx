@@ -8,6 +8,8 @@ import { mutationHeaders } from "../mutationHeaders";
 import { ReceivingMetrics } from "./ReceivingMetrics";
 import { receivingRequest } from "./receivingRequest";
 import { ReceivingCoverImages } from "./ReceivingCoverImages";
+import { ReceivingAmazonContext } from "./ReceivingAmazonContext";
+import { useReceivingAmazonContext } from "./useReceivingAmazonContext";
 
 import type { PurchaseRow } from "../purchases/types";
 import {
@@ -313,6 +315,8 @@ export default function ReceivingPage() {
 
     return matchedRows.length ? matchedRows : [selectedRow];
   }, [searchableRows, selectedRow]);
+
+  const amazonContext = useReceivingAmazonContext(detailRows.map(row => drafts[receivingRowKey(row)]?.asin ?? row.asin ?? ""));
 
   const expectedCopyCount = useMemo(
     () =>
@@ -1056,6 +1060,14 @@ export default function ReceivingPage() {
                             {formatMoney(row.unit_cost)}
                           </div>
                         </div>
+
+                        <ReceivingAmazonContext
+                          context={amazonContext.contexts[draft.asin.trim().toUpperCase()]}
+                          loading={/^[A-Z0-9]{10}$/.test(draft.asin.trim().toUpperCase()) && amazonContext.loading}
+                          error={/^[A-Z0-9]{10}$/.test(draft.asin.trim().toUpperCase()) ? amazonContext.error : null}
+                          validAsin={/^[A-Z0-9]{10}$/.test(draft.asin.trim().toUpperCase())}
+                          retry={amazonContext.retry}
+                        />
 
                         <div className="sm:col-span-3">
                           <div className="mb-2 text-sm font-medium uppercase tracking-wide text-slate-500">Image Clues</div>
