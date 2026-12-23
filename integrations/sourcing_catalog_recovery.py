@@ -299,6 +299,18 @@ def run_chunk(args, db, settings, token, seeds):
                 completed.append(seed['seed_id'])
         except (EbayRateLimitedError,EbayTransientError) as error:
             error.context.update(asin=seed['asin'],cycle_item_id=cid)
+            # Discovery can pause before any listing checkpoint exists. Persist
+            # its deadline on the cycle item too; listing retries alone cannot
+            # make that unfinished search eligible for the next invocation.
+            retry = now() + dt.timedelta(minutes=5)
+            if error.retry_at:
+                retry = max(retry, dt.datetime.fromisoformat(error.retry_at.replace('Z', '+00:00')))
+            error.retry_at = retry.isoformat()
+            db.table('sourcing_coverage_cycle_items').update({
+                'next_retry_at':error.retry_at,
+                'last_error':json.dumps(error.diagnostic())[:2000],
+                'last_ebay_checked_at':now().isoformat(),
+                'updated_at':now().isoformat()}).eq('cycle_item_id',cid).execute()
             search.add_metrics(metrics,error.metrics)
             diagnostics.append(error.diagnostic())
             if error.reason=='enrichment_headroom':

@@ -569,7 +569,7 @@ def fetch_pending_cycle_items(supabase, cycle_id: str, limit: int) -> list[dict[
         supabase.table("sourcing_coverage_cycle_items")
         .select("*")
         .eq("coverage_cycle_id", cycle_id)
-        .or_(f"processing_status.in.(pending,retryable_failed),and(processing_status.eq.paused,next_retry_at.lte.{now_iso()})")
+        .or_(f"processing_status.in.(pending,retryable_failed),and(processing_status.eq.paused,next_retry_at.lte.{now_iso()}),and(processing_status.eq.paused,next_retry_at.is.null,discovery_completed_at.is.null)")
         .order("queue_position")
         .limit(limit)
         .execute()
