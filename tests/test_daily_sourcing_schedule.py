@@ -48,14 +48,15 @@ class DailySourcingScheduleTests(unittest.TestCase):
             with patch('sys.argv',['discovery']),patch.object(discovery,'get_supabase_client',return_value=db),patch.object(discovery.subprocess,'run'):
                 with self.assertRaisesRegex(RuntimeError,'terminal receipt'):discovery.main()
 
-    def test_review_exceptions_do_not_block_normal_next_pass_when_capacity_remains(self):
-        db=self.database('partial','cycle_completed')
-        with patch('sys.argv',['discovery']),patch.object(discovery,'get_supabase_client',return_value=db),\
-             patch.object(discovery.subprocess,'run') as child,patch.object(discovery,'fetch_browse_quota'),\
-             patch.object(discovery,'browse_call_budget',side_effect=[100,0]),patch.object(discovery,'pending_import_reserve',return_value=0):
-            self.assertEqual(discovery.main(),0)
-        self.assertEqual(child.call_count,2)
-        self.assertNotEqual(child.call_args_list[0].args[0][-1],child.call_args_list[1].args[0][-1])
+    def test_completed_catalog_does_not_repeat_even_with_quota_and_listing_exceptions(self):
+        for status in ('completed','partial'):
+            with self.subTest(status=status):
+                db=self.database(status,'cycle_completed')
+                with patch('sys.argv',['discovery']),patch.object(discovery,'get_supabase_client',return_value=db),\
+                     patch.object(discovery.subprocess,'run') as child,patch.object(discovery,'fetch_browse_quota') as quota:
+                    self.assertEqual(discovery.main(),0)
+                child.assert_called_once()
+                quota.assert_not_called()
 
     def test_production_group_does_not_skip_weekends(self):
         job = next(job for job in run_all_syncs.JOBS if job.name == "Daily catalog sourcing")

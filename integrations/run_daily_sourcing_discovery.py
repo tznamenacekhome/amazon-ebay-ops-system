@@ -42,6 +42,12 @@ def main() -> int:
                    .eq('sourcing_run_id', run_id).single().execute().data)
         if not receipt or receipt.get('status') not in {'completed','partial'}:
             raise RuntimeError('Catalog child did not persist a valid terminal receipt')
+        if receipt.get('stop_reason') == 'cycle_completed':
+            # The catalog runner already rolls through further cycles, excluding
+            # games searched/attempted in this invocation. A fresh invocation
+            # forgets that set and needlessly searches the entire catalog again.
+            print('Catalog discovery coverage finished; retaining listing exceptions without repeating the catalog.',flush=True)
+            return 0
         if receipt.get('stop_reason') in {'ebay_rate_limited','quota_reserve_reached',
                 'unresolved_listing_work','manual_chunk_limit'}:
             print(f"Catalog pass retained as {receipt['status']}: {receipt['stop_reason']}; no immediate retry.",flush=True)
