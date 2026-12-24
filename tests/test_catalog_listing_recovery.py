@@ -25,6 +25,20 @@ def fixture():
 
 
 class RecoveryTests(unittest.TestCase):
+    def test_resolved_parent_reconciliation_preserves_reviews_retries_and_unfinished_searches(self):
+        db=FakeDB()
+        db.rows['sourcing_coverage_cycle_items']=[dict(cycle_item_id=key,asin=key,
+            coverage_cycle_id='cycle',processing_status='paused',
+            discovery_completed_at=None if key=='unfinished' else '2026-12-23T20:00:00Z')
+            for key in ('resolved','empty','review','retry','score','unfinished')]
+        db.rows['sourcing_catalog_listing_work']=[dict(cycle_item_id=key,ebay_item_id=key,
+            status=status,diagnostics={}) for key,status in
+            [('resolved','resolved'),('review','review'),('retry','pending'),('score','pending')]]
+        self.assertEqual(recovery.reconcile_resolved_cycle_items(db,'run','cycle'),2)
+        self.assertEqual([r['processing_status'] for r in db.rows['sourcing_coverage_cycle_items']],
+            ['searched','searched','paused','paused','paused','paused'])
+        self.assertEqual(recovery.reconcile_resolved_cycle_items(db,'run','cycle'),0)
+
     def test_discovery_pause_without_listing_work_saves_retry_and_resumes(self):
         for reason in ('enrichment_headroom', 'daily_quota'):
             with self.subTest(reason=reason):

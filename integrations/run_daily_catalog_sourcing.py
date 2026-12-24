@@ -163,6 +163,8 @@ def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
             max(1,min(args.seed_chunk_size, remaining_budget)) if remaining_budget is not None else args.seed_chunk_size,
         )
         if not pending:
+            from sourcing_catalog_recovery import reconcile_resolved_cycle_items
+            reconcile_resolved_cycle_items(supabase, run_id, cycle['coverage_cycle_id'])
             outstanding = refresh_cycle_metrics(supabase, cycle["coverage_cycle_id"], run_id=run_id)
             review_closed=False
             if outstanding.get("remaining_count", 0) > 0:
@@ -407,7 +409,7 @@ def recover_abandoned_searches(supabase, cycle_id):
 
 
 def daily_run_failed(stop_reason: str) -> bool:
-    return stop_reason in {"ebay_transient_error", "ebay_child_failed", "database_pressure", "scoring_chunk_failed"}
+    return stop_reason in {"ebay_transient_error", "ebay_child_failed", "database_pressure", "scoring_chunk_failed", "unresolved_listing_work"}
 
 
 def parse_args() -> argparse.Namespace:

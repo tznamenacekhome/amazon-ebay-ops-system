@@ -130,6 +130,40 @@ def acknowledge_scored(db, run, cycle_items, seed_ids, diagnostics=None):
     return set()
 
 
+def reconcile_resolved_cycle_items(db, run, cycle):
+    """Repair paused parents after all listing work was durably resolved.
+
+    A child's completed IDs precede scoring acknowledgements. The parent can
+    therefore remain paused even when those acknowledgements resolve its last
+    listing. Preserve every actual review, retry and unacknowledged score.
+    """
+    rows=[]
+    for offset in range(0, 20000, 1000):
+        batch=(db.table('sourcing_coverage_cycle_items')
+            .select('cycle_item_id,discovery_completed_at')
+            .eq('coverage_cycle_id',cycle).eq('processing_status','paused')
+            .order('cycle_item_id').range(offset,offset+999).execute().data or [])
+        rows.extend(batch)
+        if len(batch)<1000:
+            break
+    else:
+        raise RuntimeError('Paused cycle reconciliation exceeded its bound')
+    repaired=0
+    for item in rows:
+        if not item.get('discovery_completed_at'):
+            continue
+        if not db.rpc('catalog_executor_lease',{'p_owner':run,'p_action':'renew'}).execute().data:
+            raise RuntimeError('Catalog executor lease lost')
+        if listing_work(db,item['cycle_item_id'],outstanding=True):
+            continue
+        db.table('sourcing_coverage_cycle_items').update({'processing_status':'searched',
+            'next_retry_at':None,'last_error':None,'updated_at':now().isoformat()})\
+            .eq('coverage_cycle_id',cycle).eq('cycle_item_id',item['cycle_item_id'])\
+            .eq('processing_status','paused').execute()
+        repaired+=1
+    return repaired
+
+
 def run_chunk(args, db, settings, token, seeds):
     # Importing evaluator functions is safe: provider exception identity lives in
     # ebay_provider_errors, never in this executable module's identity.

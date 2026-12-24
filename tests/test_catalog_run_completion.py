@@ -35,8 +35,8 @@ class CatalogCompletionTests(unittest.TestCase):
         self.assertEqual(payload['status'],'partial')
         self.assertIsNotNone(payload['error_message'])
 
-    def test_expected_unresolved_stop_is_partial_not_a_failed_process(self):
-        self.assertFalse(daily_run_failed('unresolved_listing_work'))
+    def test_blocked_coverage_is_not_reported_as_a_successful_scheduler_process(self):
+        self.assertTrue(daily_run_failed('unresolved_listing_work'))
     def test_bucket_counts_include_second_page_and_inflight(self):
         import run_daily_catalog_sourcing as catalog
         db=MagicMock();q=db.table.return_value
