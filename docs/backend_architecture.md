@@ -1,11 +1,25 @@
 # Backend Architecture
 
+## December 24 export and local-disposition release
+
+Server-owned `amazonSkuIdentity.ts` resolves FBA/MF export identities and checks
+exact proposed SKUs against known marketplace listings/offers. Ambiguous MF
+derivation uses bounded exact-SKU imported-sales reads, with at most four in
+parallel. The selected-export preview and batch-save routes use the same
+resolvers/validation; frozen re-exports bypass regeneration.
+
+The authenticated Order Problems action calls service-role-only
+`mbop_keep_problem_item_for_ebay`, which rechecks local eligibility under locks
+and atomically records the item disposition and operator history. Receiving
+preserves backend marketplace values. No scheduler or Amazon API write is
+added. See [release receipt](aws/RELEASE_2026-12-24_REMAINING_WORKFLOWS.md).
+
 ## ZFI Buying backend contract (2026-09-07)
 
 public.zfi_ebay_purchase_facts aggregates item quantities/current costs at logical eBay-order grain. Fixed server routes under /api/integrations/zfi/buying provide bounded reads and purchase-ingestion request/status through the existing ECS launcher. API and updated scheduled workers share an atomic database reservation. Implementation is local; activation requires migration and coordinated worker rollout, with cadence unchanged. [Details](ZFI_BUYING_INTEGRATION.md).
 
 
-Last updated: 2026-08-30
+Last updated: 2026-12-24
 
 ## Wholesale Supplier History
 

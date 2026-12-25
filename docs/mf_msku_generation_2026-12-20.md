@@ -33,7 +33,7 @@ characters overall). For example, B07FYN3JDL/New yields `MF-7855415050`.
 The cap applies only to this numeric branch; existing MF and FBA-derived values
 are not shortened. Repeated identical inputs produce the same fallback.
 
-The numeric helper is now shared with the pending
+The numeric helper is now shared with the accompanying
 [FBA export identifier creation](fba_msku_generation_2026-12-20.md). Only the
 prefix differs for an FBA numeric identifier; the MF numeric results are unchanged.
 

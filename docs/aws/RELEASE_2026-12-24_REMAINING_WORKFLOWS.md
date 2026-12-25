@@ -40,7 +40,7 @@ InventoryLab export, listing batch/form, eBay disposition and Receiving
 dismissal. The separate Order Problems item-scope regression passed.
 All six isolated PostgreSQL transaction tests passed, including rollback,
 retries, protected history, receipt preservation and role access. TypeScript
-`tsc --noEmit` passed. Docker production build remains part of deployment.
+`tsc --noEmit` passed. Docker production build and its Next.js type check passed.
 
 Authenticated browser verification is currently blocked: both the native
 computer-use helper and CUA report `failed to start helper: The system cannot
@@ -50,5 +50,27 @@ independently, but do not establish authenticated screen behavior.
 
 ## Deployment receipt
 
-Pending execution. This section must be updated with the migration readback,
-exact source/image/task identity and observed rollout result after deployment.
+Migration applied through the documented linked push after the exact SQL was
+committed as `e5d58aa`. Post-push migration list matches completely. The CLI
+reported a pg-delta catalog-cache certificate-file warning after successful
+application; independent readback confirmed the function is security invoker,
+service-role executable and not executable by anon/authenticated. No migration
+repair or direct-schema workaround was used.
+
+Application features: `e5d58aa`; deployment-helper fixes: `e27afec`, `eea7b4e`.
+Deployed source: `eea7b4e54eeb`; web revision270. Immutable image:
+`sha256:d353b54e19d826ce4a9ed3832cc05c4df69a6196f16ce02f5f9a181058799d04`.
+The helper now accepts an isolated Docker config and preauthenticated login
+bypass, and stops on build/tag/push errors. Standard Windows credential login
+failed; a short-lived auth file supplied the ECR token without logging it.
+The file was removed in `finally` after deployment. Existing user Docker
+credentials were not changed. The successful rollout command used
+`-DockerConfig <temporary-directory> -SkipRegistryLogin -NoWait`.
+
+Readback confirms cloud/local flags true/false and preserved sourcing210,
+receipt206 and ZFI195 pins. Final ECS readback reports revision270 as the sole
+PRIMARY/COMPLETED deployment with one running task. Its exact image digest
+matches the release above and the new target passed ALB health checks. The
+previous task has been retired. Focused ESLint also passed for all seven
+changed server/helper/drawer modules checked. Authenticated screen behavior
+remains unverified because of the helper failure described above.

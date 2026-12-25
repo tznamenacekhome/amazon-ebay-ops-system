@@ -1,5 +1,17 @@
 # KNOWN_ISSUES.md
 
+## Remaining workflow release limits (2026-12-24)
+
+The combined FBA/MF generation and local eBay-disposition release has passing
+targeted tests and a reconciled additive migration. Authenticated production
+screen verification is blocked by the unavailable computer-use helper
+(`os error 3`). See the [release receipt](docs/aws/RELEASE_2026-12-24_REMAINING_WORKFLOWS.md).
+Export identifiers use known-listing collision checks, not a global reservation
+ledger. Existing saved CSVs retain their original identifiers, including blanks.
+GOFO automatic standalone tracking remains unresolved; the committed
+[investigation](docs/gofo_tracking_investigation_2026-12-21.md) documents the
+already-applied manual correction and provider-configuration follow-up.
+
 ## Sourcing follow-up limits (2026-12-24)
 
 - The missing-retry, redundant outer-pass and resolved-paused-parent failures

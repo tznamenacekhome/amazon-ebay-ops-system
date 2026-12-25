@@ -1,8 +1,21 @@
 # CURRENT_STATE.md
 
+## Remaining workflow release (2026-12-24)
+
+FBA/MF exports now generate bounded, repeatable identifiers when no reusable
+method-scoped identity exists, validate known listing collisions, and preserve
+frozen CSVs. MF derivation can use a unique latest shipped FBA sale; FBA
+ambiguities still require review. The new local Return Needed disposition
+selects eBay and returns an item to Receiving without verifying receipt.
+Receiving respects a saved eBay destination. The additive service-role-only
+function migration is applied and the shared ledger reconciled.
+See the [deployment receipt](docs/aws/RELEASE_2026-12-24_REMAINING_WORKFLOWS.md)
+for exact live release identity and verification limits. The GOFO correction
+was already applied; its committed SQL is audit evidence, not a new backfill.
+
 ## Sourcing options and recovery release (2026-12-24)
 
-Last verified release: web269 and sourcing worker210, source `e12f245738e0`.
+Sourcing feature checkpoint: web269 and worker210, source `e12f245738e0`.
 All qualifying eBay listing/variation options are retained and grouped by ASIN,
 including after sorting. ASIN-level compaction is retired. Catalog and saved
 Flipmine recovery schedules, plus manual sourcing/Flipmine launches, use worker210.

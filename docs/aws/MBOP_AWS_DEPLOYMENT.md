@@ -1,12 +1,21 @@
 # MBOP AWS Deployment
 
-Last updated: 2026-12-24 (sourcing options and recovery release checkpoint)
+Last updated: 2026-12-24 (remaining workflow release checkpoint)
 
 This document records the AWS production state for MBOP as inspected from AWS
 CLI. Live AWS state remains the highest authority; run
 `scripts/aws-web-status.ps1` before making deploy decisions.
 
-## Latest verified sourcing release — December 24, 2026
+## Latest workflow deployment — December 24, 2026
+
+Web270 serves source `eea7b4e54eeb`, including FBA/MF export identifier generation,
+the local eBay return disposition and Receiving destination preservation. The
+additive migration is applied and the complete shared ledger reconciled.
+Sourcing210, receipt206 and ZFI195 pins are preserved; no scheduler image or
+schedule change was needed. See the [release receipt](RELEASE_2026-12-24_REMAINING_WORKFLOWS.md)
+for observed ECS rollout status and authenticated-browser verification limits.
+
+## Verified sourcing feature checkpoint — December 24, 2026
 
 Web269 and scheduler210 serve source `e12f245738e0`. Web269 was verified as
 the sole PRIMARY/COMPLETED deployment with one running task. Authenticated
@@ -91,10 +100,10 @@ Web repository:
 Current web task image:
 
 ```text
-297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-web@sha256:c29914e75c1ad096ebd1e0641d07e9d27b60818365f5f375addb9321e4dcf234
+297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-web@sha256:d353b54e19d826ce4a9ed3832cc05c4df69a6196f16ce02f5f9a181058799d04
 ```
 
-Tag `web-e12f245738e0` identifies this December 24 web image.
+Tag `web-eea7b4e54eeb` identifies this December 24 web image.
 
 Scheduler repository:
 

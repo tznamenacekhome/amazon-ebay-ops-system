@@ -1,6 +1,23 @@
 # Business Rules
 
-Last updated: 2026-09-05
+## December 24 export and return-disposition rules
+
+- Selected FBA/MF exports reuse compatible marketplace/method/condition SKUs
+  before generating identifiers. Numeric fallbacks use `FBA-` or `MF-` plus up
+  to ten digits. An unresolved FBA mapping requires review; MF derivation may
+  choose the uniquely most recently sold FBA SKU as a prefix source. Validate
+  known cross-ASIN/method/condition collisions before persisting a new export.
+  Saved CSVs and allocation snapshots remain immutable on re-export.
+- An explicit local Return Needed disposition may keep the selected item for
+  eBay resale. External cases, returns, refunds and replacements block this
+  path. It closes the local episode with audit history, selects eBay and sends
+  the item to Receiving. It preserves cost, quantity and receipt evidence;
+  receipt still requires separate verification. Receiving preserves the saved
+  eBay destination. Installing the function does not choose a disposition.
+
+See [release and verification](aws/RELEASE_2026-12-24_REMAINING_WORKFLOWS.md).
+
+Last updated: 2026-12-24
 
 ## Cost And Reporting
 

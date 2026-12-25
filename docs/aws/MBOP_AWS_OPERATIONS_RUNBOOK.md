@@ -1,5 +1,17 @@
 # MBOP AWS Operations Runbook
 
+## Docker credential-helper failure during deployment
+
+If ECR login fails with `error storing credentials` / `The stub received bad
+data`, the deployment script supports an explicit temporary `-DockerConfig`
+directory. Docker may still auto-select a native credential store at login;
+for that case use `-SkipRegistryLogin` only with an explicitly prepared,
+short-lived ECR auth file in that directory. Never print the token or commit
+the auth file, and remove it in a `finally` block. Normal deployment keeps the
+default login behavior. Build, tag and push failures now stop deployment.
+Omit scheduler override arguments when preserving independent sourcing,
+receipt and ZFI pins. See the [December 24 receipt](RELEASE_2026-12-24_REMAINING_WORKFLOWS.md).
+
 Last updated: 2026-12-24 (sourcing coverage and listing-option recovery)
 
 ## Sourcing stopped early or restored listings are absent

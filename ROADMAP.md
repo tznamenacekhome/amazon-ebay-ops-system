@@ -1,5 +1,14 @@
 # ROADMAP.md
 
+## Remaining workflow release (2026-12-24)
+
+Implemented and covered by focused tests: FBA/MF export identifier generation,
+known-listing collision validation, local Return Needed disposition to eBay,
+and preservation of Receiving's saved marketplace. The additive migration is
+applied. Follow up authenticated hosted verification once the browser helper
+is available. GOFO third-party-label tracking remains a separately documented
+integration task. See the [release receipt](docs/aws/RELEASE_2026-12-24_REMAINING_WORKFLOWS.md).
+
 ## Sourcing listing-option presentation (2026-12-24)
 
 Completed: all qualifying eBay options retained per ASIN, variation-safe exact

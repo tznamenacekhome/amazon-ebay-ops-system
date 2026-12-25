@@ -1,6 +1,14 @@
 # Database Schema Overview
 
-Last updated: 2026-07-15
+December 24, 2026: migration `20261221213944_mbop_keep_problem_item_for_ebay.sql`
+adds `public.mbop_keep_problem_item_for_ebay(uuid,text)`, a service-role-only,
+security-invoker transaction for local return disposition. It atomically updates
+the selected purchase item, local problem episode, unverified return links and
+operator event while preserving cost, quantity and receipt evidence. No new
+table or automatic item disposition is introduced. See the
+[release receipt](aws/RELEASE_2026-12-24_REMAINING_WORKFLOWS.md).
+
+Last updated: 2026-12-24
 
 This document is a high-level map of MBOP's schema. SQL migrations remain the source of exact column definitions.
 

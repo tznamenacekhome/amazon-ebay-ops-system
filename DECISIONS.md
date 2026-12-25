@@ -1,5 +1,20 @@
 # DECISIONS.md
 
+## Export identifiers and local eBay disposition (2026-12-24)
+
+Generate export identifiers only for selected exports, after method-scoped
+reuse rules. Preserve saved CSVs and allocation identities. Reject known
+cross-ASIN, condition and method collisions before saving. MF may derive a new
+MF-prefixed identifier from FBA evidence; it never assigns the FBA identity as
+an MF listing. Generated numeric suffixes contain at most ten digits.
+
+An explicit local Return Needed action may retain the selected item for eBay
+resale. The transaction preserves cost/receipt evidence, closes the local
+episode with audit history and returns it to Receiving with eBay selected.
+External returns, refunds and replacements remain protected. Installing the
+function does not itself make an operator decision. See the
+[release receipt](docs/aws/RELEASE_2026-12-24_REMAINING_WORKFLOWS.md).
+
 ## Show all qualifying sourcing listing options (2026-12-24)
 
 Retain every distinct eBay listing/variation that passes matching and business
