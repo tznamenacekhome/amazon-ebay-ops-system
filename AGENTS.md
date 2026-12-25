@@ -302,6 +302,13 @@ ZFI boundary:
 
 ## Matching Engine Rule
 
+Sourcing presentation policy:
+- Show every distinct eBay listing/variation that passes matching and business rules.
+- Group listing options by ASIN and preserve those groups when sorting.
+- Never dismiss or suppress a listing solely because another listing shares its ASIN.
+- Collapse only duplicate evaluations of the same ASIN/eBay listing/variation.
+- Preserve operator dismissals, holds, purchase decisions, and eligibility rules.
+
 Video games are platform-specific.
 
 Never auto-match across systems.

@@ -1,4 +1,5 @@
 import { fetchAmazonItemContextByAsin } from "../../_amazonItemContext";
+import { groupByAsinPriority } from "../../../../lib/sourcingAsinGroups";
 import { NextRequest, NextResponse } from "next/server";
 import { supabase, toNumber } from "../_supabase";
 import { cachedSourcingList } from "../readCache";
@@ -244,6 +245,7 @@ async function getOpportunities(request: NextRequest) {
   const inventoryFilter = parseInventoryFilter(searchParams.get("inventoryFilter"));
   const queryText = (searchParams.get("q") ?? "").trim();
   const limit = Math.min(toNumber(searchParams.get("limit"), 100), 250);
+  const offset = Math.max(0, Math.floor(toNumber(searchParams.get("offset"), 0)));
   const queryLimit = Math.min(Math.max(limit * 20, 1000), 5000);
   const since = new Date(Date.now() - 7 * 86400_000).toISOString();
   const [coverageCycles, flipmineBatches] = scope === "closest_excluded"
@@ -420,7 +422,7 @@ async function getOpportunities(request: NextRequest) {
   // Counts describe the whole run, independent of search/reason/inventory filters.
   if (countOnly && scope === "closest_excluded") {
     const countRows = eligibleRows.filter(row => !(row.status === "open" && row.sourcing_ebay_candidates?.listing_status === "ended"))
-      .map(row => ({ opportunityId: row.opportunity_id, score: row.score, status: row.status, createdAt: row.created_at,
+      .map(row => ({ asin: row.asin, opportunityId: row.opportunity_id, score: row.score, status: row.status, createdAt: row.created_at,
         ebayItemId: row.sourcing_ebay_candidates?.ebay_item_id ?? null,
         ebayLegacyItemId: row.sourcing_ebay_candidates?.ebay_legacy_item_id ?? legacyEbayItemId(row.sourcing_ebay_candidates?.ebay_item_id),
         ebayUrl: opportunityEbayListingUrl(row) }));
@@ -490,7 +492,7 @@ async function getOpportunities(request: NextRequest) {
         sellerSku: row.sourcing_seed_asins?.seller_sku ?? null,
         sourceMode: row.sourcing_seed_asins?.source_mode ?? null,
         sourceTags: row.sourcing_ebay_candidates?.source_tags ?? [],
-        amazonUrl: `https://www.amazon.com/dp/${row.asin}`,
+        amazonUrl: `https://www.amazon.com/dp/${row.asin}?plpRedirect=mhFallback&ref=clp_hp_h_pc&th=1`,
         ebayItemId: row.sourcing_ebay_candidates?.ebay_item_id ?? null,
         ebayLegacyItemId:
           row.sourcing_ebay_candidates?.ebay_legacy_item_id ??
@@ -592,7 +594,7 @@ async function getOpportunities(request: NextRequest) {
   }
   const excluded = scope === "closest_excluded" ? filterExclusions(allSortedRows, searchParams.get("exclusionReason") ?? "all") : null;
   const sortedRows = excluded?.rows ?? allSortedRows;
-  const opportunities = sortedRows.slice(0, limit);
+  const opportunities = sortedRows.slice(offset, offset + limit);
   // Large descriptions/aspects are only needed by the visible rows' review panels.
   // Keep qualification, ordering, deduplication and summary over the entire result set.
   const eligibleById = new Map(eligibleRows.map(row => [row.opportunity_id, row]));
@@ -649,6 +651,7 @@ async function getOpportunities(request: NextRequest) {
     ...(excluded ? { exclusionOptions: excluded.options } : {}),
     ...(scope === "closest_excluded" ? { coverageCycles, flipmineBatches, exclusionFunnel, selectedCoverageCycleId: selectedCoverageCycle?.coverageCycleId ?? null } : {}),
     opportunities,
+    nextOffset: offset + opportunities.length < sortedRows.length ? offset + opportunities.length : null,
     businessSuppressions: businessMode ? [...activeSuppressionByAsin.values()].filter(hold=>!queryText||hold.asin?.toLowerCase().includes(queryText.toLowerCase())) : [],
     batch: latestBatch,
   });
@@ -1670,20 +1673,6 @@ function roundPercent(value: number) {
   return Math.round(value * 10) / 10;
 }
 
-function groupByAsinPriority<T extends { asin: string }>(rows: T[]) {
-  const grouped = new Map<string, T[]>();
-  const asinOrder: string[] = [];
-  for (const row of rows) {
-    const key = row.asin || "";
-    if (!grouped.has(key)) {
-      grouped.set(key, []);
-      asinOrder.push(key);
-    }
-    grouped.get(key)?.push(row);
-  }
-  return asinOrder.flatMap((asin) => grouped.get(asin) ?? []);
-}
-
 function opportunityEbayListingUrl(row: OpportunityRow): string | null {
   const candidate = row.sourcing_ebay_candidates;
   let savedListing: { itemId: string; suffix: string } | null = null;
@@ -1720,6 +1709,7 @@ function opportunityEbayListingUrl(row: OpportunityRow): string | null {
 
 function dedupeExactEbayListings<
   T extends {
+    asin: string;
     ebayItemId: string | null;
     ebayLegacyItemId: string | null;
     ebayUrl: string | null;
@@ -1732,12 +1722,13 @@ function dedupeExactEbayListings<
   const unkeyedRows: T[] = [];
 
   for (const row of rows) {
-    const key = ebayListingDedupeKey(row);
-    if (!key) {
+    const listingKey = ebayListingDedupeKey(row);
+    if (!listingKey) {
       unkeyedRows.push(row);
       continue;
     }
 
+    const key = `${row.asin.trim().toUpperCase()}|${listingKey}`;
     const current = keyedRows.get(key);
     if (!current || isBetterOpportunityRow(row, current)) {
       keyedRows.set(key, row);
@@ -1752,8 +1743,16 @@ function ebayListingDedupeKey(row: {
   ebayLegacyItemId: string | null;
   ebayUrl: string | null;
 }) {
+  const browse = /^v1\|(\d+)\|(\d+)$/.exec(row.ebayItemId?.trim() ?? "");
+  if (browse) return `listing:${browse[1]}|${browse[2]}`;
+  try {
+    const url = new URL(row.ebayUrl ?? "");
+    const variation = url.searchParams.get("var");
+    const item = /\/itm\/(?:[^/]+\/)?(\d+)/.exec(url.pathname)?.[1];
+    if (item && variation && /^\d+$/.test(variation)) return `listing:${item}|${variation}`;
+  } catch { /* Stored IDs can still identify this listing. */ }
   const legacyId = row.ebayLegacyItemId ?? legacyEbayItemId(row.ebayItemId);
-  if (legacyId) return `legacy:${legacyId}`;
+  if (legacyId) return `listing:${legacyId}|0`;
 
   const itemId = normalizeKeyPart(row.ebayItemId);
   if (itemId) return `item:${itemId}`;

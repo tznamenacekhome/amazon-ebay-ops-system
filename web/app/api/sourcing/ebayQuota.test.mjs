@@ -32,13 +32,15 @@ resource.blocked_until=null;resource.reset_at='2000-01-01T08:00:00Z';
 result=await out.ebayQuotaOverview();assert.equal(result.resources[0].status,'Needs quota refresh');
 assert.equal(result.resources[0].catalogAvailable,null);
 
-// Existing Buy List deduplication must retain only one actionable listing even
-// when the backend preserves several ASIN proposals for that same listing.
+// Collapse repeated evaluations only within the same ASIN/listing/variation.
 const route=readFileSync(new URL('./opportunities/route.ts',import.meta.url),'utf8');
 const start=route.indexOf('function dedupeExactEbayListings');
 const functions=route.slice(start,route.indexOf('function mergeFlags',start));
 const compiled=ts.transpileModule(functions,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const dedupe=new Function(compiled+';return dedupeExactEbayListings;')();
 const base={ebayItemId:'v1|123456789012|0',ebayLegacyItemId:'123456789012',ebayUrl:null,status:'open',createdAt:'2026-11-23'};
-assert.equal(dedupe([{...base,asin:'B000000001',score:70},{...base,asin:'B000000002',score:90}]).length,1);
-console.log('Shared Trading quota display, delayed counters, reset/pause state and competing-ASIN Buy List deduplication passed');
+assert.equal(dedupe([{...base,asin:'B000000001',score:70},{...base,asin:'B000000002',score:90}]).length,2);
+assert.equal(dedupe([{...base,asin:'B000000001',score:70},{...base,asin:'B000000001',score:90}]).length,1);
+assert.equal(dedupe([{...base,asin:'B000000001',score:70},{...base,asin:'B000000001',score:90,ebayItemId:'v1|123456789012|1'}]).length,2);
+assert.equal(dedupe([{...base,asin:'B000000001',score:70},{...base,asin:'B000000001',score:90,ebayItemId:'123456789012'}]).length,1);
+console.log('Quota display and ASIN/listing/variation-scoped deduplication passed');

@@ -16,7 +16,6 @@ from matching_intelligence import build_listing_snapshot
 from sourcing_match_rules import evaluate_static_match_rules, meaningful_title_tokens, resolve_seed_system
 from system_detection import detect_system_from_title, normalize_system
 from title_cleaning import clean_marketplace_title_for_search
-from cleanup_sourcing_duplicate_asin_opportunities import enforce_one_open_opportunity_per_asin
 from sourcing_automatic_actions import (is_duplicate_compaction, automatically_dismissed,
                                       is_wholesale_seed_cleanup, independent_catalog_provenance)
 from sourcing_declined_offers import fetch_declines, is_suppressed
@@ -56,7 +55,6 @@ def main() -> int:
 
     if args.update_existing:
         updated, inserted = upsert_opportunities(supabase, args.run_id, rows)
-        duplicate_cleanup = enforce_one_open_opportunity_per_asin(supabase)
         snapshots = snapshot_new_opportunities(supabase, args.run_id, seed_ids)
         supabase.table("sourcing_runs").update(
             scoring_run_update(opportunity_count(supabase, args.run_id) if seed_ids else len(rows), args.preserve_run_status,
@@ -64,7 +62,6 @@ def main() -> int:
         ).eq("sourcing_run_id", args.run_id).execute()
         print(f"Updated: {updated}")
         print(f"Inserted: {inserted}")
-        print(f"Duplicate open ASIN opportunities dismissed: {duplicate_cleanup['dismissed_duplicate_opportunities']}")
         print(f"Initial listing snapshots created: {snapshots}")
         return 0
 
@@ -73,13 +70,11 @@ def main() -> int:
         print(f"Deleted existing opportunities: {deleted}")
     for batch in chunked(rows, 250):
         supabase.table("sourcing_opportunities").insert(batch).execute()
-    duplicate_cleanup = enforce_one_open_opportunity_per_asin(supabase)
     snapshots = snapshot_new_opportunities(supabase, args.run_id, seed_ids)
     supabase.table("sourcing_runs").update(
         scoring_run_update(opportunity_count(supabase, args.run_id) if seed_ids else len(rows), args.preserve_run_status,
             sum(bool(r['matching_diagnostics_json'].get('offer_history_pending')) for r in rows))
     ).eq("sourcing_run_id", args.run_id).execute()
-    print(f"Duplicate open ASIN opportunities dismissed: {duplicate_cleanup['dismissed_duplicate_opportunities']}")
     print(f"Initial listing snapshots created: {snapshots}")
     return 0
 

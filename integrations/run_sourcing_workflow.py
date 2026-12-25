@@ -387,7 +387,10 @@ def choose_batch_opportunities(rows: list[dict[str, Any]], batched_ids: set[str]
             continue
         if not is_presentable_opportunity(row):
             continue
-        ebay_key = clean_ebay_key(row.get("ebay_item_id"))
+        listing_id = str(row.get('ebay_item_id') or '').strip().lower()
+        if listing_id.isdigit():
+            listing_id = f'v1|{listing_id}|0'
+        ebay_key = f"{str(row.get('asin') or '').upper()}|{listing_id}" if listing_id else ''
         if ebay_key and ebay_key in seen_ebay_ids:
             continue
         if ebay_key:

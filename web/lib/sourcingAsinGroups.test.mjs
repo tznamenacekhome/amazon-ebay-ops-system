@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+const source=readFileSync(new URL('./sourcingAsinGroups.ts',import.meta.url),'utf8');
+const out={};
+new Function('exports',ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(out);
+const rows=[{asin:'A',id:'a1',cost:10},{asin:'B',id:'b1',cost:15},{asin:'A',id:'a2',cost:20},{asin:'B',id:'b2',cost:5}];
+assert.deepEqual(out.groupByAsinPriority(rows).map(r=>r.id),['a1','a2','b1','b2']);
+assert.deepEqual(out.groupByAsinPriority([...rows].sort((a,b)=>a.cost-b.cost)).map(r=>r.id),['b2','b1','a1','a2']);
+assert.deepEqual(rows.map(r=>r.id),['a1','b1','a2','b2']);
+assert.equal(out.groupByAsinPriority([{asin:'a',id:1},{asin:'B',id:2},{asin:' A ',id:3}]).length,3);
+assert.deepEqual(out.groupByAsinPriority([]),[]);
+console.log('All listing options retained in contiguous ASIN groups, including after price sorting.');

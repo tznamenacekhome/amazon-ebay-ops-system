@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { groupByAsinPriority } from "../../lib/sourcingAsinGroups";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { LastSoldDetails, MyPriceDetails } from "../components/AmazonItemContext";
@@ -525,6 +526,11 @@ function ReplenishmentTable({
   const allSelected = rows.length > 0 && rows.every((row) => selectedIds.has(row.opportunityId));
   const bulkDisabled = selectedCount === 0 || actionBusyId === "bulk";
   const sortedRows = useMemo(() => sortOpportunityRows(rows, sort), [rows, sort]);
+  const asinCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const row of sortedRows) counts.set(row.asin, (counts.get(row.asin) ?? 0) + 1);
+    return counts;
+  }, [sortedRows]);
 
   function toggleSort(key: OpportunitySortKey) {
     setSort((current) => {
@@ -588,8 +594,17 @@ function ReplenishmentTable({
             ) : rows.length === 0 ? (
               <tr><td colSpan={13} className="px-3 py-8 text-center text-slate-500">No sourcing rows found for this view.</td></tr>
             ) : (
-              sortedRows.map((row) => (
-                <tr key={row.opportunityId} className="align-top hover:bg-slate-50">
+              sortedRows.map((row, index) => (
+                <Fragment key={row.opportunityId}>
+                {index === 0 || sortedRows[index - 1].asin !== row.asin ? (
+                  <tr className="border-t border-slate-300 bg-slate-100">
+                    <th colSpan={13} scope="rowgroup" className="px-3 py-1.5 text-xs font-medium text-slate-700">
+                      <a href={row.amazonUrl} target="_blank" rel="noreferrer" className="text-blue-700 hover:underline">{row.asin}</a>
+                      {" · "}{row.amazonTitle}{" · "}{asinCounts.get(row.asin)} eBay listing{asinCounts.get(row.asin) === 1 ? "" : "s"}
+                    </th>
+                  </tr>
+                ) : null}
+                <tr className="align-top hover:bg-slate-50">
                   <td className="px-2 py-2 align-middle">
                     <input
                       type="checkbox"
@@ -688,6 +703,7 @@ function ReplenishmentTable({
                     </div>
                   </td>
                 </tr>
+                </Fragment>
               ))
             )}
           </tbody>
@@ -820,7 +836,7 @@ function AsinCorrectionInput({
         className="h-6 w-28 rounded border border-slate-300 bg-white px-1.5 font-mono text-xs text-slate-700 outline-none focus:border-slate-500 disabled:bg-slate-100"
         maxLength={10}
       />
-      <Link href={`https://www.amazon.com/dp/${row.asin}`} target="_blank" className="text-xs font-medium text-blue-700 hover:underline">
+      <Link href={`https://www.amazon.com/dp/${row.asin}?plpRedirect=mhFallback&ref=clp_hp_h_pc&th=1`} target="_blank" className="text-xs font-medium text-blue-700 hover:underline">
         Open
       </Link>
     </span>
@@ -828,12 +844,12 @@ function AsinCorrectionInput({
 }
 
 function sortOpportunityRows(rows: SourcingOpportunity[], sort: OpportunitySort | null) {
-  if (!sort) return rows;
-  return [...rows].sort((left, right) => {
+  if (!sort) return groupByAsinPriority(rows);
+  return groupByAsinPriority([...rows].sort((left, right) => {
     const compared = compareOpportunitySortValue(sortValue(left, sort.key), sortValue(right, sort.key), sort.direction);
     if (compared !== 0) return compared;
     return compareOpportunitySortValue(left.createdAt, right.createdAt, "desc");
-  });
+  }));
 }
 
 function sortValue(row: SourcingOpportunity, key: OpportunitySortKey): string | number | null {

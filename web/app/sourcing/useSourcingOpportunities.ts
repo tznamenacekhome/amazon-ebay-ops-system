@@ -65,7 +65,22 @@ export function useSourcingOpportunities(
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Failed to load sourcing opportunities.");
       if (controller.signal.aborted) return;
-      setRows(payload.opportunities ?? []);
+      const allRows: SourcingOpportunity[] = [...(payload.opportunities ?? [])];
+      let nextOffset = payload.nextOffset as number | null | undefined;
+      // The API owns qualification and grouping; load every Buy List page.
+      while (scope === "all_open" && typeof nextOffset === "number") {
+        if (controller.signal.aborted) return;
+        const pageParams = new URLSearchParams(params);
+        pageParams.set("offset", String(nextOffset));
+        const pageResponse = await sourcingResources.get(`/api/sourcing/opportunities?${pageParams}`, { fresh: force });
+        const page = await pageResponse.json();
+        if (!pageResponse.ok) throw new Error(page.error ?? "Failed to load remaining sourcing listings.");
+        allRows.push(...(page.opportunities ?? []));
+        if (typeof page.nextOffset === "number" && page.nextOffset <= nextOffset) throw new Error("Sourcing pagination did not advance.");
+        nextOffset = page.nextOffset;
+      }
+      if (controller.signal.aborted) return;
+      setRows([...new Map(allRows.map(row => [row.opportunityId, row])).values()]);
       setBusinessSuppressions(payload.businessSuppressions ?? []);
       setSummary(payload.summary ?? {});
       setExclusionFunnel(payload.exclusionFunnel ?? null);

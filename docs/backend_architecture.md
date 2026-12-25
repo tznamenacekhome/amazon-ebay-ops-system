@@ -151,11 +151,13 @@ eligibility cache centrally: fresh restrictions exclude all seed sources, mark
 pending cycle items ineligible, and dismiss only unpurchased open opportunities
 with action history retained. This adds no scheduler or provider loop.
 
-Opportunity scoring enforces the open review queue as one display-eligible row
-per ASIN. After scoring inserts or updates rows, duplicate open/unreviewed ASIN
-opportunities are dismissed with `duplicate_open_asin_opportunity`, preserving
-the highest score and then newest opportunity as the keeper. This cleanup is
-recorded in `sourcing_actions` and does not hard-delete sourcing history.
+Sourcing displays every distinct eBay listing/variation that passes matching
+and business rules, grouped by ASIN even when sorting. It collapses repeated
+evaluations only for the same ASIN/listing/variation. ASIN-level compaction was
+retired on December 24, 2026; its compatibility command makes no changes.
+Historical `duplicate_open_asin_opportunity` actions remain audit evidence,
+not operator exclusions. Previously hidden rows must pass normal guarded
+re-evaluation before returning; operator decisions and holds remain protected.
 
 Normal sourcing listing availability cleanup uses eBay Browse evidence. The
 daily `sourcing-catalog` group also runs the Trading API `GetItem` fallback

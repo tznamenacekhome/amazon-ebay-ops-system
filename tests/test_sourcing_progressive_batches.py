@@ -10,11 +10,17 @@ sys.path.insert(0, str(ROOT / "integrations"))
 
 from run_sourcing_workflow import choose_batch_opportunities, fetch_ebay_search_summary, is_presentable_opportunity, summarize_funnel_from_rows  # noqa: E402
 from ebay_api_limits import browse_call_budget, parse_browse_quota  # noqa: E402
-from cleanup_sourcing_duplicate_asin_opportunities import choose_duplicates, group_by_asin  # noqa: E402
+from cleanup_sourcing_duplicate_asin_opportunities import enforce_one_open_opportunity_per_asin, apply_duplicate_cleanup  # noqa: E402
+from unittest.mock import Mock
 from score_sourcing_opportunities import required_offer_percent, score_candidate, suggested_max_bid, suggested_offer  # noqa: E402
 
 
 class SourcingProgressiveBatchTests(unittest.TestCase):
+    def test_batch_preserves_all_asin_listing_and_variation_options(self):
+        rows=[dict(opportunity_id=str(i),asin=asin,ebay_item_id=item,status='open',opportunity_type='best_offer')
+              for i,(asin,item) in enumerate([('A','v1|100|0'),('A','100'),('A','v1|100|1'),('A','200'),('B','v1|100|0')])]
+        self.assertEqual([r['opportunity_id'] for r in choose_batch_opportunities(rows,set(),0)],['0','2','3','4'])
+
     def test_choose_batch_opportunities_skips_nonqualifying_and_prior_batch_rows(self):
         rows = [
             {"opportunity_id": "shown", "status": "open", "opportunity_type": "buy_now", "ebay_item_id": "1", "score": 99},
@@ -50,29 +56,15 @@ class SourcingProgressiveBatchTests(unittest.TestCase):
 
         self.assertEqual([row["opportunity_id"] for row in selected], ["first", "second"])
 
-    def test_duplicate_asin_cleanup_keeps_highest_score_per_asin(self):
-        rows = [
-            {"opportunity_id": "older-low", "asin": "B001", "status": "open", "score": 80, "created_at": "2026-08-28T00:00:00+00:00"},
-            {"opportunity_id": "newer-high", "asin": "B001", "status": "open", "score": 90, "created_at": "2026-08-29T00:00:00+00:00"},
-            {"opportunity_id": "only", "asin": "B002", "status": "open", "score": 50, "created_at": "2026-08-28T00:00:00+00:00"},
-        ]
+    def test_retired_cleanup_does_not_read_or_dismiss_listings(self):
+        db = Mock()
+        self.assertEqual(enforce_one_open_opportunity_per_asin(db)['dismissed_duplicate_opportunities'], 0)
+        self.assertEqual(db.mock_calls, [])
 
-        keepers, duplicates = choose_duplicates(group_by_asin(rows))
-
-        self.assertEqual(keepers["B001"]["opportunity_id"], "newer-high")
-        self.assertEqual(keepers["B002"]["opportunity_id"], "only")
-        self.assertEqual([row["opportunity_id"] for row in duplicates], ["older-low"])
-
-    def test_duplicate_asin_cleanup_uses_newer_row_as_tiebreaker(self):
-        rows = [
-            {"opportunity_id": "older", "asin": "B001", "status": "open", "score": 75, "created_at": "2026-08-28T00:00:00+00:00"},
-            {"opportunity_id": "newer", "asin": "B001", "status": "open", "score": 75, "created_at": "2026-08-29T00:00:00+00:00"},
-        ]
-
-        keepers, duplicates = choose_duplicates(group_by_asin(rows))
-
-        self.assertEqual(keepers["B001"]["opportunity_id"], "newer")
-        self.assertEqual([row["opportunity_id"] for row in duplicates], ["older"])
+    def test_retired_cleanup_cannot_replay_an_old_dismissal_plan(self):
+        db = Mock()
+        self.assertEqual(apply_duplicate_cleanup(db, {'duplicates': [{'opportunity_id': 'valid-option'}]}), 0)
+        self.assertEqual(db.mock_calls, [])
 
     def test_choose_batch_opportunities_skips_stale_open_rows_with_final_hard_blocks(self):
         rows = [

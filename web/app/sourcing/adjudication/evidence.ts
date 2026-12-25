@@ -6,7 +6,7 @@ export type PlatformRelationshipFeedback = {
 };
 
 export function amazonListingUrl(asin: string | null | undefined) {
-  return asin && /^[A-Z0-9]{10}$/.test(asin) ? `https://www.amazon.com/dp/${asin}` : null;
+  return asin && /^[A-Z0-9]{10}$/.test(asin) ? `https://www.amazon.com/dp/${asin}?plpRedirect=mhFallback&ref=clp_hp_h_pc&th=1` : null;
 }
 export function ebayListingUrl(itemId: string | null | undefined) {
   if (!itemId) return null;
