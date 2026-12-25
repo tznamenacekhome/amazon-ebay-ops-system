@@ -12,13 +12,13 @@ import socket
 import tempfile
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 import requests
 from sourcing_common import get_supabase_client
 from wholesale_matching import needs_exact_identifier_reselection
 from wholesale_repository import WholesaleRepository
-from wholesale_royal import parse_price_list
+from wholesale_royal import PARSER_VERSION, filename_effective_date, parse_price_list
 
 LOGGER = logging.getLogger("royal_email_ingestion")
 MAILBOX = "tim@midnightbe.com"
@@ -38,12 +38,29 @@ class LinkCollector(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.links: list[str] = []
+        self.anchors: list[tuple[str, str]] = []
+        self._href: str | None = None
+        self._label: list[str] = []
 
     def handle_starttag(self, tag: str, attrs) -> None:
         if tag.lower() == "a":
             href = dict(attrs).get("href")
             if href:
-                self.links.append(html.unescape(href))
+                self._href = html.unescape(href)
+                self._label = []
+                self.links.append(self._href)
+        elif tag.lower() == "img" and self._href:
+            self._label.append(str(dict(attrs).get("alt") or ""))
+
+    def handle_data(self, data: str) -> None:
+        if self._href:
+            self._label.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == "a" and self._href:
+            self.anchors.append((self._href, " ".join(self._label)))
+            self._href = None
+            self._label = []
 
 
 class GraphClient:
@@ -83,7 +100,7 @@ class GraphClient:
             path = f"/users/{mailbox}/mailFolders/inbox/messages"
             params = {"$select": "id,internetMessageId,subject,receivedDateTime,from,hasAttachments,body",
                       "$filter": f"receivedDateTime ge {since.isoformat().replace('+00:00','Z')} and from/emailAddress/address eq '{sender}'",
-                      "$orderby": "receivedDateTime asc", "$top": "50"}
+                      "$orderby": "receivedDateTime desc", "$top": "50"}
             for _ in range(max_pages):
                 payload = self.get(path, params)
                 for message in payload.get("value", []):
@@ -94,7 +111,7 @@ class GraphClient:
                 parsed = urlparse(next_link)
                 path, params = parsed.path.removeprefix("/v1.0"), dict(
                     (key, values[-1]) for key, values in parse_qs(parsed.query).items())
-        return sorted(output.values(), key=lambda row: row.get("receivedDateTime", ""))
+        return sorted(output.values(), key=lambda row: row.get("receivedDateTime", ""), reverse=True)
 
     def message(self, mailbox: str, message_id: str) -> dict:
         return self.get(
@@ -142,7 +159,11 @@ def body_links(body: dict) -> list[str]:
 
 def allowed_host(host: str, allowed: set[str]) -> bool:
     host = host.lower().rstrip(".")
-    return any(host == candidate or host.endswith("." + candidate) for candidate in allowed)
+    # Shared third-party provider roots are not whole-domain permissions.
+    return any(host == candidate or
+               (candidate == "royalelec.com" and host.endswith("." + candidate)) or
+               (candidate.endswith(".royalelec.com") and host.endswith("." + candidate))
+               for candidate in allowed)
 
 
 def download_link(url: str, allowed: set[str], session: requests.Session | None = None) -> tuple[str, bytes, str]:
@@ -150,7 +171,9 @@ def download_link(url: str, allowed: set[str], session: requests.Session | None 
     current = url
     for _ in range(4):
         parsed = urlparse(current)
-        if parsed.scheme != "https" or not parsed.hostname or not allowed_host(parsed.hostname, allowed):
+        if (parsed.scheme != "https" or not parsed.hostname or
+                parsed.username or parsed.password or parsed.port not in (None, 443) or
+                not allowed_host(parsed.hostname, allowed)):
             raise IntakeError("link_host_blocked", "Secure link host is not approved")
         response = session.get(current, allow_redirects=False, timeout=45, stream=True)
         if response.status_code in {301, 302, 303, 307, 308}:
@@ -222,6 +245,11 @@ class IntakeRepository:
             raise IntakeError("supplier_missing", "Royal supplier record is missing")
         return rows[0]
 
+    def has_newer_completed_catalog(self, supplier_id: str, effective_date: str) -> bool:
+        return bool(self.client.table("wholesale_imports").select("import_id")
+                    .eq("supplier_id", supplier_id).eq("status", "completed")
+                    .gt("effective_date", effective_date).limit(1).execute().data or [])
+
     def replay_checkpoints(self, effective_dates: list[str]) -> list[dict]:
         if not effective_dates:
             return []
@@ -232,8 +260,17 @@ class IntakeRepository:
                 .order("received_at", desc=True).execute().data or [])
 
     def queue_downstream(self, supplier_id: str, import_id: str) -> str | None:
-        observations = (self.client.table("wholesale_supplier_observations")
-                        .select("observation_id,supplier_product_id").eq("import_id", import_id).execute().data or [])
+        observations = []
+        # Supabase defaults to a 1,000-row result cap; Royal's current full
+        # workbook exceeds it. Stable ordering plus bounded pages covers every
+        # committed observation before targeted matching/evaluation.
+        for offset in range(0, 5000, 500):
+            page = (self.client.table("wholesale_supplier_observations")
+                    .select("observation_id,supplier_product_id").eq("import_id", import_id)
+                    .order("observation_id").range(offset, offset + 499).execute().data or [])
+            observations.extend(page)
+            if len(page) < 500:
+                break
         product_ids = [row["supplier_product_id"] for row in observations]
         states = []
         candidates = []
@@ -277,32 +314,123 @@ def now_iso() -> str:
     return dt.datetime.now(dt.UTC).isoformat()
 
 
-def select_source(graph: GraphClient, message: dict, allowed_domains: set[str]) -> tuple[str, str, bytes, str | None]:
+PROMOTION_NAME = re.compile(r"\b(?:sale|re[- ]?stocks?|just\s+in|price\s+drops?|new\s+releases?|import\s+titles?|clearance)\b", re.I)
+CATALOG_NAME = re.compile(r"\b(?:price[ _-]*lists?|royal[ _-]+n{2,3}|(?:full|complete)[ _-]+(?:catalog|list))\b", re.I)
+CATALOG_MESSAGE = re.compile(r"\b(?:updated|full|complete|royal\s+n{2,3})\s+price\s+list\b|\bprice\s+list\s*!", re.I)
+DOWNLOAD_LIST = re.compile(r"\b(?:download|view|click)\b.{0,60}\b(?:list|catalog|here)\b", re.I)
+FOOTER_LINK = re.compile(r"\b(?:unsubscribe|update\s+profile|privacy|data\s+notice|contact)\b", re.I)
+
+
+def is_catalog_filename(name: str) -> bool:
+    stem = Path(name).stem.replace("_", " ")
+    return (Path(name).suffix.lower() in SUPPORTED and
+            bool(CATALOG_NAME.search(stem)) and not PROMOTION_NAME.search(stem))
+
+
+def catalog_source_options(graph: GraphClient, message: dict) -> tuple[list[dict], list[str]]:
+    """Return only catalog-shaped sources, never a signature or sale-only email."""
+    sender = str((((message.get("from") or {}).get("emailAddress") or {}).get("address")) or "").lower()
+    if sender not in SENDERS:
+        return [], []
+    content = str((message.get("body") or {}).get("content") or "")
+    body_text = html.unescape(re.sub(r"<[^>]+>", " ", content))
+    has_catalog_hint = bool(CATALOG_MESSAGE.search(body_text) or
+                            CATALOG_MESSAGE.search(str(message.get("subject") or "")))
+    attachments = []
     if message.get("hasAttachments"):
         for attachment in graph.attachments(MAILBOX, message["id"]):
             name = safe_filename(str(attachment.get("name") or ""))
             if attachment.get("isInline") or Path(name).suffix.lower() not in SUPPORTED:
                 continue
-            if int(attachment.get("size") or 0) > MAX_BYTES:
-                raise IntakeError("invalid_size", "Royal attachment exceeds 10 MiB")
-            content = graph.attachment_bytes(MAILBOX, message["id"], attachment)
-            validate_source(name, content)
-            return "attachment", name, content, None
+            if is_catalog_filename(name):
+                attachments.append(attachment)
+    collector = LinkCollector()
+    collector.feed(content)
+    links = []
+    for link, label in collector.anchors:
+        path_name = Path(unquote(urlparse(link).path)).name
+        if FOOTER_LINK.search(label) or PROMOTION_NAME.search(label):
+            continue
+        if (is_catalog_filename(path_name) or CATALOG_NAME.search(label) or
+                (has_catalog_hint and DOWNLOAD_LIST.search(label))):
+            links.append(link)
     for link in body_links(message.get("body") or {}):
-        parsed = urlparse(link)
-        if parsed.hostname and allowed_host(parsed.hostname, allowed_domains):
-            name, content, host = download_link(link, allowed_domains)
-            return "secure_link", name, content, host
-    raise IntakeError("source_missing", "No supported Royal attachment or approved secure link was found")
+        if is_catalog_filename(Path(unquote(urlparse(link).path)).name):
+            links.append(link)
+    return attachments, list(dict.fromkeys(links))
+
+
+def catalog_source_date(name: str, message: dict) -> dt.date | None:
+    return filename_effective_date(name, message.get("receivedDateTime"))
+
+
+def select_source(graph: GraphClient, message: dict, allowed_domains: set[str],
+                  options: tuple[list[dict], list[str]] | None = None) -> tuple[str, str, bytes, str | None]:
+    attachments, links = options if options is not None else catalog_source_options(graph, message)
+    if attachments:
+        ranked = sorted(attachments, key=lambda item: catalog_source_date(
+            str(item.get("name") or ""), message) or dt.date.min, reverse=True)
+        name = safe_filename(str(ranked[0].get("name") or ""))
+        if len(ranked) > 1 and catalog_source_date(name, message) == catalog_source_date(
+                str(ranked[1].get("name") or ""), message):
+            raise IntakeError("ambiguous_source", "Multiple equally dated Royal catalog attachments")
+        attachment = ranked[0]
+        if int(attachment.get("size") or 0) > MAX_BYTES:
+            raise IntakeError("invalid_size", "Royal attachment exceeds 10 MiB")
+        content = graph.attachment_bytes(MAILBOX, message["id"], attachment)
+        validate_source(name, content)
+        return "attachment", name, content, None
+    if links:
+        ranked = sorted(links, key=lambda link: catalog_source_date(
+            Path(unquote(urlparse(link).path)).name, message) or dt.date.min, reverse=True)
+        if len(ranked) > 1 and catalog_source_date(Path(unquote(urlparse(ranked[0]).path)).name, message) == catalog_source_date(
+                Path(unquote(urlparse(ranked[1]).path)).name, message):
+            raise IntakeError("ambiguous_source", "Multiple equally dated Royal catalog download links")
+        name, content, host = download_link(ranked[0], allowed_domains)
+        return "secure_link", name, content, host
+    raise IntakeError("source_missing", "No Royal full-catalog attachment or download link was found")
+
+
+def newest_catalog_message(graph: GraphClient, messages: list[dict]):
+    """Order actual catalog candidates by supplier filename date, then message time.
+    Links with no visible filename date use received date provisionally; the
+    selected workbook must validate. Never fall back after the newest fails.
+    """
+    candidates = []
+    for message in messages:
+        options = catalog_source_options(graph, message)
+        attachments, links = options
+        if not attachments and not links:
+            continue
+        names = [str(item.get("name") or "") for item in attachments]
+        if not attachments:
+            names = [Path(unquote(urlparse(link).path)).name for link in links]
+        dates = [catalog_source_date(name, message) for name in names]
+        try:
+            received = dt.datetime.fromisoformat(message["receivedDateTime"].replace("Z", "+00:00"))
+        except (TypeError, ValueError, KeyError) as exc:
+            raise IntakeError("invalid_message_date", "Royal catalog message has no valid received time") from exc
+        effective = max((d for d in dates if d), default=received.date())
+        candidates.append((effective, received, message, options))
+    if not candidates:
+        return None
+    _, _, message, options = max(candidates, key=lambda row: (row[0], row[1]))
+    return message, options
 
 
 def process_message(graph: GraphClient, repository: IntakeRepository, message: dict,
-                    allowed_domains: set[str]) -> str:
+                    allowed_domains: set[str], options: tuple[list[dict], list[str]] | None = None) -> str:
     sender = str((((message.get("from") or {}).get("emailAddress") or {}).get("address")) or "").lower()
     if sender not in SENDERS:
         return "ignored"
     checkpoint = repository.checkpoint(message, sender)
-    if checkpoint["status"] in {"completed", "duplicate", "rejected", "failed"}:
+    parser_marker = f"[{PARSER_VERSION}]"
+    retry_new_parser = (
+        checkpoint["status"] == "failed"
+        and checkpoint.get("error_code") == "validation_failed"
+        and not str(checkpoint.get("error_summary") or "").endswith(parser_marker)
+    )
+    if checkpoint["status"] in {"completed", "duplicate", "rejected", "failed"} and not retry_new_parser:
         return checkpoint["status"]
     if checkpoint.get("next_retry_at") and dt.datetime.fromisoformat(checkpoint["next_retry_at"].replace("Z", "+00:00")) > dt.datetime.now(dt.UTC):
         return "deferred"
@@ -311,7 +439,7 @@ def process_message(graph: GraphClient, repository: IntakeRepository, message: d
     repository.update(ingestion_id, {"status": "processing", "attempt_count": attempt, "last_attempt_at": now_iso(),
                                      "next_retry_at": None, "error_code": None, "error_summary": None})
     try:
-        source_type, name, content, host = select_source(graph, message, allowed_domains)
+        source_type, name, content, host = select_source(graph, message, allowed_domains, options)
         with tempfile.TemporaryDirectory(prefix="mbop-royal-") as directory:
             path = Path(directory) / name
             path.write_bytes(content)
@@ -322,10 +450,16 @@ def process_message(graph: GraphClient, repository: IntakeRepository, message: d
         if payload["status"] != "completed":
             reason = payload["errors"][0].get("reason", "Royal row validation failed") if payload["errors"] else "Royal row validation failed"
             raise IntakeError("validation_failed", reason)
+        supplier_id = repository.supplier()["supplier_id"]
+        if repository.has_newer_completed_catalog(supplier_id, payload["effective_date"]):
+            repository.update(ingestion_id, {"status": "rejected", "error_code": "older_catalog",
+                "error_summary": "A newer Royal catalog is already active; skipped this older source",
+                "source_type": source_type, "source_name": name, "source_host": host,
+                "file_sha256": payload["file_sha256"], "effective_date": payload["effective_date"]})
+            return "rejected"
         latest = repository.wholesale.latest_import_for_date(payload["supplier_key"], payload["effective_date"])
         replaces = latest["import_id"] if latest and latest["file_sha256"] != payload["file_sha256"] else None
         result = repository.wholesale.apply_import(payload, replaces)
-        supplier_id = repository.supplier()["supplier_id"]
         run_id = repository.queue_downstream(supplier_id, result["import_id"])
         final_status = "duplicate" if result.get("already_imported") else "completed"
         repository.update(ingestion_id, {"supplier_id": supplier_id, "status": final_status,
@@ -337,8 +471,11 @@ def process_message(graph: GraphClient, repository: IntakeRepository, message: d
         permanent = not error.transient or attempt >= 5
         status = "failed" if permanent else "retry"
         retry_at = None if permanent else (dt.datetime.now(dt.UTC) + dt.timedelta(minutes=15 * (4 ** (attempt - 1)))).isoformat()
+        summary = str(error)[:970]
+        if error.code == "validation_failed":
+            summary += " " + parser_marker
         repository.update(ingestion_id, {"status": status, "next_retry_at": retry_at,
-                                         "error_code": error.code, "error_summary": str(error)[:1000]})
+                                         "error_code": error.code, "error_summary": summary})
         if permanent:
             repository.notify(f"royal-email:{ingestion_id}:{error.code}", "Royal price list needs attention",
                               f"{str(error)} Sender: {sender}; received: {message.get('receivedDateTime')}.")
@@ -419,13 +556,15 @@ def main() -> int:
         print({"status": "reprocessed", "results": results})
         return 0
     messages = graph.messages(MAILBOX, since)[:max(1, min(args.max_messages, 100))]
+    newest = newest_catalog_message(graph, messages)
     counts: dict[str, int] = {}
-    for message in messages:
-        outcome = process_message(graph, repository, message, allowed)
-        counts[outcome] = counts.get(outcome, 0) + 1
+    if newest:
+        message, options = newest
+        outcome = process_message(graph, repository, message, allowed, options)
+        counts[outcome] = 1
     repository.alert_if_stale(max(24, int(os.getenv("ROYAL_EMAIL_SILENCE_HOURS", "36"))))
     print({"mailbox": MAILBOX, "results": counts})
-    return 0
+    return 1 if any(outcome in counts for outcome in ("failed", "retry")) else 0
 
 
 if __name__ == "__main__":

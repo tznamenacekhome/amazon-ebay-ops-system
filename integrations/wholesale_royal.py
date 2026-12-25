@@ -10,12 +10,13 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from io import BytesIO, StringIO
 from pathlib import Path
+from openpyxl.utils import get_column_letter, column_index_from_string
 from tempfile import NamedTemporaryFile
 from zipfile import ZipFile
 
 from openpyxl import Workbook, load_workbook
 
-PARSER_VERSION = "royal-v3"
+PARSER_VERSION = "royal-v5"
 SUPPLIER_KEY = "royal-electronics"
 MAX_ROWS = 10000
 MAX_PRODUCTS = 5000
@@ -27,22 +28,136 @@ DATE_LABEL = re.compile(
 EXPECTED_HEADERS = ["ORDER", "TITLE", "SYS", "UPC / SKU", "PRICE", "QTY", "SUB"]
 
 
-def normalized_headers(sheet, row_number: int) -> list[str]:
-    return [
-        re.sub(r"\s*/\s*", " / ", raw_text(sheet.cell(row_number, col).value).strip().upper())
-        for col in range(1, 8)
-    ]
+# Known supplier aliases, not free-form title inference. Header positions may
+# move, and unknown unrelated columns (e.g. Alert) do not become data fields.
+HEADER_ALIASES = {
+    "title": {"TITLE", "DESCRIPTION", "GAME TITLE", "PRODUCT TITLE", "PRODUCT DESCRIPTION"},
+    "system": {"SYS", "SYSTEM", "PLATFORM", "CONSOLE"},
+    "identifier": {"UPC / SKU", "UPC SKU", "UPC", "SKU", "UPC / EAN", "UPC / EAN / SKU", "EAN", "BARCODE"},
+    "price": {"PRICE", "UNIT PRICE", "WHOLESALE PRICE", "UNIT COST", "EXCLUSIVE", "PRICE USD"},
+    "available": {"AVAILABLE QTY", "QTY AVAILABLE", "AVAILABLE QUANTITY", "QUANTITY AVAILABLE", "STOCK QTY",
+                  "QTY IN STOCK", "ON HAND", "IN STOCK", "AVAILABLE", "AVAILABILITY", "INVENTORY QTY"},
+    "quantity": {"QTY", "QUANTITY"},
+    "order": {"ORDER", "ORDER QTY", "ORDER QUANTITY", "QTY ORDERED", "QTY TO ORDER"},
+    "subtotal": {"SUB", "SUBTOTAL", "SUB TOTAL", "LINE TOTAL", "EXTENDED PRICE", "EXT PRICE"},
+}
+ROYAL_FULL_TITLE = re.compile(r"^ROYAL(?:\s+N{2,3}|\s+ELECTRONICS)?\s+(?:(?:FULL|COMPLETE)\s+)?PRICE\s+LIST\b", re.I)
+MAX_HEADER_ROWS = 8
+
+
+def normalized_headers(sheet, row_number: int, width: int | None = None) -> tuple[str, ...]:
+    return tuple(
+        re.sub(r"\s*/\s*", " / ", " ".join(raw_text(sheet.cell(row_number, col).value)
+               .strip().upper().replace("_", " ").split()))
+        for col in range(1, (width or sheet.max_column) + 1)
+    )
+
+
+def has_full_title(sheet, header_row: int) -> bool:
+    return any(ROYAL_FULL_TITLE.match(raw_text(cell.value).strip()) for row in
+               sheet.iter_rows(min_row=1, max_row=header_row - 1) for cell in row) if header_row > 1 else False
+
+
+def order_quantity_by_subtotal(sheet, header_row: int, columns: list[int], price: int,
+                               subtotal: int | None, identity: tuple[int, int, int]) -> int | None:
+    """Prove which repeated Qty column is the order input from literal subtotal
+    formula references, without evaluating any spreadsheet formula. Ambiguous
+    or inconsistent evidence fails closed. Only same-row price * Qty counts.
+    """
+    if not subtotal:
+        return None
+    votes = set()
+    evidence = 0
+    inspected = 0
+    for n in range(header_row + 1, min(sheet.max_row, header_row + 50) + 1):
+        if not all(raw_text(sheet.cell(n, c).value).strip() for c in identity):
+            continue
+        inspected += 1
+        cell = sheet.cell(n, subtotal)
+        if cell.data_type != "f":
+            continue
+        found = set()
+        # The real Dec 23/24 source uses =G3*F3 or =A3*F3. Optional absolute
+        # references and wrapped expressions are fine; never infer from values.
+        for left, right in re.findall(
+                rf"(?<![A-Z0-9_])\$?([A-Z]{{1,3}})\$?{n}\s*\*\s*\$?([A-Z]{{1,3}})\$?{n}(?![0-9])",
+                raw_text(cell.value).upper()):
+            pair = {column_index_from_string(left), column_index_from_string(right)}
+            if price in pair and len(pair) == 2:
+                found.update((pair - {price}) & set(columns))
+        if len(found) > 1:
+            raise ValueError("Ambiguous Royal order-quantity subtotal formula")
+        if found:
+            votes.update(found)
+            evidence += 1
+    if len(votes) > 1:
+        raise ValueError("Conflicting Royal order-quantity subtotal formulas")
+    if votes and evidence >= min(2, inspected):
+        return next(iter(votes))
+    return None
+
+
+def mapped_header(sheet, header_row: int) -> tuple[tuple[int, ...], int | None] | None:
+    labels = normalized_headers(sheet, header_row)
+    positions = {field: [i for i, label in enumerate(labels, 1) if label in aliases]
+                 for field, aliases in HEADER_ALIASES.items()}
+    # Ordinary non-header rows must not create a false missing-field error.
+    required = ("title", "system", "identifier", "price")
+    if not all(positions[key] for key in required):
+        return None
+    # Preserve the historically observed legacy full-list form; other layouts
+    # require full-catalog identity (a Complete List sheet or Royal full title).
+    legacy = (len([x for x in labels if x]) == len(EXPECTED_HEADERS)
+              and set(labels) - {""} == set(EXPECTED_HEADERS))
+    full_context = (sheet.title.strip().casefold() in {"complete list", "full list", "complete catalog", "full catalog"}
+                    or has_full_title(sheet, header_row))
+    if not (legacy or full_context):
+        return None
+    for name in (*required, "available", "order", "subtotal"):
+        if len(positions[name]) > 1:
+            raise ValueError(f"Ambiguous Royal header: {name}")
+    title, system, identifier, price = (positions[key][0] for key in required)
+    subtotal = next(iter(positions["subtotal"]), None)
+    available = next(iter(positions["available"]), None)
+    order = next(iter(positions["order"]), None)
+    generic = positions["quantity"]
+    if available:
+        if subtotal and order_quantity_by_subtotal(sheet, header_row, [available],
+                price, subtotal, (title, system, identifier)):
+            raise ValueError("Royal availability label conflicts with order subtotal formula")
+    elif len(generic) == 1:
+        available = generic[0]
+        if subtotal and order_quantity_by_subtotal(
+                sheet, header_row, generic, price, subtotal, (title, system, identifier)):
+            raise ValueError("Royal Qty is order quantity; availability header is missing")
+    elif len(generic) == 2 and order is None:
+        order = order_quantity_by_subtotal(sheet, header_row, generic, price, subtotal,
+                                           (title, system, identifier))
+        if order is None:
+            raise ValueError("Ambiguous Royal Qty columns; cannot distinguish stock from order quantity")
+        available = next(column for column in generic if column != order)
+    else:
+        raise ValueError("Required unambiguous Royal inventory quantity header is missing")
+    return (title, system, identifier, price, available), subtotal
 
 
 def full_list_sheet(workbook):
-    """Accept Royal's bounded full-list layouts without admitting promo sheets."""
+    """Recognize validated full-catalog header labels irrespective of order."""
+    matches = []
     for sheet in workbook.worksheets:
-        if sheet.title.strip().casefold() not in {"complete list", "price list"}:
+        if sheet.title.strip().casefold() not in {"complete list", "price list", "full list",
+                "royal price list", "royal catalog", "full catalog", "complete catalog", "catalog"}:
             continue
-        for header_row in (1, 2):
-            if normalized_headers(sheet, header_row) == EXPECTED_HEADERS:
-                return sheet, header_row
-    return None, None
+        if sheet.max_row > MAX_ROWS or sheet.max_column > 50:
+            raise ValueError("Workbook exceeds bounded parser dimensions")
+        for header_row in range(1, min(MAX_HEADER_ROWS, sheet.max_row) + 1):
+            mapped = mapped_header(sheet, header_row)
+            if mapped:
+                fields, subtotal = mapped
+                matches.append((sheet, header_row, fields, subtotal))
+    if len(matches) > 1:
+        raise ValueError("Multiple Royal full-list layouts found; refusing ambiguous source")
+    return matches[0] if matches else (None, None, None, None)
 
 
 def identity_text(value: str) -> str:
@@ -162,7 +277,11 @@ def filename_effective_date(filename: str, reference_date: date | datetime | str
     return next(iter(unique)) if unique else None
 
 
-def effective_date(workbook, sheet, explicit: date | str | None) -> tuple[date, str]:
+def effective_date(workbook, sheet, explicit: date | str | None,
+                   reference_date: date | datetime | str | None = None) -> tuple[date, str]:
+    """Use an explicit document date, including observed Royal full-list title
+    dates; infer a missing year only near the supplier message or supplied date.
+    """
     found = set()
     defined = workbook.defined_names.get("PRICE_LIST_DATE")
     if defined:
@@ -172,10 +291,40 @@ def effective_date(workbook, sheet, explicit: date | str | None) -> tuple[date, 
     texts.extend(str(getattr(sheet, name)) for name in (
         "oddHeader", "evenHeader", "firstHeader", "oddFooter", "evenFooter", "firstFooter"))
     # Only explicitly labelled document dates qualify; product dates and Excel &D do not.
-    texts.extend(raw_text(cell.value) for row in sheet.iter_rows(max_col=7) for cell in row)
+    texts.extend(raw_text(cell.value) for row in sheet.iter_rows(max_col=sheet.max_column) for cell in row)
     for text in texts:
         for match in DATE_LABEL.finditer(text or ""):
             found.add(parse_date(match[1]))
+    # Constant Contact links sometimes expose an opaque filename. The observed
+    # full-list title (e.g. ROYAL NNN PRICE LIST – December 24) is authoritative
+    # when a trusted message date or explicit date anchors its year.
+    for row in sheet.iter_rows(min_row=1, max_row=min(MAX_HEADER_ROWS, sheet.max_row)):
+        for cell in row:
+            title = raw_text(cell.value).strip()
+            m = re.fullmatch(r"ROYAL(?:\s+N{2,3}|\s+ELECTRONICS)?\s+(?:(?:FULL|COMPLETE)\s+)?PRICE\s+LIST\s*[-–—:]\s*([A-Za-z]+)\s+(\d{1,2})(?:,?\s+(20\d{2}))?", title, re.I)
+            if not m:
+                continue
+            try:
+                month = datetime.strptime(m[1], "%B").month
+                day = int(m[2])
+                ref = parse_date(reference_date) if reference_date else parse_date(explicit) if explicit else None
+                if m[3]:
+                    found.add(date(int(m[3]), month, day))
+                elif ref:
+                    candidates = []
+                    for year in (ref.year - 1, ref.year, ref.year + 1):
+                        try:
+                            candidates.append(date(year, month, day))
+                        except ValueError:
+                            pass
+                    if not candidates:
+                        raise ValueError("Invalid Royal title date")
+                    nearest = min(candidates, key=lambda value: abs((value - ref).days))
+                    if abs((nearest - ref).days) > 45:
+                        raise ValueError("Royal title date is not near supplier message date")
+                    found.add(nearest)
+            except ValueError:
+                raise ValueError("Invalid or inconsistent Royal full-list title date") from None
     if len(found) > 1:
         raise ValueError("Conflicting document dates; correct the workbook metadata")
     supplied = parse_date(explicit) if explicit is not None else None
@@ -189,7 +338,8 @@ def effective_date(workbook, sheet, explicit: date | str | None) -> tuple[date, 
     raise ValueError("No reliable supplier document date; provide --effective-date YYYY-MM-DD")
 
 
-def parse_workbook(path: str | Path, price_list_date: date | str | None = None) -> dict:
+def parse_workbook(path: str | Path, price_list_date: date | str | None = None,
+                   reference_date: date | datetime | str | None = None) -> dict:
     path = Path(path)
     if path.stat().st_size > 10 * 1024 * 1024:
         raise ValueError("Workbook exceeds 10 MiB limit")
@@ -199,15 +349,12 @@ def parse_workbook(path: str | Path, price_list_date: date | str | None = None) 
             raise ValueError("Expanded workbook exceeds 50 MiB limit")
     workbook = load_workbook(BytesIO(content), data_only=False, keep_links=False)
     try:
-        sheet, header_row = full_list_sheet(workbook)
+        sheet, header_row, field_columns, subtotal_column = full_list_sheet(workbook)
         if sheet is None:
             raise ValueError("Required Royal full-list sheet and headers are missing")
         if sheet.max_row > MAX_ROWS or sheet.max_column > 50:
             raise ValueError("Workbook exceeds bounded parser dimensions")
-        headers = normalized_headers(sheet, header_row)
-        if headers != EXPECTED_HEADERS:
-            raise ValueError("Expected Royal headers in columns A:G")
-        dated, date_source = effective_date(workbook, sheet, price_list_date)
+        dated, date_source = effective_date(workbook, sheet, price_list_date, reference_date)
         date_cells = set()
         if workbook.defined_names.get("PRICE_LIST_DATE"):
             date_cells = {coordinate.replace("$", "") for name, coordinate in
@@ -220,25 +367,42 @@ def parse_workbook(path: str | Path, price_list_date: date | str | None = None) 
         systems = Counter()
         warnings, errors, source_rows = [], [], []
         grouped = defaultdict(list)
-        for number, cells in enumerate(sheet.iter_rows(min_row=header_row + 1, max_col=7), header_row + 1):
-            title, system, identifier, price, qty = cells[1:6]
-            values = [c.value for c in cells[1:6]]
+        for number, cells in enumerate(
+                sheet.iter_rows(min_row=header_row + 1, max_col=max(*field_columns, subtotal_column or 0)),
+                header_row + 1):
+            imported = [cells[column - 1] for column in field_columns]
+            title, system, identifier, price, qty = imported
+            subtotal = cells[subtotal_column - 1] if subtotal_column else None
+            values = [c.value for c in imported]
             source = {"row_number": number, "values": [raw_text(v) for v in values],
-                      "cell_types": [c.data_type for c in cells[1:6]],
+                      "cell_types": [c.data_type for c in imported],
                       "identifier_number_format": identifier.number_format}
             source_rows.append(source)
             quantity_total = (
-                all(not raw_text(cell.value).strip() for cell in cells[1:5])
+                all(not raw_text(cell.value).strip() for cell in imported[:4])
                 and qty.data_type == "f"
                 and bool(re.fullmatch(
-                    rf"=SUM\(F{header_row + 1}:F{number - 1}\)",
+                    rf"=SUM\({get_column_letter(field_columns[-1])}{header_row + 1}:{get_column_letter(field_columns[-1])}{number - 1}\)",
                     raw_text(qty.value),
                     re.IGNORECASE,
                 ))
             )
+            # Dec 24 layout labels its final subtotal row TOTALS in the price
+            # column; recognize only the literal footer with all identity fields
+            # blank and the exact matching subtotal range. Never import its formula.
+            subtotal_letter = get_column_letter(subtotal_column) if subtotal_column else ""
+            subtotal_total = (
+                number == sheet.max_row
+                and all(not raw_text(c.value).strip() for c in (title, system, identifier, qty))
+                and raw_text(price.value).strip().casefold() == "totals"
+                and subtotal is not None and subtotal.data_type == "f"
+                and bool(re.fullmatch(
+                    rf"=SUM\({subtotal_letter}{header_row + 1}:{subtotal_letter}{number - 1}\)",
+                    raw_text(subtotal.value), re.I))
+            )
             metadata_only = all(not raw_text(c.value).strip() or c.coordinate in date_cells
-                                or DATE_LABEL.search(raw_text(c.value)) for c in cells[1:6])
-            if metadata_only or quantity_total or (
+                                or DATE_LABEL.search(raw_text(c.value)) for c in imported)
+            if metadata_only or quantity_total or subtotal_total or (
                 any(re.fullmatch(r"(?:SUB\s*TOTAL|GRAND\s*TOTAL|TOTAL)\s*:?", raw_text(v).strip(), re.I)
                     for v in (title.value, identifier.value))
                 and not raw_text(system.value).strip()
@@ -253,7 +417,7 @@ def parse_workbook(path: str | Path, price_list_date: date | str | None = None) 
                 summary["used_rows_skipped"] += 1
                 continue
             try:
-                if any(c.data_type == "f" for c in cells[1:6]):
+                if any(c.data_type == "f" for c in imported):
                     raise ValueError("Formula in an imported field; supply literal supplier values")
                 if any(not isinstance(c.value, str) or not c.value.strip() for c in (title, system, identifier)):
                     raise ValueError("TITLE, SYS and UPC / SKU must be nonempty text; numeric identifiers cannot be safely reconstructed")
@@ -354,7 +518,7 @@ def parse_price_list(path: str | Path, price_list_date: date | str | None = None
     filename_date = filename_effective_date(path.name, filename_reference_date)
     candidate_date = supplied or filename_date
     if suffix == ".xlsx":
-        parsed = parse_workbook(path, candidate_date)
+        parsed = parse_workbook(path, candidate_date, filename_reference_date)
     elif suffix == ".csv":
         text = None
         for encoding in ("utf-8-sig", "cp1252"):
