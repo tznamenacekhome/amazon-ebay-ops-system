@@ -73,8 +73,9 @@ def evaluate_product(repository: WholesaleRepository, supplier_product_id: str,
         row['input_fingerprint'] = input_fingerprint(row)
         return repository.save_evaluation(opportunity, row)
     if selected.get("eligibility_status") != "eligible" or not eligibility_fresh(selected):
-        row = {**base, "evaluation_status": "pending_eligibility",
-               "incomplete_reasons": ["eligibility_not_fresh_and_eligible"],
+        restricted = selected.get("eligibility_status") == "restricted" and eligibility_fresh(selected)
+        row = {**base, "evaluation_status": "restricted" if restricted else "pending_eligibility",
+               "incomplete_reasons": ["restricted_selected_candidate" if restricted else "eligibility_not_fresh_and_eligible"],
                "allowance_status": "complete", "qualification_basis": "incomplete",
                "is_financially_qualified": False, "risk_signals_json": {}, "source_evidence_json": {}}
         row["input_fingerprint"] = input_fingerprint(row)

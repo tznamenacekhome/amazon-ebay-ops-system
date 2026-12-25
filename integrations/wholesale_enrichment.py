@@ -6,6 +6,7 @@ import datetime as dt
 import logging
 import os
 import re
+import time
 from typing import Any
 
 from amazon_check_listing_restrictions import classify_restriction_payload
@@ -39,6 +40,7 @@ class WholesaleEnrichmentService:
         self.amazon = amazon
         self.seller_id = seller_id
         self.marketplace_id = marketplace_id
+        self._eligibility_last_request: float | None = None
         self._search_errors: list[str] = []
         self._search_metrics = {"api_calls": 0, "cache_hits": 0, "errors": 0, "title_variants": []}
 
@@ -48,26 +50,14 @@ class WholesaleEnrichmentService:
         product = self.repository.get_product(supplier_product_id)
         if not product:
             raise ValueError(f"Wholesale product not found: {supplier_product_id}")
+        if reuse_existing and product.get("present_in_latest_list") is False:
+            return {"supplier_product_id": supplier_product_id, "candidate_count": 0,
+                    "status": "not_in_latest_catalog", "selected_asin": None}
         product = effective_product_identity(product)
         prior_detail = self.repository.get_matching_detail(supplier_product_id, self.marketplace_id)
         prior_state = prior_detail.get("match_state") or {}
         prior_candidates = prior_detail.get("candidates") or []
         signature = identity_signature(product)
-        reusable_statuses = {"matched", "restricted_no_eligible", "identity_review", "eligibility_pending"}
-        if (reuse_existing and not prior_state.get("rematch_requested")
-                and prior_state.get("identity_signature") == signature
-                and prior_state.get("match_status") in reusable_statuses
-                and not needs_exact_identifier_reselection(prior_state, prior_candidates)):
-            observation = product.get("latest_observation") or {}
-            self.repository.ensure_opportunity(
-                supplier_product_id, self.marketplace_id,
-                prior_state.get("selected_candidate_id"), observation.get("observation_id"),
-            )
-            selected = next((row for row in prior_candidates
-                             if row.get("candidate_id") == prior_state.get("selected_candidate_id")), None)
-            return {"supplier_product_id": supplier_product_id,
-                    "candidate_count": len(prior_candidates), "status": prior_state["match_status"],
-                    "selected_asin": (selected or {}).get("asin"), "reused": True}
         classification = self.repository.active_product_classification(supplier_product_id)
         if classification and classification.get("classification_code") == "non_na_version":
             return {"supplier_product_id": supplier_product_id, "candidate_count": 0,
@@ -80,6 +70,50 @@ class WholesaleEnrichmentService:
             }, "wholesale-enrichment")
             return {"supplier_product_id": supplier_product_id, "candidate_count": 0,
                     "status": "non_na_version", "selected_asin": None}
+        reusable_statuses = {"matched", "restricted_no_eligible", "identity_review", "eligibility_pending"}
+        if (reuse_existing and not prior_state.get("rematch_requested")
+                and not prior_state.get("identity_changed")
+                and prior_state.get("identity_signature") == signature
+                and prior_state.get("match_status") in reusable_statuses
+                and not needs_exact_identifier_reselection(prior_state, prior_candidates)):
+            selected = next((row for row in prior_candidates
+                             if row.get("candidate_id") == prior_state.get("selected_candidate_id")), None)
+            refreshed = False
+            outcome_status = prior_state["match_status"]
+            # An identical selected identity is reusable, but expired seller
+            # restriction evidence is not. Refresh exactly that compatible
+            # selected ASIN, using the existing seller/marketplace/New cache.
+            if (outcome_status == "matched" and selected
+                    and selected.get("compatibility_status") == "compatible"
+                    and selected.get("asin")
+                    and not WholesaleRepository.eligibility_timestamp_fresh(selected.get("eligibility_expires_at"))):
+                evidence = self._eligibility([selected["asin"]])[selected["asin"]]
+                self.repository.update_selected_candidate_eligibility(
+                    supplier_product_id, self.marketplace_id, selected["candidate_id"], selected["asin"], evidence)
+                # A concurrent operator selection must not be overwritten by
+                # a now-stale reuse decision after the provider call.
+                current = self.repository.get_matching_detail(supplier_product_id, self.marketplace_id)
+                current_state = current.get("match_state") or {}
+                if (current_state.get("selected_candidate_id") != selected["candidate_id"]
+                        or current_state.get("identity_signature") != signature
+                        or current_state.get("rematch_requested")):
+                    raise ValueError("Royal selection changed during eligibility refresh")
+                refreshed = True
+                if evidence["eligibility_status"] != "eligible":
+                    outcome_status = ("restricted_selected" if evidence["eligibility_status"] == "restricted"
+                                      else "eligibility_pending")
+            elif outcome_status == "matched" and selected and selected.get("eligibility_status") != "eligible":
+                outcome_status = ("restricted_selected" if selected.get("eligibility_status") == "restricted"
+                                  else "eligibility_pending")
+            observation = product.get("latest_observation") or {}
+            self.repository.ensure_opportunity(
+                supplier_product_id, self.marketplace_id,
+                prior_state.get("selected_candidate_id"), observation.get("observation_id"),
+            )
+            return {"supplier_product_id": supplier_product_id,
+                    "candidate_count": len(prior_candidates), "status": outcome_status,
+                    "selected_asin": (selected or {}).get("asin"), "reused": True,
+                    "eligibility_refreshed": refreshed}
         prior_selected = next((row for row in prior_candidates if row.get("candidate_id") == prior_state.get("selected_candidate_id")), None)
         manual_asin = prior_selected.get("asin") if prior_state.get("selection_source") == "manual" and prior_selected else None
         force_search = bool(prior_state.get("rematch_requested"))
@@ -303,6 +337,12 @@ class WholesaleEnrichmentService:
                 continue
             checked = dt.datetime.now(dt.UTC)
             try:
+                # Existing SP-API retry/backoff remains authoritative. Limit
+                # sequential restriction requests to at most four per second
+                # in this worker, without altering scheduler batch capacity.
+                if self._eligibility_last_request is not None:
+                    time.sleep(max(0.0, 0.25 - (time.monotonic() - self._eligibility_last_request)))
+                self._eligibility_last_request = time.monotonic()
                 result = classify_restriction_payload(asin, self.amazon.get_listings_restrictions(asin, condition_type="new_new"))
                 status = "eligible" if result.status == "sellable" else "restricted" if result.status in {"not_eligible", "approval_required", "asin_not_found"} else "unknown"
                 ttl = ELIGIBILITY_TTL if status in {"eligible", "restricted"} else UNKNOWN_ELIGIBILITY_TTL
@@ -405,6 +445,15 @@ def main() -> int:
     fair_work: list[dict[str, Any]] | None = None
     if args.oldest_pending and not run_id:
         fair_work = repository.pending_work_fair(args.limit)
+        spare = min(50, max(0, args.limit - len(fair_work)))
+        if spare:
+            supplier_id, stale_ids = repository.stale_selected_royal_products(
+                amazon.config.marketplace_id, spare)
+            if supplier_id and stale_ids:
+                refresh_run = repository.create_targeted_enrichment_run(
+                    supplier_id, amazon.config.marketplace_id, stale_ids)
+                if refresh_run:
+                    fair_work.extend(repository.pending_work(refresh_run["enrichment_run_id"], spare))
         if not fair_work:
             print({"status": "idle", "reason": "no_pending_enrichment_run"})
     if args.supplier_id:

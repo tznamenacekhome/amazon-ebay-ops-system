@@ -137,6 +137,79 @@ class WholesaleRepository:
             row, on_conflict="seller_id,marketplace_id,asin,condition_type"
         ).execute()
 
+    def update_selected_candidate_eligibility(self, supplier_product_id: str, marketplace_id: str,
+                                              candidate_id: str, asin: str, evidence: dict) -> None:
+        """Refresh only the existing compatible candidate; never replace identity."""
+        rows = (self.client.table("wholesale_amazon_candidates").update({
+                    "eligibility_status": evidence["eligibility_status"],
+                    "eligibility_checked_at": evidence["checked_at"],
+                    "eligibility_expires_at": evidence["expires_at"],
+                    "eligibility_reason_codes": evidence.get("reason_codes") or [],
+                    "updated_at": self._now(),
+                }).eq("candidate_id", candidate_id).eq("supplier_product_id", supplier_product_id)
+                .eq("marketplace_id", marketplace_id).eq("asin", asin)
+                .eq("compatibility_status", "compatible").execute().data or [])
+        if len(rows) != 1:
+            raise ValueError("Selected candidate changed or disappeared during eligibility refresh")
+
+    def stale_selected_royal_products(self, marketplace_id: str, limit: int) -> tuple[str | None, list[str]]:
+        """Find only selected compatible expired eligibility on the latest Royal
+        catalog with no active work. Caller spends spare existing batch capacity.
+        No marketplace calls, historical catalog replay, or new match selection.
+        """
+        self._page(0, limit)
+        suppliers = (self.client.table("wholesale_suppliers").select("supplier_id")
+                     .eq("supplier_key", "royal-electronics").limit(1).execute().data or [])
+        if not suppliers:
+            return None, []
+        supplier_id = suppliers[0]["supplier_id"]
+        latest = (self.client.table("wholesale_imports").select("import_id")
+                  .eq("supplier_id", supplier_id).eq("status", "completed")
+                  .order("effective_date", desc=True).order("revision", desc=True)
+                  .limit(1).execute().data or [])
+        if not latest:
+            return supplier_id, []
+        selected_ids = []
+        for offset in range(0, 5000, 500):
+            page = (self.client.table("wholesale_supplier_observations").select("supplier_product_id")
+                    .eq("import_id", latest[0]["import_id"]).order("supplier_product_id")
+                    .range(offset, offset + 499).execute().data or [])
+            for start in range(0, len(page), 150):
+                product_ids = [row["supplier_product_id"] for row in page[start:start + 150]]
+                states = (self.client.table("wholesale_match_states")
+                          .select("supplier_product_id,selected_candidate_id,identity_changed,rematch_requested")
+                          .eq("marketplace_id", marketplace_id).eq("match_status", "matched")
+                          .in_("supplier_product_id", product_ids).execute().data or [])
+                selected = {row["selected_candidate_id"]: row["supplier_product_id"] for row in states
+                            if row.get("selected_candidate_id") and not row.get("identity_changed")
+                            and not row.get("rematch_requested")}
+                if not selected:
+                    continue
+                candidates = (self.client.table("wholesale_amazon_candidates")
+                              .select("candidate_id,supplier_product_id,eligibility_expires_at")
+                              .eq("marketplace_id", marketplace_id).eq("compatibility_status", "compatible")
+                              .in_("candidate_id", list(selected)).execute().data or [])
+                stale = [row["supplier_product_id"] for row in candidates
+                         if selected.get(row["candidate_id"]) == row["supplier_product_id"]
+                         and not self.eligibility_timestamp_fresh(row.get("eligibility_expires_at"))]
+                active = self.active_work_product_ids(stale)
+                selected_ids.extend(product_id for product_id in stale if product_id not in active)
+                if len(selected_ids) >= limit:
+                    return supplier_id, list(dict.fromkeys(selected_ids))[:limit]
+            if len(page) < 500:
+                break
+        return supplier_id, list(dict.fromkeys(selected_ids))[:limit]
+
+    @staticmethod
+    def eligibility_timestamp_fresh(value) -> bool:
+        if not value:
+            return False
+        try:
+            expiry = dt.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+            return expiry.tzinfo is not None and expiry > dt.datetime.now(dt.UTC)
+        except (TypeError, ValueError):
+            return False
+
     def replace_candidates(self, supplier_product_id: str, marketplace_id: str,
                            rows: list[dict]) -> list[dict]:
         asins = [row["asin"] for row in rows]

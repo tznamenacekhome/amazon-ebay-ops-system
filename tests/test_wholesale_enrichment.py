@@ -1,15 +1,19 @@
 import sys
 import unittest
+import datetime as dt
+from unittest.mock import MagicMock, patch
 from pathlib import Path
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "integrations"))
 
-from amazon_spapi_client import AmazonSPAPIClient  # noqa: E402
+from amazon_spapi_client import AmazonSPAPIClient, AmazonSPAPIError  # noqa: E402
 from wholesale_enrichment import (  # noqa: E402
     WholesaleEnrichmentService, effective_product_identity, explicit_non_na_region, process_work_batch,
 )
-from wholesale_repository import alternate_oldest_newest, round_robin_queues  # noqa: E402
+from wholesale_repository import WholesaleRepository, alternate_oldest_newest, round_robin_queues
+from wholesale_matching import identity_signature
+from wholesale_evaluate_opportunities import evaluate_product  # noqa: E402
 
 
 class FakeRepository:
@@ -189,6 +193,128 @@ class WholesaleEnrichmentTests(unittest.TestCase):
         self.assertEqual([row["id"] for row in selected], ["old-1", "new-1", "old-2", "new-2"])
         ordered = alternate_oldest_newest([{"id": index} for index in range(5)])
         self.assertEqual([row["id"] for row in ordered], [0, 4, 1, 3, 2])
+
+class SelectedRoyalEligibilityTests(unittest.TestCase):
+    def build(self, expiry, status="eligible", present=True):
+        product={"raw_title":"Game","raw_system":"SW","present_in_latest_list":present,
+                 "latest_observation":{"observation_id":"latest"}}
+        candidate={"candidate_id":"c1","asin":"B000000001","compatibility_status":"compatible",
+                   "eligibility_status":status,"eligibility_expires_at":expiry,
+                   "compatibility_reason_codes":["identifier_and_platform_compatible"]}
+        state={"match_status":"matched","selection_source":"manual","selected_candidate_id":"c1",
+               "identity_signature":identity_signature(product)}
+        repository=MagicMock()
+        repository.get_product.return_value=product
+        repository.active_product_classification.return_value=None
+        repository.get_matching_detail.return_value={"match_state":state,"candidates":[candidate]}
+        repository.fresh_eligibility.return_value={}
+        def update(_p,_market,_candidate,_asin,evidence):
+            candidate.update(eligibility_status=evidence["eligibility_status"],
+                             eligibility_expires_at=evidence["expires_at"],
+                             eligibility_checked_at=evidence["checked_at"])
+        repository.update_selected_candidate_eligibility.side_effect=update
+        amazon=MagicMock()
+        amazon.get_listings_restrictions.return_value={"restrictions":[]}
+        service=WholesaleEnrichmentService(repository,amazon,seller_id="seller",marketplace_id="US")
+        return service,repository,amazon,candidate
+
+    def test_expired_selected_refreshes_exact_candidate_and_replay_uses_fresh_evidence(self):
+        service,repo,amazon,candidate=self.build("2026-01-01T00:00:00Z")
+        result=service.enrich_product("p1",reuse_existing=True)
+        self.assertEqual((result["status"],result["eligibility_refreshed"]),("matched",True))
+        amazon.get_listings_restrictions.assert_called_once_with("B000000001",condition_type="new_new")
+        amazon.search_catalog_items.assert_not_called()
+        repo.update_selected_candidate_eligibility.assert_called_once()
+        repo.ensure_opportunity.assert_called_with("p1","US","c1","latest")
+        self.assertEqual(service.enrich_product("p1",reuse_existing=True)["eligibility_refreshed"],False)
+        self.assertEqual(amazon.get_listings_restrictions.call_count,1)
+        repo.replace_candidates.assert_not_called()
+
+    def test_fresh_selected_uses_no_amazon_or_search_call(self):
+        expiry=(dt.datetime.now(dt.UTC)+dt.timedelta(days=1)).isoformat()
+        service,repo,amazon,_=self.build(expiry)
+        result=service.enrich_product("p1",reuse_existing=True)
+        self.assertEqual(result["status"],"matched")
+        amazon.get_listings_restrictions.assert_not_called()
+        amazon.search_catalog_items.assert_not_called()
+        repo.update_selected_candidate_eligibility.assert_not_called()
+
+    def test_expired_selected_reuses_fresh_seller_condition_cache(self):
+        service,repo,amazon,_=self.build("2026-01-01T00:00:00Z")
+        now=dt.datetime.now(dt.UTC)
+        repo.fresh_eligibility.return_value={"B000000001":{"eligibility_status":"eligible",
+            "checked_at":now.isoformat(),"expires_at":(now+dt.timedelta(days=7)).isoformat(),"reason_codes":[]}}
+        self.assertEqual(service.enrich_product("p1",reuse_existing=True)["status"],"matched")
+        repo.fresh_eligibility.assert_called_once_with("seller","US",["B000000001"])
+        amazon.get_listings_restrictions.assert_not_called()
+        repo.update_selected_candidate_eligibility.assert_called_once()
+
+    def test_restricted_and_unknown_selected_never_become_buyable(self):
+        for payload,expected,reported in (({"restrictions":[{"reasons":[{"reasonCode":"APPROVAL_REQUIRED"}]}]},"restricted","restricted_selected"),
+                                          ({}, "unknown", "eligibility_pending")):
+            service,repo,amazon,candidate=self.build("2026-01-01T00:00:00Z")
+            amazon.get_listings_restrictions.return_value=payload
+            self.assertEqual(service.enrich_product("p1",reuse_existing=True)["status"],reported)
+            self.assertEqual(candidate["eligibility_status"],expected)
+            repo.ensure_opportunity.assert_called_with("p1","US","c1","latest")
+            repo.replace_candidates.assert_not_called()
+            self.assertEqual(service.enrich_product("p1",reuse_existing=True)["status"],reported)
+            self.assertEqual(amazon.get_listings_restrictions.call_count,1)
+
+    def test_provider_throttle_remains_error_pending_with_bounded_cache_ttl(self):
+        service,repo,amazon,candidate=self.build("2026-01-01T00:00:00Z")
+        amazon.get_listings_restrictions.side_effect=AmazonSPAPIError("429 after standard retries")
+        result=service.enrich_product("p1",reuse_existing=True)
+        self.assertEqual(result["status"],"eligibility_pending")
+        self.assertEqual(candidate["eligibility_status"],"error")
+        evidence=repo.save_eligibility.call_args.args[0]
+        self.assertEqual(dt.datetime.fromisoformat(evidence["expires_at"])-dt.datetime.fromisoformat(evidence["checked_at"]),dt.timedelta(hours=6))
+        self.assertEqual(service.enrich_product("p1",reuse_existing=True)["status"],"eligibility_pending")
+        self.assertEqual(amazon.get_listings_restrictions.call_count,1)
+
+    def test_restricted_and_unknown_current_evaluation_are_not_financially_qualified(self):
+        future=(dt.datetime.now(dt.UTC)+dt.timedelta(days=1)).isoformat()
+        for eligibility,expected in (("restricted","restricted"),("unknown","pending_eligibility"),("error","pending_eligibility")):
+            service,repo,amazon,candidate=self.build(future,status=eligibility)
+            repo.get_matching_detail.return_value["product"]={"supplier_product_id":"p1"}
+            repo.observation_history.return_value=[{"observation_id":"latest","currency":"USD"}]
+            repo.ensure_opportunity.return_value={"opportunity_id":"opp"}
+            repo.catalog_snapshots.return_value={}
+            with patch("sourcing_platform_policy.platform_eligibility",return_value={"result":"pass"}):
+                evaluate_product(repo,"p1","US")
+            evaluation=repo.save_evaluation.call_args.args[1]
+            self.assertFalse(evaluation["is_financially_qualified"])
+            self.assertEqual(evaluation["evaluation_status"],expected)
+            repo.latest_keepa_snapshot.assert_not_called()
+
+    def test_old_absent_product_skips_all_provider_work(self):
+        service,repo,amazon,_=self.build("2026-01-01T00:00:00Z",present=False)
+        self.assertEqual(service.enrich_product("p1",reuse_existing=True)["status"],"not_in_latest_catalog")
+        repo.get_matching_detail.assert_not_called()
+        amazon.get_listings_restrictions.assert_not_called()
+
+    def test_spare_selection_is_current_catalog_compatible_selected_only_and_no_active_duplicates(self):
+        client=MagicMock();repo=WholesaleRepository(client);tables={}
+        for name in ("wholesale_suppliers","wholesale_imports","wholesale_supplier_observations",
+                     "wholesale_match_states","wholesale_amazon_candidates","wholesale_enrichment_work_items"):
+            tables[name]=MagicMock()
+        client.table.side_effect=lambda name:tables[name]
+        tables["wholesale_suppliers"].select.return_value.eq.return_value.limit.return_value.execute.return_value.data=[{"supplier_id":"royal"}]
+        tables["wholesale_imports"].select.return_value.eq.return_value.eq.return_value.order.return_value.order.return_value.limit.return_value.execute.return_value.data=[{"import_id":"latest"}]
+        obs=tables["wholesale_supplier_observations"].select.return_value.eq.return_value
+        obs.order.return_value.range.return_value.execute.return_value.data=[{"supplier_product_id":f"p{i}"} for i in range(1,5)]
+        states=tables["wholesale_match_states"].select.return_value.eq.return_value.eq.return_value.in_.return_value
+        states.execute.return_value.data=[{"supplier_product_id":f"p{i}","selected_candidate_id":f"c{i}"} for i in range(1,5)]
+        candidates=tables["wholesale_amazon_candidates"].select.return_value.eq.return_value.eq.return_value.in_.return_value
+        future=(dt.datetime.now(dt.UTC)+dt.timedelta(days=1)).isoformat()
+        candidates.execute.return_value.data=[{"supplier_product_id":"p1","candidate_id":"c1","eligibility_expires_at":None},
+                {"supplier_product_id":"p2","candidate_id":"c2","eligibility_expires_at":future},
+                {"supplier_product_id":"p3","candidate_id":"c3","eligibility_expires_at":None}]
+        active=tables["wholesale_enrichment_work_items"].select.return_value.in_.return_value.in_.return_value
+        active.execute.return_value.data=[{"supplier_product_id":"p3"}]
+        self.assertEqual(repo.stale_selected_royal_products("US",50),("royal",["p1"]))
+        tables["wholesale_supplier_observations"].select.return_value.eq.assert_called_once_with("import_id","latest")
+        tables["wholesale_amazon_candidates"].select.return_value.eq.return_value.eq.assert_called_once_with("compatibility_status","compatible")
 
 
 if __name__ == "__main__":

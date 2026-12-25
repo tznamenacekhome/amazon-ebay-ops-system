@@ -65,3 +65,30 @@ Example local worker command after both migrations are applied:
 `GET /api/wholesale/products/{productId}/matching?marketplaceId=...` returns the supplier product, match state, and all candidates. Authenticated mutation actions on the same route are `select_candidate`, `clear_candidate`, and `request_rematch`. The API uses the server service-role client; frontend code never accesses Supabase directly.
 
 Phase 3 can consume the selected ASIN and full candidate evidence. Phase 2 does not calculate profitability, ROI, fees, opportunity decisions, inventory exposure, risk signals, order quantities, or supplier orders.
+
+
+### Dec. 25 Royal eligibility backlog recovery
+
+Production diagnosis: 157 of the first 200 current Dec. 24 evaluations were
+blocked on stale seller eligibility (October/November evidence), although the
+ordinary matching worker reported reused identities. An unchanged matching
+identity may reuse prior compatible candidates, but not
+expired seller eligibility. Royal's scheduled reuse path refreshes only the
+existing selected compatible ASIN using Listings Restrictions for seller,
+marketplace and New condition, preserving the selection rather than silently
+substituting another ASIN. Fresh evidence is reused. Unknown/error results remain
+blocked and use the existing six-hour TTL; restricted evidence remains blocked.
+Sequential restriction calls honor the existing SP-API retry/backoff and at most
+four calls/second in the worker. The scheduled normal matching budget remains
+50 products per run. If the existing queue leaves spare capacity, enqueue only
+expired selected compatible products that appear in the latest completed Royal
+catalog and lack active work; never revisit older absent products. Existing
+evaluation and platform restrictions remain authoritative. This avoids
+reimporting the Dec. 24 catalog or forcing extra work outside the normal schedule.
+
+The selected-eligibility correction passed the focused 22 enrichment, 10
+opportunity-state, 39 matching and 17 Royal email tests. The production image
+was built as a three-file overlay on the validated flexible parser revision
+212; only the Royal schedule now targets 213, with its same 15-minute schedule,
+existing roles, secrets, command and network. No additional manual run was
+launched, no older catalogs were imported and no quota limits were increased.

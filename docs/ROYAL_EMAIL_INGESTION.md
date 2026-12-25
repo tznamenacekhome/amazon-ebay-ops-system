@@ -119,7 +119,7 @@ and 1,054 existing-identity observations; zero validation errors. The initial
 Royal-only v4 overlay used latest scheduler revision 210 as its base and emitted
 revision 211. Its group exited 0. The flexible v5 parser then dry-ran successfully
 against both actual attachments and was deployed as a one-file overlay on 211;
-only the existing `mbop-wholesale-email-ingestion` schedule now points at 212,
+only the existing `mbop-wholesale-email-ingestion` schedule was retargeted to 212,
 still enabled at rate(15 minutes). Other scheduler targets were unchanged, and the
 completed Dec. 24 import was preserved rather than replayed. The configured
 third-party link hosts are the exact Royal campaign redirect and file host
@@ -133,3 +133,7 @@ Constant Contact or arbitrary file-sharing domains. The normal Royal 15-minute
 checks process up to 50 targeted matches and 100 pending evaluations per run,
 subject to existing API budgets. Never force repeated opportunistic runs to
 drain the backlog at the expense of the regular quotas.
+
+The follow-on selected-eligibility correction described in
+[Wholesale Phase 2](WHOLESALE_PHASE2.md) superseded 212 with revision 213 on the
+same Royal schedule. The flexible parser and successful import remain intact.
