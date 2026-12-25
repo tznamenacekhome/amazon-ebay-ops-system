@@ -8,6 +8,7 @@ param(
   [string]$ZfiPurchaseTaskDefinition = "",
   [string]$SchedulerTaskDefinition = "",
   [string]$DockerConfig = "",
+  [switch]$SkipRegistryLogin,
   [switch]$AllowDirty,
   [switch]$NoWait
 )
@@ -67,9 +68,13 @@ aws sts get-caller-identity --profile $Profile --output json | Out-Null
 
 Write-Host "Logging Docker into ECR..." -ForegroundColor Cyan
 $registryHost = $RepositoryUri.Split("/")[0]
+if ($SkipRegistryLogin) {
+  if (-not $DockerConfig) { throw "SkipRegistryLogin requires an explicit DockerConfig with registry credentials." }
+} else {
 cmd.exe /c "aws ecr get-login-password --profile `"$Profile`" --region `"$Region`" | $dockerLoginCommand login --username AWS --password-stdin $registryHost"
 if ($LASTEXITCODE -ne 0) {
   throw "Docker login to ECR failed."
+}
 }
 
 Write-Host "Building Docker image..." -ForegroundColor Cyan
