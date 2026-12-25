@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { TrackingLink } from "../components/TrackingLink";
 import { SYSTEM_OPTIONS } from "./systemOptions";
+import { KeepForEbayAction } from "./KeepForEbayAction";
 import type { PurchaseRow } from "./types";
 import {
   formatDate,
@@ -35,7 +36,7 @@ type PurchaseDetailDrawerProps = {
   onSavePurchaseUse: (reason: string | null) => void;
   onAddSplitItem: () => void;
   onMarkReturnPending: () => void;
-  onProblemAction?: (action: string, payload?: { notes?: string; amount?: number | null; tracking_number?: string | null; problem_type?: string | null }) => void;
+  onProblemAction?: (action: string, payload?: { notes?: string; amount?: number | null; tracking_number?: string | null; problem_type?: string | null }) => void | Promise<void>;
   onSave: () => void;
   onClose: () => void;
 };
@@ -293,6 +294,8 @@ export function PurchaseDetailDrawer({
                   />
                 </div>
               </div>
+
+              <KeepForEbayAction row={row} notes={problemNotes} onAction={onProblemAction} />
 
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <WorkflowButton label="Return Needed" onClick={() => runProblemAction("mark_return_needed")} />

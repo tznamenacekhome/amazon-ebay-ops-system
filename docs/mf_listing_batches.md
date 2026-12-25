@@ -8,6 +8,19 @@ MF references use `MF YYYY-MM-DD hh:mm AM/PM`, for example `MF 2026-01-17 05:42 
 
 Export uses the existing InventoryLab columns and backend weighted-cost rules. The exact CSV text and per-source allocation snapshots are persisted. Re-export downloads that text. It never creates inventory or consumes the Received queue.
 
+The revised MF export SKU selection is included in the December 24 combined release:
+reuse a matching MF identity; otherwise prefix the unique matching FBA SKU;
+otherwise prefix the FBA SKU with the unique most recent recorded shipped sale;
+otherwise use a deterministic numeric identifier of at most `MF-` plus ten digits.
+Existing identities and saved CSVs retain their original values. FBA-derived
+identifiers keep the full FBA SKU. See
+[MF MSKU generation rules and validation](mf_msku_generation_2026-12-20.md).
+
+FBA export creation is included in the same release: reuse an existing matching FBA
+MSKU, or generate `FBA-` plus up to ten repeatable digits when none exists.
+Unresolved multiple FBA mappings still require review. See
+[FBA MSKU creation and saved-export handling](fba_msku_generation_2026-12-20.md).
+
 After export, **Mark listed** opens the exported allocations. Pending quantities start checked. Uncheck unlisted allocations or reduce quantities, then confirm actual Amazon MSKUs. A unique MF mapping for the same ASIN and condition is prefilled when available; ambiguous/unknown mappings require operator capture from InventoryLab/Amazon. No synthetic MSKU is generated. Closing this panel never saves.
 
 `mbop_complete_mf_listing` locks the batch and source rows in a stable order. In one PostgreSQL transaction it validates pending quantities, records completion, creates merchant-held cost lots, moves included purchase quantities to Listed, and leaves the remainder Received. Partial quantities clone all purchase/receipt fields into a listed child linked to the original; the original remains the actionable remainder. Original snapshots and purchase IDs remain in `amazon_listing_allocations`. Changed ASIN, condition, cost or stock requires reconciliation instead of consuming stale source data.

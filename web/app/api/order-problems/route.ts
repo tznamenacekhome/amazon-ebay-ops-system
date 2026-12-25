@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "../_server";
+import { keepForEbayBlockedReason } from "./keepForEbay";
 
 const supabase = createServerSupabaseClient();
 
@@ -862,6 +863,7 @@ function mergeProblemCase(
   const replacementCarrierTracking = problemCase.replacement_tracking_number
     ? carrierByTrackingNumber.get(problemCase.replacement_tracking_number)
     : undefined;
+  const keepForEbayReason = keepForEbayBlockedReason(problemCase, row.current_status);
 
   return {
     ...row,
@@ -929,6 +931,8 @@ function mergeProblemCase(
     problem_episode_sequence: problemCase.episode_sequence,
     problem_opened_reason: problemCase.opened_reason,
     problem_resolved_reason: problemCase.resolved_reason,
+    problem_can_keep_for_ebay: keepForEbayReason === null,
+    problem_keep_for_ebay_blocked_reason: keepForEbayReason,
     problem_superseded_by_case_id: problemCase.superseded_by_case_id,
     problem_source_artifact_type: problemCase.source_artifact_type,
     problem_events: eventsByCaseId.get(problemCase.problem_case_id) ?? [],

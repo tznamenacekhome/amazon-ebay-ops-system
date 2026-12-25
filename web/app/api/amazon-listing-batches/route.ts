@@ -3,7 +3,7 @@ import { createServerSupabaseClient, requireAdminApiToken } from "../_server";
 import { GET as getPreparation } from "../fba-shipments/route";
 import { inventoryLabExportRows } from "../fba-shipments/inventoryLabExport";
 import { BUSINESS_TIMEZONE, listingCsv, mfReference, selectedQuantities } from "../../fba/listingBatch";
-import { fetchListingSkuMappings, resolveListingSku, resolveMfExportSku } from "../amazonSkuIdentity";
+import { fetchListingSkuMappings, fetchMfExportSkuMappings, validateMfExportSkus, validateFbaExportSkus, resolveListingSku, resolveMfExportSku, resolveFbaExportSku } from "../amazonSkuIdentity";
 import { batchContents, draftAllocations } from "./batchContents";
 export const dynamic = "force-dynamic";
 const db = createServerSupabaseClient();
@@ -132,10 +132,7 @@ export async function POST(request: NextRequest) {
                     !(d.fulfillment_method === "MF" && d.seller_sku) && !(g.fulfillment_method === "MF" && g.msku)));
                 const asins = [...new Set(missing.map(d => d.asin))];
                 if (asins.length) {
-                    const mappings = (await Promise.all([
-                        fetchListingSkuMappings(db, asins, "MF"),
-                        fetchListingSkuMappings(db, asins, "FBA"),
-                    ])).flat();
+                    const mappings = await fetchMfExportSkuMappings(db, asins);
                     for (const detail of missing) {
                         detail.seller_sku = resolveMfExportSku(mappings, detail.asin, detail.condition);
                         detail.fulfillment_method = "MF";
@@ -148,9 +145,21 @@ export async function POST(request: NextRequest) {
                     }
                 }
             }
+            if (body.method === "FBA") {
+                const missing = groups.flatMap(g => g.details.filter(d => quantities[d.item_id] &&
+                    !(d.fulfillment_method === "FBA" && d.seller_sku)));
+                if (missing.length) {
+                    const mappings = await fetchListingSkuMappings(db, [...new Set(missing.map(d => d.asin))], "FBA");
+                    for (const detail of missing) {
+                        detail.seller_sku = resolveFbaExportSku(mappings, detail.asin, detail.condition);
+                        detail.fulfillment_method = "FBA";
+                    }
+                }
+            }
             allocations = groups.flatMap(g => g.details.filter(d => quantities[d.item_id]).map(d => ({ ...d, amazon_title: d.amazon_title || g.title, quantity: Number(quantities[d.item_id]), sell_price: g.sell_price })));
             if (body.method === "MF" && allocations.some(a => a.source_type !== "purchase_item"))
                 throw new Error("Return recovery remains an FBA-only workflow in this phase.");
+            await (body.method === "MF" ? validateMfExportSkus : validateFbaExportSkus)(db, allocations);
             csv = listingCsv(inventoryLabExportRows(groups, quantities, body.method));
         }
         const { data, error } = await db.rpc("mbop_save_listing_batch", { p_id: body.id, p_method: body.method, p_local: local, p_reference: reference, p_selection: body.quantities, p_csv: csv, p_allocations: allocations });

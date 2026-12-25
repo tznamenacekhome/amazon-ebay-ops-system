@@ -42,6 +42,20 @@ export async function POST(request: Request, context: RouteContext) {
       return NextResponse.json({ error: "Order problem episode not found." }, { status: 404 });
     }
 
+    if (action === "keep_for_ebay") {
+      if (body.notes != null && typeof body.notes !== "string") {
+        return NextResponse.json({ error: "Workflow note must be text." }, { status: 400 });
+      }
+      const { data, error } = await supabase.rpc("mbop_keep_problem_item_for_ebay", {
+        p_case_id: id,
+        p_notes: body.notes?.trim() || null,
+      });
+      if (error) {
+        return NextResponse.json({ error: error.message }, { status: error.code === "22023" ? 409 : 500 });
+      }
+      return NextResponse.json(data);
+    }
+
     const result = actionUpdate(action, body, problemCase);
     const now = new Date().toISOString();
     const updates = {

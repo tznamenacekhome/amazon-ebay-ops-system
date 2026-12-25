@@ -82,6 +82,8 @@ export type PurchaseRow = {
   problem_episode_sequence?: number | null;
   problem_opened_reason?: string | null;
   problem_resolved_reason?: string | null;
+  problem_can_keep_for_ebay?: boolean;
+  problem_keep_for_ebay_blocked_reason?: string | null;
   problem_superseded_by_case_id?: string | null;
   problem_source_artifact_type?: string | null;
   problem_return_needed_at?: string | null;

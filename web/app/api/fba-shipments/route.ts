@@ -3,7 +3,7 @@ import { createServerSupabaseClient, requireAdminApiToken } from "../_server";
 import { normalizeAsin as normalizeCatalogAsin, resolveAsinMetadata } from "../_asinMetadata";
 import { returnPurchaseBasis, resolveReturnPurchaseBases } from "./returnPurchaseBasis";
 import { inventoryLabExportRows } from "./inventoryLabExport";
-import { fetchListingSkuMappings, resolveListingSku, resolveMfExportSku, FBA_CHANNELS, type FulfillmentMethod } from "../amazonSkuIdentity";
+import { fetchListingSkuMappings, fetchMfExportSkuMappings, validateMfExportSkus, validateFbaExportSkus, resolveListingSku, resolveMfExportSku, resolveFbaExportSku, FBA_CHANNELS, type FulfillmentMethod } from "../amazonSkuIdentity";
 
 const supabase = createServerSupabaseClient();
 
@@ -379,15 +379,19 @@ async function getPrepResponse(selection?: Record<string, string>, method: Fulfi
         feeEstimates
       );
     const exportMappings = selection && method === "MF"
-      ? [...preferredMskus, ...await fetchListingSkuMappings(supabase, asins, "FBA")]
+      ? await fetchMfExportSkuMappings(supabase, asins, preferredMskus)
       : preferredMskus;
     for (const group of grouped.rows) {
       Object.assign(group, { fulfillment_method: method });
       for (const detail of group.details) {
-        Object.assign(detail, { fulfillment_method: method, seller_sku:
-          selection && method === "MF" && Number(selection[detail.item_id]) > 0
+        const sourceFbaSku = method === "FBA" && detail.source_type === "amazon_return_recovery" ? detail.seller_sku : null;
+        let sellerSku = sourceFbaSku || resolveListingSku(preferredMskus, detail.asin, method, detail.condition);
+        if (selection && Number(selection[detail.item_id]) > 0) {
+          sellerSku = method === "MF"
             ? resolveMfExportSku(exportMappings, detail.asin, detail.condition)
-            : resolveListingSku(preferredMskus, detail.asin, method, detail.condition) });
+            : resolveFbaExportSku(exportMappings, detail.asin, detail.condition, sourceFbaSku);
+        }
+        Object.assign(detail, { fulfillment_method: method, seller_sku: sellerSku });
       }
       const selectedSkus = [...new Set(group.details.map(detail => detail.seller_sku))];
       group.msku = selectedSkus.length === 1 ? selectedSkus[0] : null;
@@ -395,6 +399,8 @@ async function getPrepResponse(selection?: Record<string, string>, method: Fulfi
     if (selection) {
       const available = new Set(grouped.rows.flatMap(row => row.details.map(detail => detail.item_id)));
       if (Object.keys(selection).some(id => !available.has(id))) throw new Error("A selected item is no longer eligible for List on Amazon. Refresh and review the selection.");
+      const exportedDetails = grouped.rows.flatMap(row => row.details.filter(detail => Number(selection[detail.item_id]) > 0));
+      await (method === "MF" ? validateMfExportSkus : validateFbaExportSkus)(supabase, exportedDetails);
       return NextResponse.json({ rows: inventoryLabExportRows(grouped.rows, selection, method) });
     }
     return NextResponse.json(grouped);

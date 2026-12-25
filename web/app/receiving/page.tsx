@@ -252,7 +252,7 @@ export default function ReceivingPage() {
         nextDrafts[receivingRowKey(groupRow)] = {
           quantityReceived: defaultQuantityReceivedDraft(groupRow),
           returnPending: false,
-          marketplace: "Amazon",
+          marketplace: groupRow.marketplace === "eBay" ? "eBay" : "Amazon",
           asin: groupRow.asin || "",
           sellPrice: formatPriceDraft(groupRow.sell_price ?? groupRow.target_price),
           receivingOutcome: "correct_item",
@@ -512,7 +512,7 @@ export default function ReceivingPage() {
     const defaultDraft: ReceivingDraft = {
       quantityReceived: defaultQuantityReceivedDraft(row),
       returnPending: false,
-      marketplace: "Amazon",
+      marketplace: row.marketplace === "eBay" ? "eBay" : "Amazon",
       asin: row.asin || "",
       sellPrice: formatPriceDraft(row.sell_price ?? row.target_price),
       receivingOutcome: "correct_item",
@@ -828,7 +828,7 @@ export default function ReceivingPage() {
                   const draft = drafts[key] ?? {
                     quantityReceived: defaultQuantityReceivedDraft(row),
                     returnPending: false,
-                    marketplace: "Amazon" as const,
+                    marketplace: row.marketplace === "eBay" ? "eBay" as const : "Amazon" as const,
                     asin: row.asin || "",
                     sellPrice: formatPriceDraft(row.sell_price ?? row.target_price),
                     receivingOutcome: "correct_item" as const,

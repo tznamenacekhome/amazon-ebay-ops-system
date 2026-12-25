@@ -81,6 +81,13 @@ render();await new Promise(r=>setTimeout(r,350));render();
 assert.equal(nodes().find(n=>n.type?.name==='ReceivingAmazonContext').props.context.myPrice,99,'Loaded references reach the dialog');
 assert.equal(nodes().find(n=>n.type==="input"&&n.props.inputMode==="decimal").props.value,'47.50','Arriving Amazon references must not overwrite the operator sell price');
 button("Cancel").props.onClick();render();assert(!hasDetail());
+row.marketplace='eBay';
+slots.forEach(slot=>slot.cleanup?.());slots.length=0;pending=[];listeners.clear();
+render();await new Promise(r=>setTimeout(r,0));render();
+nodes().find(n=>n.type==="tr"&&n.props.onClick).props.onClick();render();
+assert(nodes().some(n=>n.type==='select'&&n.props.value==='eBay'),'Receiving must preserve the backend eBay resale destination');
+assert(!button('Received').props.disabled,'eBay receiving does not require an Amazon ASIN or sell price');
+button('Cancel').props.onClick();render();
 assert(!requests.some(r=>r.options?.method==="POST"),"Dismissal must never persist receiving data");
 console.log("Receiving dismissal regression passed: Cancel, X, Escape, delayed scan, explicit reopen, draft discard, reference arrival preserves entered sell price, zero writes.");
 

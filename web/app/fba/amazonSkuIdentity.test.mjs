@@ -20,8 +20,8 @@ console.log("Fulfillment-scoped MSKU selection, DEFAULT normalization, condition
 assert.equal(api.resolveMfExportSku(mappings, "ASIN", "new"), "MF-SKU");
 assert.equal(api.resolveMfExportSku(mappings.slice(0, 1), "ASIN", "new"), "MF-FBA-SKU");
 const generated = api.resolveMfExportSku([], "B07FYN3JDL", "new");
-assert.match(generated, /^MF-\d+$/);
-assert.ok(generated.length <= 40);
+assert.match(generated, /^MF-\d{1,10}$/);
+assert.ok(generated.length <= 13);
 assert.equal(api.resolveMfExportSku([], "B07FYN3JDL", "11"), generated);
 assert.notEqual(api.resolveMfExportSku([], "B07FYN3JDL", "used_good"), generated);
 assert.notEqual(api.resolveMfExportSku([], "B07FYN3JDM", "new"), generated);
@@ -31,9 +31,9 @@ assert.throws(() => api.resolveMfExportSku([{ ...mappings[0], asin: "OTHER", sel
 console.log("MF export fallback, stable numeric SKUs, condition separation, ambiguity and collision checks passed.");
 
 const asin = "B07XFNRHZX";
-const fbaChoices = ["1071453885", "1071454126"].map(seller_sku => ({ asin, seller_sku, fulfillment_method: "FBA", condition: "11" }));
+const fbaChoices = ["1071453885", "1071454126"].map(seller_sku => ({ asin, seller_sku, fulfillment_method: "FBA", condition: "11", last_sale_at: seller_sku === "1071454126" ? "2026-09-26T23:40:21Z" : null }));
 assert.equal(api.resolveListingSku(fbaChoices, asin, "FBA", "new"), null);
-assert.throws(() => api.resolveMfExportSku(fbaChoices, asin, "unknown"), /Multiple FBA MSKUs/);
+assert.equal(api.resolveMfExportSku(fbaChoices, asin, "unknown"), "MF-1071454126");
 const selectedChoices = fbaChoices.map(row => ({ ...row, preferred: row.seller_sku === "1071454126" }));
 for (const condition of ["new", "11", "unknown"]) {
   assert.equal(api.resolveListingSku(selectedChoices, asin, "FBA", condition), "1071454126");
@@ -44,7 +44,7 @@ assert.equal(api.resolveListingSku(selectedChoices, asin, "FBA", "used_good"), n
 assert.equal(api.resolveListingSku(selectedChoices, "OTHER", "FBA", "new"), null);
 const usedChoice = { asin, seller_sku: "USED", fulfillment_method: "FBA", condition: "used_good" };
 assert.equal(api.resolveListingSku([...selectedChoices, usedChoice], asin, "FBA", "unknown"), null);
-assert.throws(() => api.resolveMfExportSku([...selectedChoices, usedChoice], asin, "unknown"), /Multiple FBA/);
+assert.match(api.resolveMfExportSku([...selectedChoices, usedChoice], asin, "unknown"), /^MF-\d{1,10}$/);
 assert.equal(api.resolveListingSku([...selectedChoices, usedChoice], asin, "FBA", "used_good"), "USED");
 assert.equal(api.resolveMfExportSku([...selectedChoices, { asin, seller_sku: "EXISTING-MF", condition: "new", fulfillment_method: "MF" }], asin, "new"), "EXISTING-MF");
 assert.equal(api.resolveListingSku(fbaChoices.map(row => ({ ...row, preferred: true })), asin, "FBA", "new"), null);
@@ -70,7 +70,7 @@ const db = { from(table) {
 const fetched = await api.fetchListingSkuMappings(db, [asin], "FBA");
 assert.equal(fetched.length, 2);
 assert.equal(api.resolveListingSku(fetched, asin, "FBA", "new"), "1071454126");
-assert.equal(api.resolveMfExportSku(fetched, asin, "unknown"), "MF-1071454126");
+assert.match(api.resolveMfExportSku(fetched, asin, "unknown"), /^MF-\d{1,10}$/); // Sales were not loaded by the ordinary FBA lookup.
 assert.deepEqual(reads[0].filters, [["marketplace_id", marketplace]]);
 assert.deepEqual(reads[1].filters, [["marketplace_id", marketplace], ["fulfillment_method", "FBA"]]);
 preferences = [{ ...preferences[0], marketplace_id: "OTHER-MARKETPLACE" }];
