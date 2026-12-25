@@ -7,11 +7,22 @@ param(
   [string]$ContainerName = "mbop-web",
   [string]$ZfiPurchaseTaskDefinition = "",
   [string]$SchedulerTaskDefinition = "",
+  [string]$DockerConfig = "",
   [switch]$AllowDirty,
   [switch]$NoWait
 )
 
 $ErrorActionPreference = "Stop"
+
+# Optional isolated credentials for hosts whose desktop credential helper fails.
+$dockerConfigArgs = @()
+$dockerLoginCommand = "docker"
+if ($DockerConfig) {
+  $DockerConfig = (Resolve-Path -LiteralPath $DockerConfig).Path
+  if ($DockerConfig -match '["&|<>^%!]') { throw "DockerConfig contains unsupported shell characters." }
+  $dockerConfigArgs = @("--config", $DockerConfig)
+  $dockerLoginCommand = "docker --config `"$DockerConfig`""
+}
 
 function Set-ContainerEnv($Container, [string]$Name, [string]$Value) {
   if (-not $Container.environment) {
@@ -56,20 +67,23 @@ aws sts get-caller-identity --profile $Profile --output json | Out-Null
 
 Write-Host "Logging Docker into ECR..." -ForegroundColor Cyan
 $registryHost = $RepositoryUri.Split("/")[0]
-cmd.exe /c "aws ecr get-login-password --profile `"$Profile`" --region `"$Region`" | docker login --username AWS --password-stdin $registryHost"
+cmd.exe /c "aws ecr get-login-password --profile `"$Profile`" --region `"$Region`" | $dockerLoginCommand login --username AWS --password-stdin $registryHost"
 if ($LASTEXITCODE -ne 0) {
   throw "Docker login to ECR failed."
 }
 
 Write-Host "Building Docker image..." -ForegroundColor Cyan
-docker build `
+docker @dockerConfigArgs build `
   --build-arg MBOP_BUILD_SHA=$gitSha `
   -t $localImage `
   $webRoot
+if ($LASTEXITCODE -ne 0) { throw "Docker build failed." }
 
 Write-Host "Pushing Docker image to ECR..." -ForegroundColor Cyan
-docker tag $localImage $remoteTaggedImage
-docker push $remoteTaggedImage
+docker @dockerConfigArgs tag $localImage $remoteTaggedImage
+if ($LASTEXITCODE -ne 0) { throw "Docker tag failed." }
+docker @dockerConfigArgs push $remoteTaggedImage
+if ($LASTEXITCODE -ne 0) { throw "Docker push failed." }
 
 $repositoryName = ($RepositoryUri.Split("/") | Select-Object -Last 1)
 $imageDigest = (aws ecr describe-images `
