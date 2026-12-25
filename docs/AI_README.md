@@ -57,6 +57,13 @@ background; prefer the `docs/aws/` files for current state and operations.
 
 ## Permanent sourcing evaluation policy
 
+Present every qualifying eBay listing/variation, grouped by ASIN. Never reinstate
+the retired one-open-opportunity-per-ASIN cleanup. Preserve exact-listing
+deduplication and operator/business safeguards. See the
+[December 24 release](sourcing_all_listing_options_2026-12-24.md) and current
+`AGENTS.md`, `CURRENT_STATE.md`, and `KNOWN_ISSUES.md` before relying on older
+sourcing audits or deployment snapshots.
+
 MBOP evaluates textual and structured marketplace evidence only: listing titles,
 descriptions, item specifics, identifiers, catalog identity, condition, contents,
 purchase unit, price/shipping, availability and the normal purchasing safeguards.

@@ -1,5 +1,16 @@
 # ROADMAP.md
 
+## Sourcing listing-option presentation (2026-12-24)
+
+Completed: all qualifying eBay options retained per ASIN, variation-safe exact
+deduplication, visible ASIN groups preserved through sorting, complete Buy List
+page loading, retired ASIN cleanup, and documented guarded restoration.
+[Release record](docs/sourcing_all_listing_options_2026-12-24.md).
+
+Remaining presentation follow-ups: distinguish never-batched rows from genuinely
+previously presented rows, and make in-progress/final/actionable counts clearer.
+These are not reasons to restore ASIN-level compaction or relax matching rules.
+
 ## Sourcing matching closeout completed — 2026-09-14
 
 Phase 3 is active on sourcing scheduler93 from `a2247102a9e6`; web151 is unchanged. The authorized 30-day cohort contained 50,239 rows; 31,455 were evaluated and 28,013 guarded writes reconciled. Explicit human review and protected lifecycle/history were excluded; protected/stale rows skipped. Protected rows touched, reviewed rows overwritten, historical review rewrites, provider searches launched by closeout and marketplace writes are all zero. All 20 schedules preserve configuration except the sourcing revision. [Final counts and verification](docs/sourcing_matching_30_day_reprocess_2026-09-13.md); [feature/runbook](docs/SOURCING_MATCHING_CURRENT_STATE.md).

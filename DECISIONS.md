@@ -1,5 +1,25 @@
 # DECISIONS.md
 
+## Show all qualifying sourcing listing options (2026-12-24)
+
+Retain every distinct eBay listing/variation that passes matching and business
+rules. Group options by ASIN and preserve those groups when sorting. Never
+dismiss an option just because a different listing shares the ASIN. Collapse
+only repeated evaluations of the same ASIN/listing/variation. This supersedes
+the historical one-open-opportunity-per-ASIN policy and cleanup reports below.
+
+Keep operator dismissals, watches, inventory holds, purchases, matching review,
+eligibility and offer safeguards. Historical automatic compaction is not an
+operator rejection; recover such rows only through normal guarded re-evaluation.
+The deployment and guarded restoration limits are documented in the
+[release record](docs/sourcing_all_listing_options_2026-12-24.md).
+
+Daily sourcing completes when catalog discovery coverage is exhausted or
+usable provider capacity prevents further work, subject to existing database
+and operational-capacity guards. Do not restart an already exhausted catalog
+pass solely to consume remaining raw quota. Unknown listing evidence remains
+retained for review/retry without blocking unrelated catalog discovery.
+
 ## Wholesale-selected ASINs feed normal sourcing coverage (2026-10-04)
 
 An Amazon ASIN selected by wholesale matching is an additive sourcing discovery

@@ -1,6 +1,42 @@
 # MBOP AWS Operations Runbook
 
-Last updated: 2026-10-23 (sourcing recovery procedure)
+Last updated: 2026-12-24 (sourcing coverage and listing-option recovery)
+
+## Sourcing stopped early or restored listings are absent
+
+1. Inspect `scheduler_runs`, `scheduler_run_jobs`, the exact ECS task/log stream
+   and the correlated `sourcing_runs` receipt. A stale `running` database row
+   does not establish a live ECS task. Never start overlapping catalog workers
+   or clear an unexpired lease without verifying its owning task.
+2. Compare actual discovery completion timestamps in the Pacific calendar day
+   with current catalog coverage. Cycle totals can include previous days.
+   Use chunk receipts/cycle metrics during execution and terminal receipts for
+   final counts; evaluation rows are not actionable opportunities.
+3. Read current provider quota and policy. Browse has a configured 250-call
+   essential-operations reserve. Raw remaining quota is not all available to
+   sourcing; Trading is a separate resource. Retain normal database/IO guards.
+4. Completed discovery with retained listing reviews may close as
+   `completed_with_exceptions` and continue into a fresh coverage cycle. Worker210
+   includes missing-retry recovery, fully resolved paused-parent reconciliation,
+   and the fix preventing a redundant outer pass after coverage is exhausted.
+   A genuinely blocked `unresolved_listing_work` stop exits nonzero.
+5. Never run historical ASIN-level duplicate cleanup to reduce the queue. All
+   distinct qualifying listings belong in ASIN groups. Only repeated
+   ASIN/listing/variation evaluations are collapsed for display.
+6. To reconsider historical automatic compaction, use the bounded
+   `integrations/restore_sourcing_listing_options.py --run-id <EXACT_RUN_ID>`
+   preview first. `--apply` uses the normal guarded evaluator/writer. Protected
+   or stale skips must remain skipped; do not bulk-set historical rows to open.
+7. If a restored option disappears, inspect its exact opportunity/listing action
+   history. Purchased/Offer Made moves it to Purchased Pending Match, including
+   offers that have not become purchases. A `Previously Presented` badge alone
+   does not prove any dismissal or prior batch membership.
+
+The December 24 checkpoint is web269/worker210; verify live AWS before acting.
+See [release evidence and limits](../sourcing_all_listing_options_2026-12-24.md),
+[paused-discovery recovery](../sourcing_paused_discovery_recovery_2026-12-22.md),
+[launcher recovery](../sourcing_daily_launcher_recovery_2026-12-23.md) and
+[resolved-parent recovery](../sourcing_resolved_parent_recovery_2026-12-24.md).
 
 ## Sourcing session or interrupted-save recovery
 

@@ -1,5 +1,19 @@
 # MBOP Sourcing Workspace Architecture
 
+## Current presentation policy — December 24, 2026
+
+Every distinct qualifying eBay listing/variation is retained. ASIN grouping is
+presentation only: it must not choose a single winning listing or dismiss the
+alternatives. The API and table share grouping behavior; sorting keeps ASIN
+groups contiguous. Buy List loads all returned API pages. Operator decisions
+and matching/business rules still govern admission. Historical ASIN-compaction
+notes are superseded by the [current release](sourcing_all_listing_options_2026-12-24.md).
+
+Sourcing product links use the operator's requested Amazon `/dp/` fallback
+parameters. A Purchased/Offer Made action moves an option to Purchased Pending
+Match, including offers not yet converted into purchases; it therefore leaves
+Buy List even when it was recently restored. See [operator recovery guidance](aws/MBOP_AWS_OPERATIONS_RUNBOOK.md).
+
 Status: Companion Architecture Plan
 
 Owner: Midnight Blue Enterprises, LLC

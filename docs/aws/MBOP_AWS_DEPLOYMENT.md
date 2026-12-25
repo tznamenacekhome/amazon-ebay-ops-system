@@ -1,12 +1,26 @@
 # MBOP AWS Deployment
 
-Last updated: 2026-10-23 (latest web release checkpoint)
+Last updated: 2026-12-24 (sourcing options and recovery release checkpoint)
 
 This document records the AWS production state for MBOP as inspected from AWS
 CLI. Live AWS state remains the highest authority; run
 `scripts/aws-web-status.ps1` before making deploy decisions.
 
-## Latest verified web release — October 23, 2026
+## Latest verified sourcing release — December 24, 2026
+
+Web269 and scheduler210 serve source `e12f245738e0`. Web269 was verified as
+the sole PRIMARY/COMPLETED deployment with one running task. Authenticated
+browser verification showed the exact build and multiple listing options in
+contiguous ASIN groups, preserved after Cost DESC sorting. Buy List was empty
+at that checkpoint; Watchlist used the shared verified table.
+
+Only sourcing catalog and Keepa catalog-priority schedule targets changed to
+worker210; cadence and resource overrides were preserved. Manual sourcing and
+Flipmine launches are pinned to worker210 through the web task environment.
+Receipt and ZFI task pins are unchanged. See the
+[release and guarded recovery evidence](../sourcing_all_listing_options_2026-12-24.md).
+
+## Historical verified web release — October 23, 2026
 
 Web revision `mbop-web-task:189` deployed application commit `12e16c0e5d8c`;
 receipt commit `e0c77e2` documents it. ECS reached COMPLETED/steady state at
@@ -77,10 +91,10 @@ Web repository:
 Current web task image:
 
 ```text
-297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-web@sha256:a8f94a11fdccdf9a9503dab4f762a75abcf87cfa1540e1eb76c3433147abec3a
+297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-web@sha256:c29914e75c1ad096ebd1e0641d07e9d27b60818365f5f375addb9321e4dcf234
 ```
 
-Tag `web-3ccb7aa232eb` points at the current digest.
+Tag `web-e12f245738e0` identifies this December 24 web image.
 
 Scheduler repository:
 
@@ -91,7 +105,7 @@ Scheduler repository:
 Scheduler task definition:
 
 ```text
-Sourcing catalog schedule: arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:73
+Sourcing catalog and Keepa catalog-priority schedules: arn:aws:ecs:us-west-2:297464765814:task-definition/mbop-scheduler-task:210
 Other scheduler schedules: inspect live EventBridge Scheduler targets before changing
 ```
 
@@ -101,12 +115,11 @@ EventBridge Scheduler targets before changing other schedules.
 Current scheduler image digest:
 
 ```text
-Sourcing catalog revision: sha256:f00f3bc923443ccebd0397b780081b9d47f12f4b0d44df2b3fe5a0debfeb5783
+Sourcing catalog revision: sha256:ce5d56d26455c219953717b54e0a5466f3af793eafab0a949189b744104d085b
 ```
 
-Tag `scheduler-9a525ff8bf01` points at the sourcing catalog scheduler digest.
-This image was built from repository HEAD
-`9a525ff8bf01`.
+Tag `scheduler-e12f245738e0` identifies the sourcing catalog scheduler image,
+built from source `e12f245738e0`. ASIN-level opportunity cleanup is retired.
 
 ## ALB
 

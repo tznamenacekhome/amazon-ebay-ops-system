@@ -1,5 +1,28 @@
 # KNOWN_ISSUES.md
 
+## Sourcing follow-up limits (2026-12-24)
+
+- The missing-retry, redundant outer-pass and resolved-paused-parent failures
+  found December 22–24 are corrected in worker210. A blocked coverage stop now
+  exits nonzero. A partial run with retained reviews is not proof of failed
+  discovery, nor is healthy orchestration proof that every listing qualified.
+- `Previously Presented` currently means the row is not tagged New This Run.
+  A new, not-yet-batched row can receive that label without a prior presentation
+  record. It is not evidence of an operator dismissal. This badge remains a
+  presentation follow-up, not part of the completed all-options change.
+- Run summary counters can lag while chunks are in progress; use actual ECS
+  status, child receipts and cycle metrics for progress, then terminal receipts
+  for final counts. Evaluation-record counts are not actionable Buy List counts.
+- Guarded restoration wrote three options and skipped 14 protected rows.
+  Preview qualification does not authorize overriding lifecycle/operator history.
+  All three restored rows subsequently received Purchased/Offer Made actions,
+  so their absence from Buy List is expected; inspect Purchased Pending Match.
+- Amazon fallback URLs were verified in production links; Keepa extension
+  behavior and Amazon's future redirect behavior were not independently tested.
+
+See [release verification](docs/sourcing_all_listing_options_2026-12-24.md) and
+[operator troubleshooting](docs/aws/MBOP_AWS_OPERATIONS_RUNBOOK.md).
+
 ## Sourcing blocked by Supabase capacity - September 15, 2026
 
 September 14 sourcing exhausted its swap-headroom preflight; September 15 exhausted disk headroom. Authorized September 15 remediation expanded disk from 8 GB to 32 GB and compute from Small (2 GB RAM) to Medium (4 GB). Both capacity blockers cleared: 24.58 GiB disk free, 3.16 GiB RAM available, 100% swap free, PostgreSQL up and tiny read successful at 19:03:09 UTC. One authorized sourcing rerun (`33f583b3-41bf-4f26-bea5-0fc2b2e81877`) passed its unchanged production gate and started Daily catalog sourcing; the full run subsequently completed successfully at 21:10:05 UTC, with all five stages successful. See [upgrade and run evidence](docs/supabase_capacity.md) and [original failure evidence](docs/purchase_metrics_sourcing_fixes_2026-09-15.md). Across 125 run samples, available RAM stayed above 1.459 GiB and swap above 99.9977% free, with no OOM or capacity waits. [Completed run review](docs/sourcing_medium_run_review_2026-09-15.md).

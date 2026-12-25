@@ -1,5 +1,26 @@
 # CURRENT_STATE.md
 
+## Sourcing options and recovery release (2026-12-24)
+
+Last verified release: web269 and sourcing worker210, source `e12f245738e0`.
+All qualifying eBay listing/variation options are retained and grouped by ASIN,
+including after sorting. ASIN-level compaction is retired. Catalog and saved
+Flipmine recovery schedules, plus manual sourcing/Flipmine launches, use worker210.
+Operator decisions and business/matching rules remain authoritative.
+
+December 22–24 recovery fixes persist missing retry deadlines, stop redundant
+outer catalog passes, reconcile fully resolved paused parents before rollover,
+and report blocked coverage as a failed process. Sourcing links request the
+operator's preferred Amazon `/dp/` fallback layout. These changes require no
+schema migration. See [release and verification](docs/sourcing_all_listing_options_2026-12-24.md)
+and [resolved-parent incident](docs/sourcing_resolved_parent_recovery_2026-12-24.md).
+
+The three restored options were subsequently marked Purchased/Offer Made and
+are now Purchased Pending Match, not Buy List. Fourteen protected historical
+rows were not reopened. The live Buy List was empty at browser verification;
+shared grouping/sorting was verified in Watchlist. Documentation is dated
+evidence; inspect live data before reporting current counts or run status.
+
 ## Deferred MF MSKU reconciliation deployed (2026-11-10)
 
 Web214 serves `729757acdb4b` with the MSKU-free Mark listed form. Physical stock

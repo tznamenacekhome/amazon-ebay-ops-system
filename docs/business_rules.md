@@ -195,11 +195,13 @@ Carrier/status syncs must not downgrade workflow-owned statuses.
   classifies ambiguous API/auth/rate-limit responses as unknown, and only
   dismisses rows when Trading evidence reliably shows the exact listing ended,
   completed, sold out, or has no purchasable inventory.
-- Open/unreviewed replenishment opportunities are ASIN-level review work. MBOP
-  should keep only one open display-eligible opportunity per ASIN, choosing the
-  highest scoring row and then the newest row as a tie-breaker. Extra open rows
-  for the same ASIN are dismissed with
-  `duplicate_open_asin_opportunity` and an auditable `sourcing_actions` record.
+- Show every distinct eBay listing/variation that passes matching and business
+  rules, grouped by ASIN even after sorting. Sharing an ASIN must never cause
+  an opportunity to be hidden or dismissed. Collapse only repeated evaluations
+  of the same ASIN/eBay listing/variation. The former ASIN-level cleanup was
+  retired December 24, 2026. Its historical actions remain audit evidence, not
+  operator rejections. Reconsider those rows only through normal guarded
+  evaluation; preserve operator decisions, holds and purchase lifecycle.
 - Sourcing seed generation may use the full known Amazon SKU catalog, including
   inactive seller listings, so out-of-stock products with known ASIN/MSKU
   history can still become replenishment candidates. Full-listing sourcing may

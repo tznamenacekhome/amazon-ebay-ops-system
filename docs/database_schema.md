@@ -122,6 +122,12 @@ Keepa and Informed data are advisory intelligence only.
 
 ## Sourcing Workspace
 
+Presentation cardinality: multiple qualifying eBay listing/variation options
+may share one ASIN. The ASIN-unique coverage queue below is discovery work,
+not a uniqueness rule for sourcing opportunities. Exact repeated evaluations
+are deduplicated for display by ASIN/listing/variation. The December 24 change
+requires no schema migration and preserves historical actions and row IDs.
+
 - `sourcing_settings`: operator-configurable sourcing thresholds, buyer ZIP,
   allowed item-location countries, Best Offer threshold, and excluded keywords.
 - `sourcing_coverage_cycles`: durable daily catalog coverage-cycle headers,

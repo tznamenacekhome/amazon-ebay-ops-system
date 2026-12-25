@@ -1,5 +1,18 @@
 # MBOP AWS Scheduler Plan
 
+## December 24, 2026 sourcing options and recovery release
+
+Last verified: `mbop-sourcing-catalog` and `mbop-keepa-catalog-priority` use
+worker210, source `e12f245738e0`, with existing commands, cadence and resource
+overrides preserved. The latter includes saved Flipmine checkpoint recovery.
+Manual sourcing/Flipmine launches use the same immutable revision through
+web269. Other schedules retain their existing targets; inspect live AWS.
+
+The worker retains all qualifying listing/variation options per ASIN and no
+longer applies ASIN-level cleanup. December 22–24 retry, coverage rollover and
+blocked-coverage reporting fixes are included. Historical snapshots below do
+not override this checkpoint. See the [release record](../sourcing_all_listing_options_2026-12-24.md).
+
 ## September 19, 2026 ZFI P&L completeness repair
 
 Scheduler100 serves both Amazon-sales schedules plus FBA inventory and shipment
@@ -94,7 +107,7 @@ Target:
 
 ```text
 Task definition family: mbop-scheduler-task
-Current deployed revision for mbop-sourcing-catalog: mbop-scheduler-task:73
+Last verified revision for mbop-sourcing-catalog: mbop-scheduler-task:210 (2026-12-24)
 Container: mbop-scheduler
 CPU: 512
 Memory: 1024 MiB
@@ -111,14 +124,14 @@ Default command:
 Current ECR image:
 
 ```text
-297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-scheduler@sha256:be9f76d83c6fc988d930595223feb5fe1a9b971a92e8064b9ee56248d280d827
-tag: scheduler-08728f87baf6
+297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-scheduler@sha256:ce5d56d26455c219953717b54e0a5466f3af793eafab0a949189b744104d085b
+tag: scheduler-e12f245738e0
 ```
 
-The current `mbop-sourcing-catalog` scheduler task definition is digest-pinned
-and includes the one-open-opportunity-per-ASIN sourcing cleanup plus the manual
-Trading `GetItem` availability fallback deployed from repository HEAD
-`9a525ff8bf01`.
+The sourcing task definition is digest-pinned. It retains every distinct
+qualified listing per ASIN and includes the normal Trading `GetItem`
+availability fallback. It never dismisses an option solely because another
+listing shares its ASIN. The old cleanup entry point is a compatibility no-op.
 
 EventBridge Scheduler should override the command per group:
 
