@@ -78,11 +78,13 @@ async function withShippingCollected(rows: SalesOrderRow[]) {
   const amounts = new Map<string, number | null>();
   for (let offset = 0; offset < orderIds.length; offset += 100) {
     const { data, error } = await supabase.from("amazon_sales_order_items")
-      .select("amazon_order_id,amazon_order_item_id,shipping_price_amount")
+      .select("amazon_order_id,amazon_order_item_id,shipping_price_amount,ship_promotion_discount_amount")
       .in("amazon_order_id", orderIds.slice(offset, offset + 100));
     if (error) throw new Error(`Could not load customer shipping charges: ${error.message}`);
     for (const item of data ?? []) {
-      amounts.set(JSON.stringify([item.amazon_order_id, item.amazon_order_item_id]), item.shipping_price_amount);
+      const collected = item.shipping_price_amount == null ? null
+        : roundMoney(Number(item.shipping_price_amount) - Number(item.ship_promotion_discount_amount ?? 0));
+      amounts.set(JSON.stringify([item.amazon_order_id, item.amazon_order_item_id]), collected);
     }
   }
   return rows.map(row => ({ ...row,

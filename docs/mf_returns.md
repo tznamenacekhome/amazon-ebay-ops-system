@@ -8,14 +8,6 @@ invalid bytes or ignores malformed rows. See the
 [repair and deployment receipt](aws/RELEASE_2026-12-27_MF_RETURNS_SHIPPING.md)
 for actual production recovery and verification status.
 
-December 27 encoding repair: Amazon's existing completed report declares
-`text/plain; charset=Cp1252` and contains four return items. The importer now
-honors declared UTF-8/Cp1252 encodings strictly (UTF-8 is the default when no
-charset is supplied), including after GZIP decompression. It never replaces
-invalid bytes or ignores malformed rows. See the
-[repair and deployment receipt](aws/RELEASE_2026-12-27_MF_RETURNS_SHIPPING.md)
-for actual production recovery and verification status.
-
 `/mf-returns` is the MF Open Returns log and return receiving mode. It is separate
 from supplier returns, FBA Return Recovery, purchase receiving and Amazon refund
 execution. The server-only `/api/mf-returns` uses existing Cognito/ALB and mutation
