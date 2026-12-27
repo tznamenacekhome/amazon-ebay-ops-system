@@ -55,6 +55,14 @@ class KeepForEbay(unittest.TestCase):
           add column return_label_printed_at timestamptz, add column return_tracking_number text;
           grant all on all tables in schema public to service_role;''')
         cls.sql(MIGRATION.read_text())
+        # Reproduce the deployed episode constraint. Omitting it in the original
+        # test schema concealed the production failure of the otherwise atomic RPC.
+        cls.sql("""alter table public.order_problem_cases add constraint
+          order_problem_cases_resolved_reason_check check(resolved_reason is null or
+          resolved_reason in ('tracking_resumed','delivered','received_ok',
+          'replacement_received','refund_received','seller_cancelled_refunded',
+          'operator_closed','superseded','no_refund','no_action'));""")
+        cls.sql((ROOT / 'supabase/migrations/20261227043226_mbop_allow_kept_for_ebay_resale_resolution.sql').read_text())
 
     def setUp(self):
         self.sql(f'''truncate public.purchases, public.purchase_items, public.order_problem_cases,
@@ -145,6 +153,16 @@ class KeepForEbay(unittest.TestCase):
     def test_server_only(self):
         for role in ['anon', 'authenticated']:
             self.sql(f'set role {role}; ' + CALL, ok=False)
+
+    def test_resolution_vocabulary_preserves_existing_reasons(self):
+        self.sql("""do $$ declare reason text; begin
+          foreach reason in array array['tracking_resumed','delivered','received_ok',
+            'replacement_received','refund_received','seller_cancelled_refunded',
+            'operator_closed','superseded','no_refund','no_action','kept_for_ebay_resale'] loop
+            update public.order_problem_cases set resolved_reason=reason;
+          end loop;
+        end $$;""")
+        self.sql("update public.order_problem_cases set resolved_reason='invalid_reason';", ok=False)
 
 
 if __name__ == '__main__':
