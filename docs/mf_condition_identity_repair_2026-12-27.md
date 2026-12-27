@@ -172,3 +172,29 @@ $101.10 total. Exact source ledger query returned no matching registered lots;
 order view returned no matching lines, so expected new shipment/reservation
 allocation is zero and three on-hand/available units. Purchase condition remains
 unknown, separate observed listing condition New; inactive status retained.
+
+### Applied inactive recovery receipt
+
+Code c705d00 pushed. All 15 isolated PostgreSQL acceptance cases passed (24 inherited
+cases intentionally skipped). Canonical linked dry-run selected only migration
+20261227210000; it applied successfully. Supabase CLI emitted a post-apply pg-delta
+catalog-cache certificate-file warning; no retry/bypass was attempted. Installed RPC
+read independently confirmed the new inactive fields and all three ready entries.
+Reviewed plan SHA256 9d0bf65ebccede9332ac51d7de25c8739384fbdc154ab43835a50220188725fc.
+Action-specific approval permitted the exact three-lot recovery: registered3,
+shipment units added0, reservations1 before/1 after. Exact replay registered0,
+replayedtrue. Independent balances show each original lot quantity1, onhand1,
+available1, shipped0, reserved0, at its original $33.67/$35.44/$31.99 cost.
+Source purchase conditions remain unknown; listing evidence separately records
+New, inactive, quantities2/1 and exact observed account/time. Offers remain
+inactive/DISCOVERABLE with Amazon quantities2/1; no Amazon call or mutation occurred.
+Local create-only plan/receipt: tmp/mf-inactive-*-20261227.json.
+This is a database-function release; no web/worker rebuild or schedule change was
+needed. Existing worker214 calls the corrected canonical registration function.
+
+Actual authenticated MF Inventory entry point was checked after recovery. It loads
+successfully and reports the 11:52AM complete sync. Its existing All filter explicitly
+excludes inactive listings, and exact Sonic SKU search therefore returns0. Ledger
+recovery is independently verified, but these rows are not exposed by that current
+buyability-oriented screen. An inactive inventory UI option is separate remaining
+presentation work; this repair does not mark the listings active to make them show.
