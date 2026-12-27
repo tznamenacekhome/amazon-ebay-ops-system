@@ -29,6 +29,26 @@ except ImportError:
     from integrations.status_logic import derive_purchase_item_status, has_usable_tracking_number
 
 
+try:
+    from ebay_purchase_condition import ConditionResolver, KEY as CONDITION_EVIDENCE_KEY
+except ImportError:
+    from integrations.ebay_purchase_condition import ConditionResolver, KEY as CONDITION_EVIDENCE_KEY
+
+def purchase_condition_snapshot(item_id, purchased_at):
+    if not purchased_at:
+        return None
+    rows = (supabase.table("sourcing_listing_snapshots")
+        .select("listing_snapshot_id,ebay_item_id,ebay_condition_id,ebay_condition,captured_at")
+        .eq("ebay_legacy_item_id", item_id).lte("captured_at", purchased_at)
+        .order("captured_at", desc=True).limit(2).execute().data or [])
+    # Non-variation identity only; conflicting evidence stays unresolved.
+    rows = [r for r in rows if r.get("ebay_item_id") in (item_id, "v1|"+item_id+"|0")]
+    if not rows or len({r.get("ebay_condition_id") for r in rows}) != 1:
+        return None
+    return rows[0]
+
+CONDITION_RESOLVER = None
+
 DEFAULT_DAYS_BACK = 7
 DEFAULT_MISSING_TRACKING_LOOKBACK_DAYS = 90
 DEFAULT_MISSING_TRACKING_LIMIT = 250
@@ -1156,6 +1176,18 @@ def build_item_payload(
         else ""
     )
 
+    global CONDITION_RESOLVER
+    if CONDITION_RESOLVER is None:
+        CONDITION_RESOLVER = ConditionResolver(trading_post, snapshot_lookup=purchase_condition_snapshot)
+    resolved_condition = CONDITION_RESOLVER.resolve(transaction, access_token, existing_item)
+    raw_transaction = transaction_with_listing_images(transaction, access_token, existing_item)
+    saved_condition = ((existing_item or {}).get("raw_import_json") or {}).get(CONDITION_EVIDENCE_KEY)
+    receiving_evidence = ((existing_item or {}).get("raw_import_json") or {}).get("mbop_receiving_condition")
+    if receiving_evidence:
+        raw_transaction["mbop_receiving_condition"] = receiving_evidence
+    if resolved_condition.get("evidence") or saved_condition:
+        raw_transaction[CONDITION_EVIDENCE_KEY] = resolved_condition.get("evidence") or saved_condition
+
     return {
         "purchase_id": purchase_id,
         "asin": existing_item.get("asin") if existing_item else None,
@@ -1177,11 +1209,7 @@ def build_item_payload(
             seller_shipped=seller_shipped,
             ebay_cancelled=ebay_cancelled,
         ),
-        "condition": (
-            existing_item.get("condition")
-            if existing_item and existing_item.get("condition")
-            else "unknown"
-        ),
+        "condition": resolved_condition["condition"],
         "tracking_number": tracking.get("tracking_number"),
         "supplier_listing_url": (
             existing_item.get("supplier_listing_url")
@@ -1204,7 +1232,7 @@ def build_item_payload(
             else False
         ),
         "import_batch_id": import_batch_id,
-        "raw_import_json": transaction_with_listing_images(transaction, access_token, existing_item),
+        "raw_import_json": raw_transaction,
     }
 
 

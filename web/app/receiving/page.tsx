@@ -26,6 +26,7 @@ import {
 } from "./trackingScan";
 
 type ReceivingDraft = {
+  observedCondition: string;
   quantityReceived: string;
   returnPending: boolean;
   marketplace: "Amazon" | "eBay";
@@ -251,6 +252,7 @@ export default function ReceivingPage() {
       for (const groupRow of groupRows.length ? groupRows : [row]) {
         nextDrafts[receivingRowKey(groupRow)] = {
           quantityReceived: defaultQuantityReceivedDraft(groupRow),
+          observedCondition: "",
           returnPending: false,
           marketplace: groupRow.marketplace === "eBay" ? "eBay" : "Amazon",
           asin: groupRow.asin || "",
@@ -400,6 +402,7 @@ export default function ReceivingPage() {
           draft?.sellPrice.trim() === "" ? null : Number(draft?.sellPrice),
         receiving_outcome: draft?.receivingOutcome ?? "correct_item",
         condition_issue: draft?.conditionIssue || null,
+        observed_condition: draft?.observedCondition || null,
         image_clues: draft?.imageClues ?? [],
         failed_matching_elements: draft?.failedMatchingElements ?? [],
         receiving_notes: draft?.receivingNotes || null,
@@ -511,6 +514,7 @@ export default function ReceivingPage() {
     const key = receivingRowKey(row);
     const defaultDraft: ReceivingDraft = {
       quantityReceived: defaultQuantityReceivedDraft(row),
+      observedCondition: "",
       returnPending: false,
       marketplace: row.marketplace === "eBay" ? "eBay" : "Amazon",
       asin: row.asin || "",
@@ -827,6 +831,7 @@ export default function ReceivingPage() {
                   const expectedQuantity = getExpectedRemainingQuantity(row);
                   const draft = drafts[key] ?? {
                     quantityReceived: defaultQuantityReceivedDraft(row),
+      observedCondition: "",
                     returnPending: false,
                     marketplace: row.marketplace === "eBay" ? "eBay" as const : "Amazon" as const,
                     asin: row.asin || "",
@@ -974,6 +979,16 @@ export default function ReceivingPage() {
                         </label>
 
                         <label className="grid min-w-0 content-start gap-2 text-sm font-medium uppercase tracking-wide text-slate-500 sm:col-span-1">
+                          Observed condition
+                          <select value={draft.observedCondition} onChange={(event) => updateDraft(row, { observedCondition: event.target.value })}>
+                            <option value="">Keep imported: {row.condition || "unknown"}</option>
+                            <option value="new">New</option><option value="open_box">Open box</option>
+                            <option value="used_mint">Used - Like new</option><option value="used_verygood">Used - Very good</option>
+                            <option value="used_good">Used - Good</option><option value="used_acceptable">Used - Acceptable</option>
+                            <option value="refurbished">Refurbished</option><option value="for_parts">For parts</option>
+                          </select>
+                        </label>
+                        <label className="grid gap-2 text-sm font-medium uppercase tracking-wide text-slate-500">
                           Outcome
                           <select
                             value={draft.receivingOutcome}

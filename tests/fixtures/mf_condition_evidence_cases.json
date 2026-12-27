@@ -1,0 +1,1 @@
+{"synthetic":true,"cases":[{"name":"missing_orders_condition","orders_condition":null,"expected":"unknown"},{"name":"receiver_override_wins","receiver_condition":"used_good","listing_condition":"new","expected":"used_good"},{"name":"amazon_observation_is_not_purchase_condition","purchase_condition":"unknown","observed_mf_condition":"new","expected_purchase_condition":"unknown"}]}

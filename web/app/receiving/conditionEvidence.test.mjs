@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+const api={};new Function('exports',ts.transpileModule(readFileSync(new URL('./conditionEvidence.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(api);
+const raw={mbop_purchase_condition:{condition_id:'1000',source:'ebay_getitem_transaction'}};
+assert.deepEqual(api.receivingConditionPatch('',1,raw),{});
+const patch=api.receivingConditionPatch('used_good',1,raw);
+assert.equal(patch.condition,'used_good');assert.deepEqual(patch.raw_import_json.mbop_purchase_condition,raw.mbop_purchase_condition);
+assert.equal(patch.raw_import_json.mbop_receiving_condition.source,'operator_receiving');
+assert.throws(()=>api.receivingConditionPatch('guessed_new',1,raw));assert.throws(()=>api.receivingConditionPatch('new',0,raw));
+console.log('Receiving condition: explicit observed correction, preserved purchase evidence, no-op default and invalid/zero quantity rejection passed');

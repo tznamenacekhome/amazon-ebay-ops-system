@@ -1,4 +1,5 @@
 export type PurchaseRow = {
+  condition?: string | null;
   supplier?: string | null;
   purchase_id?: string;
   item_id?: string;

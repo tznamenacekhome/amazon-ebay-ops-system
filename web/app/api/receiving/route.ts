@@ -6,6 +6,8 @@ import { runSchedulerGroupTask } from "../_awsScheduler";
 import { resolveAsinMetadata } from "../_asinMetadata";
 import { normalizeTrackingScan } from "../../receiving/trackingScan";
 
+import { receivingConditionPatch } from "../../receiving/conditionEvidence";
+
 const supabase = createServerSupabaseClient();
 const RECEIVING_CONFIRMATION_TOKEN = "operator_receive_v2";
 const ROOT_DIR = path.resolve(process.cwd(), "..");
@@ -27,6 +29,7 @@ type ReceivingUpdate = {
   sell_price?: number | null;
   receiving_outcome?: string | null;
   condition_issue?: string | null;
+  observed_condition?: string | null;
   image_clues?: string[] | null;
   failed_matching_elements?: string[] | null;
   receiving_notes?: string | null;
@@ -575,6 +578,7 @@ async function receiveItem(update: ReceivingUpdate, receivedDate: string) {
     purchases?: { supplier_order_id?: string | null } | null;
   };
 
+  const conditionPatch = receivingConditionPatch(update.observed_condition, quantityReceived, source.raw_import_json);
   const expectedQuantity = Number(source.quantity ?? 1);
   const requiresReturnEpisode = shouldOpenReceivingProblemEpisode(
     update,
@@ -615,6 +619,7 @@ async function receiveItem(update: ReceivingUpdate, receivedDate: string) {
     const { data, error } = await supabase
       .from("purchase_items")
       .update({
+        ...conditionPatch,
         quantity: quantityReceived,
         current_status: "received",
         marketplace,
@@ -652,6 +657,7 @@ async function receiveItem(update: ReceivingUpdate, receivedDate: string) {
     const { data, error } = await supabase
       .from("purchase_items")
       .update({
+        ...conditionPatch,
         quantity: quantityReceived,
         current_status: "received",
         marketplace,
@@ -698,6 +704,7 @@ async function receiveItem(update: ReceivingUpdate, receivedDate: string) {
     const { data, error } = await supabase
       .from("purchase_items")
       .update({
+        ...conditionPatch,
         current_status: "return_pending",
         marketplace: null,
         received_date: null,
@@ -716,6 +723,7 @@ async function receiveItem(update: ReceivingUpdate, receivedDate: string) {
     const { data, error } = await supabase
       .from("purchase_items")
       .update({
+        ...conditionPatch,
         current_status: "no_tracking",
         marketplace: null,
         tracking_number: null,
@@ -735,6 +743,7 @@ async function receiveItem(update: ReceivingUpdate, receivedDate: string) {
   const { data, error } = await supabase
     .from("purchase_items")
     .update({
+        ...conditionPatch,
       quantity: quantityReceived,
       current_status: "received",
       marketplace,
