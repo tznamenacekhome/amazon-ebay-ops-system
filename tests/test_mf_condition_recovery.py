@@ -11,6 +11,7 @@ class ConditionRecovery(DeferredMSKU):
  def setUpClass(cls):
   super().setUpClass()
   cls.sql((ROOT/'supabase/migrations/20261227190000_mbop_mf_condition_identity_recovery.sql').read_text(encoding='utf-8-sig'))
+  cls.sql((ROOT/'supabase/migrations/20261227210000_mbop_inactive_mf_identity.sql').read_text(encoding='utf-8-sig'))
  def pending(self,q=4):
   self.sql(f"update amazon_mf_accounts set marketplace_id='ATVPDKIKX0DER';update purchase_items set quantity={q},condition='unknown' where item_id={lit(self.item)}")
   a={'item_id':self.item,'source_type':'purchase_item','purchase_id':self.purchase,'asin':'B07RCCHQLD','condition':'unknown','seller_sku':self.sku,'unit_cost':12.34,'quantity':q,'received_date':'2026-11-01'}
@@ -76,6 +77,34 @@ class ConditionRecovery(DeferredMSKU):
   self.sql("update purchase_items set condition='used_good'")
   self.assertEqual(json.loads(self.plan(id))[0]['status'],'receiver_condition_conflict')
   self.sql(f'select mbop_mf_recover_condition_identity({js(json.loads(self.plan(id)))})',ok=False)
+ def test_inactive_exact_positive_quantity_recovery_and_replay(self):
+  id=self.pending(2);self.offer(self.sku);self.checkpoint()
+  self.sql("update amazon_mf_offers set listing_state='inactive',amazon_quantity=2,listing_status=array['DISCOVERABLE']")
+  plan=json.loads(self.plan(id));self.assertEqual(plan[0]['status'],'ready')
+  self.assertEqual(plan[0]['observed_listing_state'],'inactive')
+  self.sql(f'select mbop_mf_recover_condition_identity({js(plan)})')
+  self.assertTrue(json.loads(self.sql(f'select mbop_mf_recover_condition_identity({js(plan)})'))['replayed'])
+  self.assertEqual(self.sql('select count(*),sum(quantity) from amazon_mf_lots'),'1|2')
+  self.assertEqual(self.sql("select listing_state,amazon_quantity from amazon_mf_offers"),'inactive|2')
+  self.assertEqual(self.sql("select condition from amazon_merchant_inventory_lots"),'unknown')
+ def test_inactive_zero_or_unknown_quantity_is_not_recovery_evidence(self):
+  id=self.pending();self.offer(self.sku);self.checkpoint()
+  for q in ('0','null'):
+   self.sql(f"update amazon_mf_offers set listing_state='inactive',amazon_quantity={q}")
+   self.assertEqual(json.loads(self.plan(id))[0]['status'],'missing_complete_post_listing_offer')
+ def test_forward_inactive_requires_exact_export_identity(self):
+  id=self.pending();self.sql("update amazon_merchant_inventory_lots set condition='new'")
+  self.offer(self.sku);self.sql("update amazon_mf_offers set listing_state='inactive',amazon_quantity=4")
+  self.checkpoint()
+  self.assertEqual(self.sql('select count(*) from amazon_mf_lots'),'1')
+ def test_inactive_without_frozen_exact_sku_stays_pending(self):
+  id=self.pending();self.sql("update amazon_merchant_inventory_lots set condition='new'")
+  self.offer(self.sku);self.sql("update amazon_mf_offers set listing_state='inactive',amazon_quantity=4;update amazon_listing_allocations set snapshot=snapshot-'seller_sku'")
+  self.checkpoint();self.assertEqual(self.sql('select count(*) from amazon_mf_lots'),'0')
+ def test_inactive_zero_with_candidate_sku_stays_pending(self):
+  id=self.pending();self.offer(self.sku);self.checkpoint()
+  self.sql(f"update amazon_merchant_inventory_lots set condition='new',seller_sku={lit(self.sku)};update amazon_mf_offers set listing_state='inactive',amazon_quantity=0")
+  self.sql('select mbop_mf_register_lots()');self.assertEqual(self.sql('select count(*) from amazon_mf_lots'),'0')
  def test_api_roles_denied(self):
   self.sql("set role anon;select mbop_mf_condition_recovery_plan(array[]::uuid[])",ok=False)
   self.sql("set role authenticated;select mbop_mf_recover_condition_identity('[]')",ok=False)

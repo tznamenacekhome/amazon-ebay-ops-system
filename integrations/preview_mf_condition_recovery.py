@@ -38,7 +38,7 @@ def preview(db):
         batches.update({r['id']:r for r in rows})
     skus=sorted({r['snapshot'].get('seller_sku') for r in allocations.values() if r['snapshot'].get('seller_sku')})
     for offset in range(0,len(skus),100):
-        rows=db.table('amazon_mf_offers').select('seller_sku,asin,condition,observed_at,listing_state').eq('account_id',account['id']).in_('seller_sku',skus[offset:offset+100]).limit(101).execute().data or []
+        rows=db.table('amazon_mf_offers').select('seller_sku,asin,condition,observed_at,listing_state,amazon_quantity').eq('account_id',account['id']).in_('seller_sku',skus[offset:offset+100]).limit(101).execute().data or []
         offers.update({r['seller_sku']:r for r in rows})
     plans=[]
     for lot in lots:
@@ -49,9 +49,9 @@ def preview(db):
         elif b['fulfillment_method']!='MF' or b['status'] not in ('completed','partially_listed'):status='batch_not_confirmed'
         elif not sku:status='missing_export_sku'
         elif lot['seller_sku'] not in (None,sku):status='sku_conflict'
-        elif not o or o['asin']!=lot['asin'] or not after(o['observed_at'],account['offers_success_at']) or not after(account['offers_success_at'],lot['listed_at']) or not after(o['observed_at'],lot['listed_at']) or o['listing_state'] not in ('in_stock','out_of_stock','unknown'):status='missing_complete_post_listing_offer'
+        elif not o or o['asin']!=lot['asin'] or not after(o['observed_at'],account['offers_success_at']) or not after(account['offers_success_at'],lot['listed_at']) or not after(o['observed_at'],lot['listed_at']) or not (o['listing_state'] in ('in_stock','out_of_stock','unknown') or (o['listing_state']=='inactive' and (o.get('amazon_quantity') or 0)>0)):status='missing_complete_post_listing_offer'
         elif o['condition']!='new':status='condition_requires_review'
-        plans.append({**lot,'exported_sku':sku,'observed_listing_condition':o['condition'] if o else None,'observed_at':o['observed_at'] if o else None,'status':status})
+        plans.append({**lot,'exported_sku':sku,'observed_listing_condition':o['condition'] if o else None,'observed_at':o['observed_at'] if o else None,'observed_listing_state':o['listing_state'] if o else None,'observed_listing_quantity':o.get('amazon_quantity') if o else None,'status':status})
     orders=[]
     for offset in range(0,len(skus),50):
         rows=db.table('vw_mf_orders').select('id,amazon_order_id,amazon_order_item_id,seller_sku,asin,condition,ordered,shipped,baseline_shipped,reservation_demand,reserved,stock_removed,reservation_shortage,shipment_shortage').eq('account_id',account['id']).in_('seller_sku',skus[offset:offset+50]).limit(501).execute().data or []

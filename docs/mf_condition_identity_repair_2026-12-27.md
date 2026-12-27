@@ -143,3 +143,32 @@ Remaining verification limits: the next naturally scheduled buyer-ingestion run
 has not yet been observed on worker214; no job was forced. Three absent-offer lots
 remain pending, and no guessed purchase-time condition was backfilled. Future
 buyer migration parity is documented above, not implemented here.
+
+## Inactive residual listings: corrected diagnosis and discrete plan
+
+Follow-up retained reads confirm the three residual lots were not absent offers.
+Seller A3ILKLL5K4GVWX / US ATVPDKIKX0DER completed MF sync fad30110-98a1-483a-9a82-f95fcf35df99
+at 2026-12-27 19:52:08Z; 1429 listings read, 220 MF observations. Both exact SKUs
+were observed 19:50:57Z as New, inactive, status DISCOVERABLE: Family Game Night
+B0019R4VF8 / MF-6071593915356000231696590757 quantity2; Sonic B001D8PFIK /
+MF-1044639018 quantity1. Retained ALL_DATA 04:33:25Z and INACTIVE_DATA 04:34:03Z
+reports independently match exact SKU/ASIN, condition11 (New), DEFAULT MF channel
+and quantities2/1. No new Amazon call/report was needed. Tim reports pricing-error
+deactivation; stored observations prove inactivity, not the specific error reason.
+
+The reconciliation SQL incorrectly filtered inactive observations. Additive migration
+20261227210000 accepts an exact frozen exported SKU with positive observed MF
+quantity even when inactive. Missing/ambiguous identity, inactive zero/unknown
+quantity and condition conflicts remain pending. It does not change buyability or
+Amazon quantities, create purchases/opening balances, or guess physical condition.
+The existing full Listings Items discovery and all/inactive reports are canonical
+available sources; no new inventory source/access is required for this correction.
+
+Discrete pre-write plan: existing manual-confirmed lots
+7f093e69-d026-4142-bafd-8d99726db0bd ($33.67 Family),
+a4fb0e1d-fd72-49c1-9276-5e848a878a51 ($35.44 Family),
+8db446e0-59b3-43ae-8876-2774bab990e5 ($31.99 Sonic), one original unit each,
+$101.10 total. Exact source ledger query returned no matching registered lots;
+order view returned no matching lines, so expected new shipment/reservation
+allocation is zero and three on-hand/available units. Purchase condition remains
+unknown, separate observed listing condition New; inactive status retained.
