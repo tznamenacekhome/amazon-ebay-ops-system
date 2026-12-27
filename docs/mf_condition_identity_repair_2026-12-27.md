@@ -1,4 +1,4 @@
-# Purchase condition and MF identity repair — December 27, 2026
+# Purchase condition and MF identity repair â€” December 27, 2026
 
 Status: implemented and deployed December 27; reviewed production recovery verified.
 This repair is separate from the unapproved FBA age-normalization working tree.
@@ -198,3 +198,23 @@ excludes inactive listings, and exact Sonic SKU search therefore returns0. Ledge
 recovery is independently verified, but these rows are not exposed by that current
 buyability-oriented screen. An inactive inventory UI option is separate remaining
 presentation work; this repair does not mark the listings active to make them show.
+
+## Owned inactive stock display correction
+
+Migration 20261227223000 broadens only the MF listing display view: current
+inactive/DISCOVERABLE rows with positive MBOP on-hand stock are included. Stale
+observations and inactive deleted/unidentified statuses remain excluded; physical
+ledger stock is unchanged. All includes these owned inactive rows; the explicit
+Inactive owned stock filter provides direct access. Each row states Inactive —
+not buyable on Amazon, and the available column is labeled Physical available.
+Default In stock and Out of stock retain their existing semantics. No listing,
+quantity, price, order, opening-balance or inventory allocation write is added.
+
+Downstream inventory consumers inspected: web _amazonItemContext (Receiving and
+sourcing) and integrations/build_sourcing_seed_asins explicitly require
+listing_state=in_stock. Their eligibility and active quantity totals stay scoped;
+the broader display view does not make inactive listings active. Stock lineage
+continues to show original per-lot costs. Isolated PG regression verifies inactive
+owned visibility, in_stock exclusion, preserved cost/stock, and deleted/stale
+exclusion. Frontend filter, sourcing and Receiving regressions and production
+build are required before release; authenticated exact-SKU checks follow rollout.

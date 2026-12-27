@@ -12,6 +12,7 @@ class ConditionRecovery(DeferredMSKU):
   super().setUpClass()
   cls.sql((ROOT/'supabase/migrations/20261227190000_mbop_mf_condition_identity_recovery.sql').read_text(encoding='utf-8-sig'))
   cls.sql((ROOT/'supabase/migrations/20261227210000_mbop_inactive_mf_identity.sql').read_text(encoding='utf-8-sig'))
+  cls.sql((ROOT/'supabase/migrations/20261227223000_mbop_inactive_owned_inventory_display.sql').read_text(encoding='utf-8-sig'))
  def pending(self,q=4):
   self.sql(f"update amazon_mf_accounts set marketplace_id='ATVPDKIKX0DER';update purchase_items set quantity={q},condition='unknown' where item_id={lit(self.item)}")
   a={'item_id':self.item,'source_type':'purchase_item','purchase_id':self.purchase,'asin':'B07RCCHQLD','condition':'unknown','seller_sku':self.sku,'unit_cost':12.34,'quantity':q,'received_date':'2026-11-01'}
@@ -105,6 +106,18 @@ class ConditionRecovery(DeferredMSKU):
   id=self.pending();self.offer(self.sku);self.checkpoint()
   self.sql(f"update amazon_merchant_inventory_lots set condition='new',seller_sku={lit(self.sku)};update amazon_mf_offers set listing_state='inactive',amazon_quantity=0")
   self.sql('select mbop_mf_register_lots()');self.assertEqual(self.sql('select count(*) from amazon_mf_lots'),'0')
+ def test_inactive_owned_display_does_not_become_active_stock(self):
+  id=self.pending(2);self.offer(self.sku);self.checkpoint()
+  self.sql("update amazon_mf_offers set listing_state='inactive',amazon_quantity=2,listing_status=array['DISCOVERABLE']")
+  plan=json.loads(self.plan(id));self.sql(f'select mbop_mf_recover_condition_identity({js(plan)})')
+  self.assertEqual(self.sql("select listing_state,on_hand,available from vw_mf_inventory_listings"),'inactive|2|2')
+  self.assertEqual(self.sql("select count(*) from vw_mf_inventory_listings where listing_state='in_stock'"),'0')
+  self.assertEqual(self.sql('select unit_cost from amazon_mf_lots'),'12.34')
+  self.sql("update amazon_mf_offers set listing_status=array['DELETED']")
+  self.assertEqual(self.sql('select count(*) from vw_mf_inventory_listings'),'0')
+  self.assertEqual(self.sql('select sum(on_hand) from vw_mf_lot_balances'),'2')
+  self.sql("update amazon_mf_offers set listing_status=array['DISCOVERABLE'],observed_at=observed_at-interval '1 day'")
+  self.assertEqual(self.sql('select count(*) from vw_mf_inventory_listings'),'0')
  def test_api_roles_denied(self):
   self.sql("set role anon;select mbop_mf_condition_recovery_plan(array[]::uuid[])",ok=False)
   self.sql("set role authenticated;select mbop_mf_recover_condition_identity('[]')",ok=False)
