@@ -71,6 +71,11 @@ class ConditionRecovery(DeferredMSKU):
   self.sql(f'select mbop_mf_recover_condition_identity({js(plan)})')
   self.sql(f'select mbop_mf_recover_condition_identity({js(plan)})')
   self.assertEqual(self.sql('select count(*),sum(quantity) from amazon_mf_lots'),'2|6')
+ def test_receiver_correction_conflict_stays_pending(self):
+  id=self.pending();self.offer(self.sku);self.checkpoint()
+  self.sql("update purchase_items set condition='used_good'")
+  self.assertEqual(json.loads(self.plan(id))[0]['status'],'receiver_condition_conflict')
+  self.sql(f'select mbop_mf_recover_condition_identity({js(json.loads(self.plan(id)))})',ok=False)
  def test_api_roles_denied(self):
   self.sql("set role anon;select mbop_mf_condition_recovery_plan(array[]::uuid[])",ok=False)
   self.sql("set role authenticated;select mbop_mf_recover_condition_identity('[]')",ok=False)

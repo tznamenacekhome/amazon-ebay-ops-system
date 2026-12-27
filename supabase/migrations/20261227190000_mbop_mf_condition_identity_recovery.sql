@@ -5,7 +5,7 @@ create function public.mbop_mf_condition_recovery_plan(p_ids uuid[]) returns jso
 language sql stable security invoker set search_path=public as $$
  select coalesce(jsonb_agg(to_jsonb(x) order by x.id),'[]'::jsonb) from (
  select m.id,m.allocation_id,m.asin,m.quantity,m.unit_cost,m.condition purchase_condition,
- m.seller_sku before_sku,a.snapshot->>'seller_sku' exported_sku,m.listed_at,
+ source.condition receiver_condition,m.seller_sku before_sku,a.snapshot->>'seller_sku' exported_sku,m.listed_at,
  account.id account_id,account.marketplace_id,account.offers_success_at,
  o.condition observed_listing_condition,o.observed_at,o.seller_sku candidate_sku,
  case when exists(select 1 from amazon_mf_lots l where l.listing_lot_id=m.id) then 'already_registered'
@@ -14,12 +14,14 @@ language sql stable security invoker set search_path=public as $$
  when m.seller_sku is not null and m.seller_sku<>a.snapshot->>'seller_sku' then 'sku_conflict'
  when account.id is null then 'account_unresolved'
  when o.seller_sku is null then 'missing_complete_post_listing_offer'
+ when public.mbop_mf_condition(source.condition) not in ('unknown','') and public.mbop_mf_condition(source.condition)<>public.mbop_mf_condition(o.condition) then 'receiver_condition_conflict'
  when public.mbop_mf_condition(m.condition) not in ('unknown','') and public.mbop_mf_condition(m.condition)<>public.mbop_mf_condition(o.condition) then 'condition_conflict'
  when public.mbop_mf_condition(o.condition)<>'new' then 'condition_requires_review'
  else 'ready' end status
  from amazon_merchant_inventory_lots m
  join amazon_listing_allocations a on a.id=m.allocation_id
  join amazon_listing_batches b on b.id=a.batch_id
+ join purchase_items source on source.item_id=m.listed_item_id
  left join amazon_mf_accounts account on account.configured and account.marketplace_id='ATVPDKIKX0DER'
    and (select count(*) from amazon_mf_accounts where configured)=1
  left join amazon_mf_offers o on o.account_id=account.id and o.asin=m.asin
@@ -44,6 +46,7 @@ begin
  -- Serialize against offer/order synchronization and overlapping identity recovery.
  perform 1 from amazon_mf_accounts where configured order by id for update;
  perform 1 from amazon_merchant_inventory_lots where id=any(ids) order by id for update;
+ perform 1 from purchase_items where item_id in(select listed_item_id from amazon_merchant_inventory_lots where id=any(ids)) order by item_id for update;
  current_plan:=mbop_mf_condition_recovery_plan(ids);
  if current_plan is distinct from p_plan then
   -- An exact replay may have changed only identity registration fields. Never add stock twice.

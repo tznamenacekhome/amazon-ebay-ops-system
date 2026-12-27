@@ -59,6 +59,7 @@ exact complete post-listing offer and must not be forced.
 
 Local create-only preview: tmp/mf-condition-preview-baseline-20261227.json,
 SHA256 31488aff1a3fc2e6cbd58f1f56db2f2abc621b13679d41f872e24bd58d85564d.
+Supabase linked dry-run selected only the candidate migration; no SQL has been applied yet.
 No production ledger mutation has occurred. Regenerate/review the RPC plan after
 migration application; verify actual shortage/on-hand/reservation changes before
 claiming recovery. Never create opening balances or duplicate purchases/lots.
@@ -68,7 +69,7 @@ claiming recovery. Never create opening balances or duplicate purchases/lots.
 - 11 pure condition-evidence tests passed (direct, cached, missing/variation,
   wrong identity, preserved override, bounded fallback and quota pause).
 - Existing buyer purchase suite: 12 passed.
-- Isolated PG acceptance: nine passed, including 64 historical shipment units,
+- Isolated PG acceptance: ten passed, including 64 historical shipment units,
   one reservation, replay, stale/duplicate plans, wrong identity and denied roles.
 - Listing API/export/form suites and Receiving helper/dismissal suites passed.
 - Pending-visibility/replay cases and web production compilation, TypeScript and page generation passed. Local build includes the existing operator workspace; no claim of hosted behavior follows.
