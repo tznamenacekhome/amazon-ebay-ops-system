@@ -15,10 +15,22 @@ param(
   [switch]$EnablePhase3,
   [switch]$EnableTradingEnrichment,
   [string]$FlipmineGoogleSheetId = "",
+  [string]$DockerConfig = "",
+  [switch]$SkipRegistryLogin,
   [switch]$AllowDirty
 )
 
 $ErrorActionPreference = "Stop"
+
+# Optional isolated credentials for hosts whose desktop credential helper fails.
+$dockerConfigArgs = @()
+$dockerLoginCommand = "docker"
+if ($DockerConfig) {
+  $DockerConfig = (Resolve-Path -LiteralPath $DockerConfig).Path
+  if ($DockerConfig -match '["&|<>^%!]') { throw "DockerConfig contains unsupported shell characters." }
+  $dockerConfigArgs = @("--config", $DockerConfig)
+  $dockerLoginCommand = "docker --config `"$DockerConfig`""
+}
 
 function Remove-TaskDefinitionRuntimeFields($TaskDefinition) {
   foreach ($property in @(
@@ -60,19 +72,23 @@ aws sts get-caller-identity --profile $Profile --output json | Out-Null
 
 Write-Host "Logging Docker into ECR..." -ForegroundColor Cyan
 $registryHost = $RepositoryUri.Split("/")[0]
-cmd.exe /c "aws ecr get-login-password --profile `"$Profile`" --region `"$Region`" | docker login --username AWS --password-stdin $registryHost"
+if ($SkipRegistryLogin) {
+  if (-not $DockerConfig) { throw "SkipRegistryLogin requires an explicit DockerConfig with registry credentials." }
+} else {
+cmd.exe /c "aws ecr get-login-password --profile `"$Profile`" --region `"$Region`" | $dockerLoginCommand login --username AWS --password-stdin $registryHost"
 if ($LASTEXITCODE -ne 0) {
   throw "Docker login to ECR failed."
 }
+}
 
 Write-Host "Building Docker image..." -ForegroundColor Cyan
-docker build -f Dockerfile.scheduler -t $localImage .
+docker @dockerConfigArgs build -f Dockerfile.scheduler -t $localImage .
 if ($LASTEXITCODE -ne 0) { throw "Scheduler image build failed." }
 
 Write-Host "Pushing Docker image to ECR..." -ForegroundColor Cyan
-docker tag $localImage $remoteTaggedImage
+docker @dockerConfigArgs tag $localImage $remoteTaggedImage
 if ($LASTEXITCODE -ne 0) { throw "Scheduler image tag failed." }
-docker push $remoteTaggedImage
+docker @dockerConfigArgs push $remoteTaggedImage
 if ($LASTEXITCODE -ne 0) { throw "Scheduler image push failed." }
 
 $repositoryName = ($RepositoryUri.Split("/") | Select-Object -Last 1)
