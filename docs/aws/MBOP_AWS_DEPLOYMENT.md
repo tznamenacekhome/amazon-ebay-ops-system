@@ -6,6 +6,15 @@ This document records the AWS production state for MBOP as inspected from AWS
 CLI. Live AWS state remains the highest authority; run
 `scripts/aws-web-status.ps1` before making deploy decisions.
 
+## MF return tracking visibility - December 27, 2026
+
+Web276 serves source `1794148a50f5`, showing every return tracking ID, carrier
+status and last observation time, plus precise Follow-up explanations. MF
+worker215 and all other task/schedule pins are unchanged. The production data
+helper verified all four linked trackers; authenticated browser verification
+remains unavailable. See the [release receipt](RELEASE_2026-12-27_MF_RETURN_TRACKING.md)
+for final observed rollout status and test details.
+
 ## MF returns and Sales Orders deployment - December 27, 2026
 
 Web274 serves `9ff90744d3e4`, adding net customer Shipping Collected and centered
@@ -111,10 +120,10 @@ Web repository:
 Current web task image:
 
 ```text
-297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-web@sha256:5ea361fbf171489a22d19b2f46c38c1065594d1dd517ceca62cd30125c881717
+297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-web@sha256:fbc699c84c9eb96ce79260aee21cc665c874e077eacead473a9d67a9dd205def
 ```
 
-Tag `web-9ff90744d3e4` identifies this December 27 web image.
+Tag `web-1794148a50f5` identifies this December 27 web image.
 
 Scheduler repository:
 

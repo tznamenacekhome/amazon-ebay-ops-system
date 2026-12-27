@@ -35,8 +35,18 @@ return. No new provider request or production data mutation is needed.
 Validation: the focused test covers account scoping, multiple/shared packages,
 deduplication, no tracker, unknown carrier state, saved observation timestamps,
 refresh errors, ordinary Awaiting return, and all six explanatory flags.
-Compile and deployment verification are recorded below after execution.
+The focused test, TypeScript and focused ESLint passed. The clean Docker production build also passed. The actual new tracking helper was exercised locally against the verified production database: all four returns have one linked tracking ID, USPS carrier and saved pre_transit status, with their real observation timestamps. This is a production data-path check, not authenticated hosted API/browser verification.
 
-Deployment receipt: pending. This web-only release must preserve the separate
+Deployment source: `1794148a50f5`; image `sha256:fbc699c84c9eb96ce79260aee21cc665c874e077eacead473a9d67a9dd205def`. The first release attempt encountered a Git metadata permission error and redundantly redeployed the prior source as web275. It is superseded by this intended release; no new tracking feature was claimed for web275. Final rollout verification is recorded below. This web-only release preserves the separate
 MF worker215 pin and all other independent task/schedule settings. No SQL or
 worker deployment is needed. Preserve the unrelated pending FBA age edits.
+
+Final verification: web276 is the sole PRIMARY/COMPLETED deployment with desired
+and running counts 1/1, pending zero, source `1794148a50f5` and the image digest
+above. The new ALB target passed health checks. Independent MF215,
+sourcing210, receipt206 and ZFI195 task pins are unchanged. No scheduler or SQL
+change, carrier request, claim, refund, receipt or stock write was made.
+Authenticated browser verification was attempted but blocked by the computer-use
+helper startup error (`os error 3`). The helper/data checks, component tests,
+TypeScript, focused lint, Docker build and ECS/ALB checks are verified; they are
+not presented as proof of authenticated hosted-screen interaction.
