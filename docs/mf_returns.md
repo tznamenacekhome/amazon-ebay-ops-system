@@ -1,5 +1,16 @@
 # Merchant-fulfilled customer returns
 
+## Return tracking and Follow-up visibility
+
+The open-return list now shows every linked return tracking ID, carrier status,
+last carrier check and refresh errors. Tracking numbers link to carrier pages.
+Pre-transit means a label exists and movement has not been confirmed. Ordinary
+Awaiting return is separate from exception flags. The Follow-up guide explains
+claims, refunded/unreceived, delivered/unreceived, contents exceptions, tracking
+errors and identity warnings; reminder/deadline dates are only those recorded.
+See the [release receipt](aws/RELEASE_2026-12-27_MF_RETURN_TRACKING.md).
+
+
 December 27 encoding repair: Amazon's existing completed report declares
 `text/plain; charset=Cp1252` and contains four return items. The importer now
 honors declared UTF-8/Cp1252 encodings strictly (UTF-8 is the default when no

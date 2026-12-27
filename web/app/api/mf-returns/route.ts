@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient, requireAdminApiToken } from "../_server";
 import { normalizeTrackingScan } from "../../receiving/trackingScan";
 
+import { withReturnTracking } from "./returnTracking";
+
 export const dynamic = "force-dynamic";
 const db = createServerSupabaseClient();
 async function scope() {
@@ -57,7 +59,7 @@ export async function GET(req: NextRequest) {
       db.from("amazon_mf_return_sync_runs").select("finished_at").eq("account_id", account.id).eq("status", "completed").order("finished_at", { ascending: false }).limit(1),
     ]);
     const lastSuccess = checked(success)[0]?.finished_at || null;
-    return NextResponse.json({ account, rows: checked(rows), total: rows.count, runs: checked(runs), last_success_at: lastSuccess, stale: !lastSuccess || Date.now() - Date.parse(lastSuccess) > 7200000, page });
+    return NextResponse.json({ account, rows: await withReturnTracking(db, account.id, checked(rows)), total: rows.count, runs: checked(runs), last_success_at: lastSuccess, stale: !lastSuccess || Date.now() - Date.parse(lastSuccess) > 7200000, page });
   } catch (e) { return fail(e); }
 }
 function safeLookup(value: string) {
