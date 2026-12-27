@@ -17,6 +17,7 @@ type SalesOrderRow = {
   title: string | null;
   quantity: number | null;
   sale_price: number | null;
+  shipping_collected?: number | null;
   fulfillment_channel: string | null;
   order_status: string | null;
   is_replacement_order?: boolean | null;
@@ -54,7 +55,7 @@ export async function GET(request: Request) {
     ]);
 
     return NextResponse.json({
-      rows: pageResult.rows.map(withDisplayStatus),
+      rows: (await withShippingCollected(pageResult.rows)).map(withDisplayStatus),
       total: pageResult.total,
       page: query.page,
       pageSize: query.pageSize,
@@ -70,6 +71,23 @@ export async function GET(request: Request) {
       { status: 500 }
     );
   }
+}
+
+async function withShippingCollected(rows: SalesOrderRow[]) {
+  const orderIds = [...new Set(rows.map(row => row.amazon_order_id))];
+  const amounts = new Map<string, number | null>();
+  for (let offset = 0; offset < orderIds.length; offset += 100) {
+    const { data, error } = await supabase.from("amazon_sales_order_items")
+      .select("amazon_order_id,amazon_order_item_id,shipping_price_amount")
+      .in("amazon_order_id", orderIds.slice(offset, offset + 100));
+    if (error) throw new Error(`Could not load customer shipping charges: ${error.message}`);
+    for (const item of data ?? []) {
+      amounts.set(JSON.stringify([item.amazon_order_id, item.amazon_order_item_id]), item.shipping_price_amount);
+    }
+  }
+  return rows.map(row => ({ ...row,
+    shipping_collected: amounts.get(JSON.stringify([row.amazon_order_id, row.amazon_order_item_id])) ?? null,
+  }));
 }
 
 function parseQuery(url: URL): SalesOrderQuery {

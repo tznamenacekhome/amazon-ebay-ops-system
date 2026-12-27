@@ -1,5 +1,7 @@
 """Seller-fulfilled return report + canonical posted finances. Existing ECS/LWA only."""
 import gzip
+import codecs
+from email.message import Message
 import logging
 import os
 import time
@@ -19,6 +21,19 @@ from sourcing_database_guard import wait_for_database
 LOG = logging.getLogger('amazon_mf_returns')
 MAX_PARTIAL_REPORTS = 6
 MAX_FINANCE_RETRIES = 100
+
+
+def decode_return_report(content, content_type=None):
+    """Honor Amazon's declared report charset without replacing source bytes."""
+    header = Message()
+    header['content-type'] = content_type or 'text/plain'
+    encoding = codecs.lookup(header.get_content_charset() or 'utf-8').name
+    if encoding not in ('utf-8', 'cp1252'):
+        raise ValueError(f'Unsupported return report charset: {encoding}')
+    text = content.decode('utf-8-sig' if encoding == 'utf-8' else encoding)
+    if '\x00' in text:
+        raise ValueError('Return report contains binary NUL data')
+    return text
 
 
 class OrderVerification(Enum):
@@ -114,7 +129,8 @@ def report(db, client, account, start, end, *, pending_report=None):
     content = gzip.decompress(response.content) if document.get('compressionAlgorithm') == 'GZIP' else response.content
     if len(content) > 20_000_000:
         raise ValueError('Return report exceeds bounded import size; narrow date window')
-    lines = parse_report(content.decode('utf-8-sig'), os.getenv('BUSINESS_TIMEZONE', 'America/Los_Angeles'))
+    lines = parse_report(decode_return_report(content, getattr(response, 'headers', {}).get('Content-Type')),
+                         os.getenv('BUSINESS_TIMEZONE', 'America/Los_Angeles'))
     if len(lines) > 5000:
         raise ValueError('Return report exceeds 5000 items; narrow date window')
     imported, fba_skipped, errors, verified = 0, 0, [], {}

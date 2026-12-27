@@ -123,8 +123,9 @@ class SyncRegression(unittest.TestCase):
         self.client.get_report_document.return_value = {'url': 'https://fixture.invalid/report'}
         self.client.get_order.return_value = order()
 
-    def run_report(self, content):
-        response = SimpleNamespace(content=content.encode(), ok=True, status_code=200)
+    def run_report(self, content, content_type=None):
+        response = SimpleNamespace(content=content if isinstance(content, bytes) else content.encode(),
+                                   headers={'Content-Type': content_type} if content_type else {}, ok=True, status_code=200)
         with patch.object(sync.requests, 'get', return_value=response), \
              patch.object(sync, 'rpc', side_effect=self.db.apply), patch.object(sync.time, 'sleep'):
             pending = next((r for r in self.db.tables.get('amazon_mf_return_reports', []) if r['status'] == 'PARTIAL'), None)
@@ -137,6 +138,27 @@ class SyncRegression(unittest.TestCase):
         self.assertEqual(self.db.tables['amazon_mf_return_reports'][0]['status'], 'IMPORTED')
         self.assertIn('full returns sync not yet complete', ' '.join(logs.output))
         self.assertFalse(self.db.returns)
+
+    def test_declared_cp1252_report_imports_non_ascii_return(self):
+        content = (FIXTURES / 'mixed.tsv').read_text()
+        lines = content.splitlines()
+        report = lines[0] + '\tItem Name\n' + lines[-1] + '\tGame \u2013 Collector\u2019s Edition\n'
+        self.run_report(report.encode('cp1252'), 'text/plain; charset=Cp1252')
+        self.assertTrue(self.db.returns)
+        self.assertTrue(all(row['title'] == 'Game \u2013 Collector\u2019s Edition' for row in self.db.returns.values()))
+
+    def test_report_decoding_is_strict_and_utf8_bom_compatible(self):
+        text = 'Title \u2013 \u65e5\u672c'
+        self.assertEqual(sync.decode_return_report(text.encode('utf-8-sig')), text)
+        self.assertEqual(sync.decode_return_report(b'plain', 'text/plain; charset=UTF-8'), 'plain')
+        with self.assertRaises(UnicodeDecodeError):
+            sync.decode_return_report(b'bad\x96', 'text/plain; charset=UTF-8')
+        with self.assertRaises(UnicodeDecodeError):
+            sync.decode_return_report(b'bad\x81', 'text/plain; charset=Cp1252')
+        with self.assertRaises(ValueError):
+            sync.decode_return_report(b'\x00', 'text/plain')
+        with self.assertRaises(ValueError):
+            sync.decode_return_report(b'plain', 'text/plain; charset=UTF-16')
 
     def test_blank_document_is_not_a_valid_empty_report(self):
         with self.assertRaisesRegex(ValueError, 'headers missing'):

@@ -20,6 +20,7 @@ type SalesOrderRow = {
   title: string | null;
   quantity: number | null;
   sale_price: number | null;
+  shipping_collected: number | null;
   fulfillment_channel: string | null;
   order_status: string | null;
   is_replacement_order?: boolean | null;
@@ -357,7 +358,8 @@ export default function SalesOrdersPage() {
               <SortableHeader label="Title" column="title" active={sortColumn} direction={sortDirection} onSort={updateSort} />
               <SortableHeader label="Qty" column="quantity" active={sortColumn} direction={sortDirection} onSort={updateSort} align="right" />
               <SortableHeader label="Sale Price" column="sale_price" active={sortColumn} direction={sortDirection} onSort={updateSort} align="right" />
-              <SortableHeader label="Fulfillment Method" column="fulfillment_channel" active={sortColumn} direction={sortDirection} onSort={updateSort} />
+              <th className="px-3 py-2 text-right">Shipping Collected</th>
+              <SortableHeader label="Fulfillment Method" column="fulfillment_channel" active={sortColumn} direction={sortDirection} onSort={updateSort} align="center" />
               <SortableHeader label="Amazon Fees" column="amazon_fees_excluding_fulfillment" active={sortColumn} direction={sortDirection} onSort={updateSort} align="right" />
               <SortableHeader label="Fulfillment" column="fulfillment_cost" active={sortColumn} direction={sortDirection} onSort={updateSort} align="right" />
               <SortableHeader label="COGS" column="cogs" active={sortColumn} direction={sortDirection} onSort={updateSort} align="right" />
@@ -369,13 +371,13 @@ export default function SalesOrdersPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={13} className="px-3 py-8 text-center text-slate-500">
+                <td colSpan={14} className="px-3 py-8 text-center text-slate-500">
                   Loading sales orders...
                 </td>
               </tr>
             ) : !data?.rows.length ? (
               <tr>
-                <td colSpan={13} className="px-3 py-8 text-center text-slate-500">
+                <td colSpan={14} className="px-3 py-8 text-center text-slate-500">
                   No sales orders match the current filters.
                 </td>
               </tr>
@@ -391,7 +393,8 @@ export default function SalesOrdersPage() {
                   </td>
                   <td className="px-3 py-2 text-right">{formatNumber(row.quantity)}</td>
                   <td className="px-3 py-2 text-right">{formatMoney(row.sale_price)}</td>
-                  <td className="whitespace-nowrap px-3 py-2">{formatFulfillment(row.fulfillment_channel)}</td>
+                  <td className="px-3 py-2 text-right">{formatMoney(row.shipping_collected)}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-center">{formatFulfillment(row.fulfillment_channel)}</td>
                   <td className="px-3 py-2 text-right">{formatMoney(row.amazon_fees_excluding_fulfillment)}</td>
                   <td className="px-3 py-2 text-right">
                     <div>{formatMoney(row.fulfillment_cost)}</div>
@@ -470,16 +473,16 @@ function SortableHeader({
   active: string;
   direction: SortDirection;
   onSort: (column: string) => void;
-  align?: "left" | "right";
+  align?: "left" | "right" | "center";
 }) {
   const isActive = active === column;
   const Icon = direction === "asc" ? ArrowUp : ArrowDown;
 
   return (
-    <th className={`px-3 py-2 ${align === "right" ? "text-right" : ""}`}>
+    <th className={`px-3 py-2 ${align === "right" ? "text-right" : align === "center" ? "text-center" : ""}`}>
       <button
         onClick={() => onSort(column)}
-        className={`inline-flex items-center gap-1 ${align === "right" ? "justify-end" : ""}`}
+        className={`inline-flex items-center gap-1 ${align === "right" ? "justify-end" : align === "center" ? "justify-center" : ""}`}
         type="button"
       >
         {label}

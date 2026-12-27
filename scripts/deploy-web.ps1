@@ -7,6 +7,7 @@ param(
   [string]$ContainerName = "mbop-web",
   [string]$ZfiPurchaseTaskDefinition = "",
   [string]$SchedulerTaskDefinition = "",
+  [string]$MfReturnsTaskDefinition = "",
   [string]$DockerConfig = "",
   [switch]$SkipRegistryLogin,
   [switch]$AllowDirty,
@@ -164,6 +165,12 @@ if ($ZfiPurchaseTaskDefinition) {
     throw "ZfiPurchaseTaskDefinition must be an immutable mbop-scheduler-task:<revision>."
   }
   Set-ContainerEnv $container "MBOP_ZFI_PURCHASE_TASK_DEFINITION" $ZfiPurchaseTaskDefinition
+}
+if ($MfReturnsTaskDefinition) {
+  if ($MfReturnsTaskDefinition -notmatch '^mbop-scheduler-task:[0-9]+$') {
+    throw "MfReturnsTaskDefinition must be an immutable mbop-scheduler-task:<revision>."
+  }
+  Set-ContainerEnv $container "MBOP_MF_RETURNS_TASK_DEFINITION" $MfReturnsTaskDefinition
 }
 
 $taskFile = Join-Path ([System.IO.Path]::GetTempPath()) "mbop-web-task-$gitSha.json"

@@ -21,7 +21,7 @@ export async function runSchedulerGroupTask({ group, source, job, runId, taskDef
     job,
     group,
     runId,
-    taskDefinition,
+    taskDefinition: taskDefinition || (group === "mf-returns" ? process.env.MBOP_MF_RETURNS_TASK_DEFINITION : undefined),
     clientToken,
   });
 }
