@@ -72,7 +72,9 @@ class ConditionResolver:
         if self.snapshot_lookup:
             try:
                 cached = self.snapshot_lookup(item_id, value(transaction, 'CreatedDate'))
-                if cached:
+                # A listing-wide pre-purchase observation cannot prove a later
+                # transaction's condition after a seller revision.
+                if cached and cached.get('transaction_id') == transaction_id:
                     node = ET.Element('{'+NS['e']+'}Item')
                     for name, content in (('ItemID', item_id), ('ConditionID', cached.get('ebay_condition_id')), ('ConditionDisplayName', cached.get('ebay_condition'))):
                         ET.SubElement(node, '{'+NS['e']+'}'+name).text = content

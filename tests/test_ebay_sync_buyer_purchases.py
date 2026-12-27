@@ -13,6 +13,17 @@ from integrations import ebay_sync_buyer_purchases as sync  # noqa: E402
 
 
 class EbayBuyerPurchaseCostTests(unittest.TestCase):
+    def test_receiving_correction_survives_sync_and_replay(self):
+        evidence={'source':'operator_receiving','condition':'used_good','observed_at':'2026-12-27T10:00:00Z'}
+        existing={'condition':'used_good','raw_import_json':{'mbop_receiving_condition':evidence}}
+        tx=ET.fromstring('<Transaction><TransactionID>42</TransactionID><Item><ItemID>298485678151</ItemID><ConditionID>1000</ConditionID></Item></Transaction>')
+        with patch.object(sync,'transaction_with_listing_images',return_value={}):
+            for _ in range(2):
+                payload=sync.build_item_payload(transaction=tx,purchase_id='synthetic',tracking={},dates={},import_batch_id='synthetic',access_token='test',existing_item=existing,calculated_unit_cost=17)
+                self.assertEqual(payload['condition'],'used_good')
+                self.assertEqual(payload['raw_import_json']['mbop_receiving_condition'],evidence)
+                existing=payload
+
     def test_refund_adjusted_payload_is_fifo_source_cost(self):
         from integrations import apply_ebay_purchase_fifo_cogs as fifo
         transactions = [ET.fromstring(f'<Transaction><QuantityPurchased>1</QuantityPurchased><TransactionPrice>{price}</TransactionPrice><Item><Title>Game PS4</Title></Item></Transaction>') for price in (20, 30)]

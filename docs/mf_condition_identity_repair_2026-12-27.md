@@ -83,3 +83,31 @@ approval. Deploy scoped committed web and scheduler images through docs/aws work
 verify ECS build/image/health and authenticated Receiving/List on Amazon screens.
 No real receiving/listing submission should be used as a test. No Amazon listing,
 quantity, price, fulfillment or order write is part of this repair.
+
+## Transaction snapshot parity (June 2027 buyer migration)
+
+Official eBay revision guidance confirms that GetItem without TransactionID may
+return a revised listing, whereas a buyer's own ItemID + TransactionID identifies
+the purchase-time snapshot, available up to 90 days after creation:
+https://developer.ebay.com/api-docs/user-guides/static/trading-user-guide/revise-fixed-price.html
+Condition/provenance is keyed by transaction line. A listing-wide sourcing or
+current Browse observation alone cannot prove a later purchase condition. A cache
+must explicitly bind the same transaction; otherwise use bounded GetItem or leave
+unknown. The future June 2027 buyer migration must preserve this evidence contract,
+raw seller condition, receiving overrides and replay safety. This repair does not
+implement that migration.
+
+## Production recovery receipt, December 27
+
+Migration 20261227190000 is verified installed. Exact RPC review found one already
+registered exception, 198 ready lots / 251 original acquisition units / $5,291.64,
+and three missing-offer lots. Reviewed normalized manifest SHA256:
+867b9db2a71ea64d2aabdfa9a473bfdc9894dbe216c4a252148a2831721a6faf.
+Supported action approval permitted recovery: registered 198; allocated 64 prior
+shipment units; current reservations increased 0 to 1. Independent live reads across
+100 affected order lines show shipment shortage 64 to 0 and reservation shortage
+1 to 0. Battlefield order 111-2518534-7675440 now reserved 1, not shipped. Exact
+replay returned registered 0 / replayed true. Original unknown purchase condition
+was preserved; separate observed listing evidence was recorded. Three absent-offer
+lots remain unresolved. Local receipts are under tmp/mf-condition-recovery-*.
+The earlier candidate-only statements above describe the pre-release checkpoint.

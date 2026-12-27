@@ -35,9 +35,23 @@ class EvidenceTests(unittest.TestCase):
         other=transaction();other.find('e:TransactionID',NS).text='43'
         self.assertEqual(resolver.resolve(other,'token')['condition'],'unknown');self.assertEqual(post.call_count,1)
     def test_exact_snapshot_before_network(self):
-        post=Mock();lookup=Mock(return_value={'ebay_condition_id':'1000','captured_at':'2026-12-18T00:00:00Z','listing_snapshot_id':'synthetic'})
+        post=Mock();lookup=Mock(return_value={'ebay_condition_id':'1000','captured_at':'2026-12-18T00:00:00Z','listing_snapshot_id':'synthetic','transaction_id':'42'})
         r=ConditionResolver(post,snapshot_lookup=lookup).resolve(transaction(),'token')
         self.assertEqual(r['condition'],'new');self.assertEqual(r['evidence']['source'],'ebay_sourcing_purchase_snapshot');post.assert_not_called()
+    def test_two_purchases_same_listing_after_revision(self):
+        post=Mock(side_effect=[response('1000'),response('5000')])
+        resolver=ConditionResolver(post,snapshot_lookup=Mock(return_value={'ebay_condition_id':'1000'}))
+        first=transaction();second=transaction();second.find('e:TransactionID',NS).text='43'
+        a=resolver.resolve(first,'token');b=resolver.resolve(second,'token')
+        self.assertEqual((a['condition'],b['condition']),('new','used_good'))
+        self.assertEqual((a['evidence']['transaction_id'],b['evidence']['transaction_id']),('42','43'))
+        self.assertEqual(post.call_count,2)
+        self.assertEqual(resolver.resolve(first,'token')['condition'],'new')
+    def test_listing_wide_cache_is_not_purchase_time_proof(self):
+        lookup=Mock(return_value={'ebay_condition_id':'1000','captured_at':'2026-12-18T00:00:00Z'})
+        r=ConditionResolver(Mock(return_value=response('5000')),snapshot_lookup=lookup).resolve(transaction(),'token')
+        self.assertEqual(r['condition'],'used_good')
+        self.assertEqual(r['evidence']['source'],'ebay_getitem_transaction')
     def test_wrong_identity_unknown(self):
         self.assertEqual(ConditionResolver(Mock(return_value=response(item='999999999999'))).resolve(transaction(),'token')['condition'],'unknown')
     def test_variation_without_direct_evidence_is_pending(self):
