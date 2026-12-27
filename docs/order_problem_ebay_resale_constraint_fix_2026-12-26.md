@@ -27,4 +27,17 @@ closed episode and item's eBay/Receiving destination. Do not mark it received
 or listed, modify quantities/cost, or create an eBay listing. The pending FBA
 age normalization work is separate and remains unapproved and undeployed.
 
-Execution receipt: pending migration application and action retry.
+Execution receipt: migration committed as `7474a7b`, then applied through the
+linked migration workflow after a complete migration-list reconciliation and
+dry run selecting only this file. All six original transaction tests passed
+with the production constraint included, and the additional vocabulary test
+passed. The CLI reported its existing pg-delta catalog-cache certificate
+warning after successful application; the actual constraint and action were
+independently verified through production reads.
+
+The authorized RPC retry succeeded. Readback confirms `is_open=false`,
+`workflow_state=closed_no_refund`, `resolved_reason=kept_for_ebay_resale`,
+item `current_status=delivered`, marketplace `eBay`, quantity one, and exactly
+one `keep_for_ebay` operator event. The item is ready for Receiving, not marked
+Received or Listed. This is verified production database/action behavior;
+browser verification was unavailable because the helper could not start.
