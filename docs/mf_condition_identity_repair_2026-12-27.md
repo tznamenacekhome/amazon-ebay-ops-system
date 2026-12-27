@@ -218,3 +218,24 @@ continues to show original per-lot costs. Isolated PG regression verifies inacti
 owned visibility, in_stock exclusion, preserved cost/stock, and deleted/stale
 exclusion. Frontend filter, sourcing and Receiving regressions and production
 build are required before release; authenticated exact-SKU checks follow rollout.
+
+### Display release verification
+
+Source 06864963bd842b5d41eaca30e41805a8d3033ae5 committed/pushed and deployed from
+a clean clone as web272, image
+sha256:e5ee994b1aeecb811e1a090c4980d510f36fd17f5f7a66d8f4cec02bbab7a3be.
+The display migration is verified recorded locally/remotely. Sixteen isolated PG
+acceptance cases passed (24 inherited skipped); filter, sourcing and Receiving
+context regressions passed, plus local and clean Docker production builds.
+A Windows encoding error in the initial build was fixed before release.
+Sourcing210, receipt206, ZFI195 pins preserved; no scheduler image/schedule change.
+
+Authenticated Chrome at /mf-inventory showed build0686496 and both exact SKUs in
+Inactive owned stock: Family Game Night 2 Amazon-observed/2 onhand/2 physically
+available; Sonic 1/1/1, both New and explicitly Inactive - not buyable on Amazon,
+zero reservations. Family lineage showed original per-unit costs35.44 and33.67
+and original purchase/batch IDs. All + exact Sonic SKU also returned its inactive
+row. The page was left with Inactive owned stock selected and search cleared.
+No Refresh from Amazon or mutation control was used. Production view reads also
+confirmed both rows and an in_stock query returned neither. Existing stock and
+Amazon status/quantity remain unchanged. The earlier UI limitation is resolved.
