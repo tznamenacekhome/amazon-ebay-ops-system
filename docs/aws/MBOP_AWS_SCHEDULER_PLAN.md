@@ -1,5 +1,17 @@
 # MBOP AWS Scheduler Plan
 
+## December 27, 2026 MF returns encoding release
+
+`mbop-amazon-sales-recent-day` and `mbop-amazon-sales-recent-catchup` now use
+worker215, source `2b5d46fcb210`, retaining their commands and Pacific cron
+cadence. This fixes UTF-8-only decoding of Amazon's Cp1252 return report.
+Manual MF-return refresh has a separate worker215 pin; sourcing210, receipt206
+and ZFI195 are preserved. Four returns were imported in a completed production
+data sync; a separate read-only ECS task verified the deployed decoder and
+source view. No report was requested by that ECS check. See the
+[release and verification limits](RELEASE_2026-12-27_MF_RETURNS_SHIPPING.md).
+
+
 ## December 24, 2026 sourcing options and recovery release
 
 Last verified: `mbop-sourcing-catalog` and `mbop-keepa-catalog-priority` use

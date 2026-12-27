@@ -1,12 +1,23 @@
 # MBOP AWS Deployment
 
-Last updated: 2026-12-24 (remaining workflow release checkpoint)
+Last updated: 2026-12-27 (MF returns and Sales Orders release checkpoint)
 
 This document records the AWS production state for MBOP as inspected from AWS
 CLI. Live AWS state remains the highest authority; run
 `scripts/aws-web-status.ps1` before making deploy decisions.
 
-## Latest workflow deployment — December 24, 2026
+## MF returns and Sales Orders deployment - December 27, 2026
+
+Web274 serves `9ff90744d3e4`, adding net customer Shipping Collected and centered
+Fulfillment Method values. Worker215, source `2b5d46fcb210`, fixes Amazon's
+Cp1252 return report decoding. Only the two Recent Amazon Sales schedules were
+updated; manual MF refresh has its own worker215 pin. Existing sourcing210,
+receipt206 and ZFI195 pins remain unchanged. Four returns were recovered and
+verified in the page's source view, and a read-only ECS check passed. See the
+[release receipt](RELEASE_2026-12-27_MF_RETURNS_SHIPPING.md) for final rollout
+status and the unavailable authenticated-browser verification.
+
+## Historical workflow checkpoint — December 24, 2026
 
 Web270 serves source `eea7b4e54eeb`, including FBA/MF export identifier generation,
 the local eBay return disposition and Receiving destination preservation. The
@@ -100,10 +111,10 @@ Web repository:
 Current web task image:
 
 ```text
-297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-web@sha256:d353b54e19d826ce4a9ed3832cc05c4df69a6196f16ce02f5f9a181058799d04
+297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-web@sha256:5ea361fbf171489a22d19b2f46c38c1065594d1dd517ceca62cd30125c881717
 ```
 
-Tag `web-eea7b4e54eeb` identifies this December 24 web image.
+Tag `web-9ff90744d3e4` identifies this December 27 web image.
 
 Scheduler repository:
 
