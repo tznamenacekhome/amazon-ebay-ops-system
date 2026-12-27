@@ -1,13 +1,14 @@
 # Purchase condition and MF identity repair — December 27, 2026
 
-Status: candidate implementation; production recovery has NOT been applied.
+Status: implemented and deployed December 27; reviewed production recovery verified.
 This repair is separate from the unapproved FBA age-normalization working tree.
 
 ## Source evidence
 
 Buyer ingestion now reads ConditionID/ConditionDisplayName from the transaction,
-then exact non-variation sourcing evidence captured before Transaction.CreatedDate,
-then purchase-specific Trading GetItem(ItemID, TransactionID). Known existing
+then exact transaction-bound cached evidence, then purchase-specific Trading
+GetItem(ItemID, TransactionID). Listing-wide pre-purchase sourcing observations
+are contextual evidence only and cannot establish a transaction condition. Known existing
 condition is preserved, including legacy receiver/operator corrections. Missing,
 unknown, conflicting or variation-specific evidence stays unresolved. GetItem is
 limited to 25 unique transaction identities per invocation; its existing shared
@@ -26,11 +27,12 @@ listing completion source-condition/cost conflict checks remain authoritative.
 
 Official purchase snapshot semantics:
 https://developer.ebay.com/Devzone/xml/docs/reference/ebay/GetItem.html
-Live read-only checks verified Astria 298485678151 from exact pre-purchase sourcing evidence and Injustice 801046938772 through purchase-specific GetItem, both ConditionID 1000 / New. No purchase row was updated by the probe.
+Live read-only checks originally resolved Astria 298485678151 from pre-purchase sourcing evidence (later
+tightened: such listing-wide context alone is no longer used as purchase proof) and Injustice 801046938772 through purchase-specific GetItem, both ConditionID 1000 / New. No purchase row was updated by the probe.
 
 ## MF ledger
 
-Candidate migration 20261227190000_mbop_mf_condition_identity_recovery.sql adds
+Applied migration 20261227190000_mbop_mf_condition_identity_recovery.sql adds
 separate observed listing-condition evidence. It does NOT rewrite unknown eBay
 purchase condition, frozen exports, purchase costs, quantities or receipt lineage.
 Known-condition forward registration uses the exact frozen exported SKU when
@@ -59,25 +61,23 @@ exact complete post-listing offer and must not be forced.
 
 Local create-only preview: tmp/mf-condition-preview-baseline-20261227.json,
 SHA256 31488aff1a3fc2e6cbd58f1f56db2f2abc621b13679d41f872e24bd58d85564d.
-Supabase linked dry-run selected only the candidate migration; no SQL has been applied yet.
-No production ledger mutation has occurred. Regenerate/review the RPC plan after
-migration application; verify actual shortage/on-hand/reservation changes before
-claiming recovery. Never create opening balances or duplicate purchases/lots.
+Supabase linked dry-run selected only this migration, subsequently applied through
+the canonical linked migration workflow. The production recovery receipt below
+supersedes the initial preview. No opening balances or duplicate purchases/lots
+were created.
 
 ## Validation / release gates
 
-- 11 pure condition-evidence tests passed (direct, cached, missing/variation,
+- 13 pure condition-evidence tests passed (direct, cached, missing/variation,
   wrong identity, preserved override, bounded fallback and quota pause).
-- Existing buyer purchase suite: 12 passed.
+- Existing buyer purchase suite: 13 passed, including receiving correction replay.
 - Isolated PG acceptance: ten passed, including 64 historical shipment units,
   one reservation, replay, stale/duplicate plans, wrong identity and denied roles.
 - Listing API/export/form suites and Receiving helper/dismissal suites passed.
 - Pending-visibility/replay cases and web production compilation, TypeScript and page generation passed. Local build includes the existing operator workspace; no claim of hosted behavior follows.
 
 Verified linked project file: froeucjkcepuhgwisped. Read-only migration list
-reconciled prior history and shows only this candidate pending. Before applying,
-commit the exact migration, repeat migration list and db push --linked --dry-run;
-apply only the reviewed file with the documented canonical MBOP workflow.
+reconciled prior history and now confirms 20261227190000 applied on both sides.
 No production data recovery before exact preview, isolated tests and action-specific
 approval. Deploy scoped committed web and scheduler images through docs/aws workflow,
 verify ECS build/image/health and authenticated Receiving/List on Amazon screens.
@@ -111,3 +111,35 @@ replay returned registered 0 / replayed true. Original unknown purchase conditio
 was preserved; separate observed listing evidence was recorded. Three absent-offer
 lots remain unresolved. Local receipts are under tmp/mf-condition-recovery-*.
 The earlier candidate-only statements above describe the pre-release checkpoint.
+
+## Release and entry-point verification
+
+Code source 16aca8528f2633bf9b7ee17042cd701ccca37cdb was pushed and built from a
+clean local release clone, excluding the unrelated FBA age working tree. Web271
+completed rollout with desired/running 1, pending 0. Web image digest:
+sha256:72f1a0a3bdbedc1d666807c60f516b1e0e197078f2476662e9b0654d664bb231.
+Worker214 image digest:
+sha256:53bf16ec11806b023e199d92e72616fd12d4dd805cffc323e98c0e35265edf35.
+Only mbop-purchase-ingestion-hourly and mbop-purchase-ingestion-catchup moved
+206 to 214; cadence, timezone, state, environment, secret references and task role
+were independently verified unchanged. No manual sync/job was launched. The
+released image's condition helper passed an isolated no-network smoke test.
+
+Authenticated Chrome verification at Tim's actual MBOP URL showed build 16aca85,
+the Receiving observed-condition selector defaulting to Keep imported: unknown,
+and intact List on Amazon / completed MF batch history (Dec26: 32 units/$704.21).
+Receiving detail was closed without saving. MF Orders visibly showed Battlefield
+reserved 1, demand 1, shortage 0. No real receiving, export or Mark Listed mutation
+was performed as a test. One transient page reload failed during rollout and
+succeeded on the page's Reload control; no persistent failure was observed.
+
+Independent lot-balance verification: the 198 recovered lots retain 251 original
+units/$5,291.64, 64 shipped, 187 on hand, 1 order-reserved, 186 available. Astria
+and Injustice each show one available at $17 and $12.98; Battlefield shows one
+on hand, one reserved, zero available at $15.98. All original merchant purchase
+conditions remain unknown with separate New listing-condition provenance.
+
+Remaining verification limits: the next naturally scheduled buyer-ingestion run
+has not yet been observed on worker214; no job was forced. Three absent-offer lots
+remain pending, and no guessed purchase-time condition was backfilled. Future
+buyer migration parity is documented above, not implemented here.
