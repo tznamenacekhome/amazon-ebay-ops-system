@@ -89,3 +89,28 @@ refund cash evidence never manufactures physical returned units.
 
 Synthetic PostgreSQL regressions: `python tests/test_reported_sale_lot_links_postgres.py`.
 Private source populations and actual-cohort acceptance files remain local.
+
+
+## Corroborating an existing source record without new consumption
+
+`mbop_match_reported_lot_sources` can connect a previously validated provider lot
+to one real purchase item or one fully received, undamaged non-eBay source. Its
+fingerprint must be unique across every canonical source and every Listed/Archived
+lot. All-year observed demand plus provider remaining must equal original source
+quantity exactly. It reuses the reported-sale guards for every attached sale,
+including source capacity, owned stock, chronology, recognized cost, ambiguity
+and existing-reference conflicts. The match is a foreign-key relationship to a
+real retained source, not a synthetic purchase or an additional allocation.
+
+Known condition conflicts and manual splits stay pending. Unknown original
+condition remains unknown; matching an observed listing never rewrites it.
+A received quantity without a historical timestamp does not certify a pre-sale
+physical receipt. This path does not modify old recognized cost or consumption,
+reserve supplier units, move stock or claim physical serial identity. The source
+match view adds provenance to existing sale evidence, and cannot be added to the
+same sale again when calculating coverage. Stronger original purchase links and
+future canonical-history overlap continue to take precedence.
+
+Run `python tests/test_reported_lot_source_matches_postgres.py` for isolated
+foreign-key, unknown/known condition, full-receipt, global uniqueness, closing,
+preview/apply/no-op replay and unchanged-consumption regressions.
