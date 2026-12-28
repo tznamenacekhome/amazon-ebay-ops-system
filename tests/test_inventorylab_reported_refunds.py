@@ -16,6 +16,8 @@ class ReportedRefunds(MFCogsPostgres):
   self.sql(self.insert());self.assertEqual(self.sql("select reported_return_amount||':'||reported_disposition||':'||(return_date<>source_order_date) from amazon_inventorylab_reported_refunds"),'-20:Provider Sellable:true')
  def test_no_canonical_mutation_or_fabricated_mapping(self):
   before=self.sql('select count(*) from amazon_sales_order_items');self.sql(self.insert());self.sql(self.insert(event='d',source='e',scope='canonical_reported_only',item="'invented'"),ok=False);self.assertEqual(self.sql('select count(*) from amazon_sales_order_items'),before);self.assertEqual(self.sql('select count(*) from amazon_sales_cogs_consumption'),'0')
+ def test_alternate_fingerprint_cannot_duplicate_same_event_time(self):
+  self.sql(self.insert());self.sql(self.insert(event='c',source='d'),ok=False)
 for n in list(dir(ReportedRefunds)):
  if n.startswith('test_') and n not in ReportedRefunds.__dict__:setattr(ReportedRefunds,n,None)
 if __name__=='__main__':unittest.main()

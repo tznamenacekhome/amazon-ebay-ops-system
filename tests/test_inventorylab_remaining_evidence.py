@@ -22,6 +22,8 @@ class RemainingEvidence(MFCogsPostgres):
  def test_negative_source_conflict_withholds_valuation(self):
   self.sql("insert into amazon_inventorylab_remaining_evidence values(repeat('c',64),'conflict','asin','2026-01-02','2026-01-01',0,1,-1,null,'source_conflict',false,false,'{\"negative_remaining_rows\":[{\"Remaining\":-2}]}')")
   self.assertEqual(self.sql('select reported_value is null from amazon_inventorylab_remaining_evidence'),'t')
+ def test_equal_save_time_reports_do_not_double_count(self):
+  self.sql(self.insert());self.sql(self.insert(sha='b'));self.assertEqual(self.sql('select count(*) from vw_inventorylab_remaining_evidence'),'1')
 for n in list(dir(RemainingEvidence)):
  if n.startswith('test_') and n not in RemainingEvidence.__dict__:setattr(RemainingEvidence,n,None)
 if __name__=='__main__':unittest.main()

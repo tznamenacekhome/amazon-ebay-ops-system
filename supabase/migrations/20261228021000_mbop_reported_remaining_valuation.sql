@@ -15,6 +15,6 @@ create table public.amazon_inventorylab_remaining_evidence (
  create view public.vw_inventorylab_remaining_evidence with(security_invoker=true) as
  select e.*,e.snapshot_at=(select max(captured_at) from public.amazon_fba_inventory_snapshots) as snapshot_is_latest,
  'Provider-reported remaining value only; physical lot/state allocation and currency not certified'::text evidence_status
- from public.amazon_inventorylab_remaining_evidence e where e.provider_exported_at=(select max(provider_exported_at) from public.amazon_inventorylab_remaining_evidence);
+ from public.amazon_inventorylab_remaining_evidence e where e.report_sha256=(select report_sha256 from public.amazon_inventorylab_remaining_evidence order by provider_exported_at desc,report_sha256 desc limit 1);
  revoke all on public.vw_inventorylab_remaining_evidence from public,anon,authenticated;
  grant select on public.vw_inventorylab_remaining_evidence to service_role;

@@ -1,7 +1,7 @@
 import copy, datetime as dt, sys, unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from integrations.inventorylab_sale_cost_evidence import review_dates,match_exact_group,line_cost,REPORT_SOURCE
+from integrations.inventorylab_sale_cost_evidence import review_dates,match_exact_group,line_cost,REPORT_SOURCE,reported_refund_identity
 class EvidenceTests(unittest.TestCase):
  def setUp(self):
   self.order=dict(amazon_order_id="order",purchase_date="2024-07-01T23:00:00+00:00",source=REPORT_SOURCE,raw_order_json={"purchase-date":"2024-07-01T23:00:00+00:00"},fulfillment_channel="Amazon",is_replacement_order=False)
@@ -56,4 +56,10 @@ class EvidenceTests(unittest.TestCase):
    with self.assertRaises(ValueError):match_exact_group(self.order,[self.item],[self.export],reviewed_leading_zero_wrapper=True)
  def test_literal_quoted_canonical_identity_not_stripped(self):
   self.item['seller_sku']='"sku"';self.row['MSKU']='"sku"';self.assertEqual(len(match_exact_group(self.order,[self.item],[self.export])),1)
+ def test_partial_refund_identity_ignores_only_explicit_canceled_zero(self):
+  canceled=copy.deepcopy(self.item);canceled.update(amazon_order_item_id='canceled',quantity_ordered=0,quantity_shipped=0,raw_order_item_json={'item-status':'Cancelled'})
+  self.assertEqual(reported_refund_identity([canceled,self.item],1),self.item)
+  canceled['raw_order_item_json']={};self.assertIsNone(reported_refund_identity([canceled,self.item],1))
+ def test_refund_overage_and_placeholder_identity_quarantined(self):
+  self.assertIsNone(reported_refund_identity([self.item],3));self.item['amazon_order_item_id']='0';self.assertIsNone(reported_refund_identity([self.item],1))
 if __name__=="__main__":unittest.main()

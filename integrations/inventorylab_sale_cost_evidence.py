@@ -94,3 +94,15 @@ def match_exact_group(order, items, exports, *, positive_item_ids=(), reviewed_l
             raise ValueError("Ambiguous unequal costs for identical quantity")
         pairs.extend(zip(left,right))
     return pairs
+
+def reported_refund_identity(items, total_reported_quantity):
+    """Bound reported refund identity only; never infer physical return or net profit."""
+    candidates = [i for i in items if not (i.get("quantity_shipped") == 0
+        and i.get("quantity_ordered") == 0
+        and ((i.get("raw_order_item_json") or {}).get("item-status") or "").lower() in ("cancelled", "canceled"))]
+    if len(candidates) != 1 or total_reported_quantity < 0:
+        return None
+    item = candidates[0]
+    if str(item.get("amazon_order_item_id") or "") in ("", "0") or not item.get("quantity_shipped") or total_reported_quantity > item["quantity_shipped"]:
+        return None
+    return item
