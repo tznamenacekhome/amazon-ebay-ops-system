@@ -183,6 +183,7 @@ export default function SalesOrdersPage() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Sales Orders</h1>
+          <a href="/sales-orders/historical" className="text-sm underline">InventoryLab reported historical sales</a>
           <p className="text-sm text-slate-600">
             Amazon seller orders, fees, fulfillment cost, COGS, and profitability
           </p>
