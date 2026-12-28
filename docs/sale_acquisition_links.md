@@ -94,7 +94,7 @@ Private source populations and actual-cohort acceptance files remain local.
 ## Corroborating an existing source record without new consumption
 
 `mbop_match_reported_lot_sources` can connect a previously validated provider lot
-to one real purchase item or one fully received, undamaged non-eBay source. Its
+to one real purchase item or one non-eBay source with a known received, undamaged quantity. Its
 fingerprint must be unique across every canonical source and every Listed/Archived
 lot. All-year observed demand plus provider remaining must equal original source
 quantity exactly. It reuses the reported-sale guards for every attached sale,
@@ -112,5 +112,36 @@ same sale again when calculating coverage. Stronger original purchase links and
 future canonical-history overlap continue to take precedence.
 
 Run `python tests/test_reported_lot_source_matches_postgres.py` for isolated
-foreign-key, unknown/known condition, full-receipt, global uniqueness, closing,
+foreign-key, unknown/known condition, received-quantity, global uniqueness, closing,
 preview/apply/no-op replay and unchanged-consumption regressions.
+
+
+## Verification and source-reading cautions
+
+The additive migrations passed isolated synthetic and retained-cohort acceptance,
+production rollback previews, bounded apply, guarded no-op replay and independent
+before/after comparisons. Protected source, order, financial, consumption and
+physical-stock facts remain unchanged. No web/worker release or provider job is
+needed for these accounting-evidence tables. Exact source exports, identifiers,
+receipts, coverage and remaining-cost queues remain local, outside Git.
+
+A retained non-eBay source can store **received** quantity instead of ordered
+quantity. Compare the original ordered and received cells separately; a fully
+accounted received subset does not mean the entire supplier order was received.
+Do not inflate available supply by replacing received quantity with ordered
+quantity. Raw damaged/notes evidence still needs its own interpretation.
+
+Native source spreadsheets require actual dates, not the tab's year label.
+Two-digit displayed dates and scientific displayed order numbers must be checked
+against unformatted values before declaring records missing. Preserve numeric
+identifiers exactly. Time-formatted supplier cells require explicit representation
+evidence, not a guessed global vendor alias. A supplier/date discrepancy or
+undated provider lot cannot be relaxed merely because ASIN, price or quantity
+matches. Read-only source comparison does not authorize importing new capacity
+into the financial FIFO pipeline.
+
+Exact SKU reuse across fulfillment channels is reviewed against real acquisition
+IDs and dates. A documented later purchase cannot supply an earlier sale; such
+separate acquisition cycles must not be collapsed into one supplier-unit pool.
+Unknown original condition, documented opening, provider-only history, physical
+returns and fully corroborated purchase records remain distinct evidence classes.

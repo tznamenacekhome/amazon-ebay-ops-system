@@ -5,9 +5,11 @@
 The additive workflow corroborates existing accounting purchase references
 with complete Listed/Archived provider lot provenance and strict global capacity,
 identity, date and cost guards. A separate source corroboration path uses real
-purchase or fully received non-eBay records, exact global closing and preserved
+purchase or non-eBay records with a known received quantity, exact global closing and preserved
 unknown condition without new consumption. It cannot change stock, source purchases, consumed
-quantities or recognized financial amounts. See [evidence boundaries and checks](docs/sale_acquisition_links.md).
+quantities or recognized financial amounts. Production rollback/apply/replay and independent preserved-fact checks passed.
+Private proof, coverage and residual queues remain local; no tax or physical-receipt
+completeness is claimed. See [evidence boundaries and checks](docs/sale_acquisition_links.md).
 
 ## Durable MF accounting lineage (2026-12-27)
 
