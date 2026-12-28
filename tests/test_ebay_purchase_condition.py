@@ -37,7 +37,7 @@ class EvidenceTests(unittest.TestCase):
     def test_exact_snapshot_before_network(self):
         post=Mock();lookup=Mock(return_value={'ebay_condition_id':'1000','captured_at':'2026-12-18T00:00:00Z','listing_snapshot_id':'synthetic','transaction_id':'42'})
         r=ConditionResolver(post,snapshot_lookup=lookup).resolve(transaction(),'token')
-        self.assertEqual(r['condition'],'new');self.assertEqual(r['evidence']['source'],'ebay_sourcing_purchase_snapshot');post.assert_not_called()
+        self.assertEqual(r['condition'],'unknown');post.assert_called_once();lookup.assert_not_called()
     def test_two_purchases_same_listing_after_revision(self):
         post=Mock(side_effect=[response('1000'),response('5000')])
         resolver=ConditionResolver(post,snapshot_lookup=Mock(return_value={'ebay_condition_id':'1000'}))

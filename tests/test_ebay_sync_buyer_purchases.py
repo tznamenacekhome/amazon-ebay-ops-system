@@ -1,7 +1,7 @@
 import os
 import unittest
 import xml.etree.ElementTree as ET
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 
 os.environ.setdefault("EBAY_CLIENT_ID", "test-client-id")
 os.environ.setdefault("EBAY_CLIENT_SECRET", "test-client-secret")
@@ -13,6 +13,29 @@ from integrations import ebay_sync_buyer_purchases as sync  # noqa: E402
 
 
 class EbayBuyerPurchaseCostTests(unittest.TestCase):
+    def setUp(self):
+        network_patch=patch('requests.sessions.Session.request',side_effect=AssertionError('Network forbidden in buyer regression tests'))
+        network=network_patch.start();self.addCleanup(network_patch.stop);self.addCleanup(network.assert_not_called)
+        condition_post=Mock();resolver_patch=patch.object(sync,'CONDITION_RESOLVER',sync.ConditionResolver(condition_post))
+        resolver_patch.start();self.addCleanup(resolver_patch.stop);self.addCleanup(condition_post.assert_not_called)
+        for name,value in [('get_browse_item_details',{}),('listing_picture_urls',[])]:
+            optional=patch.object(sync,name,return_value=value);optional.start();self.addCleanup(optional.stop)
+
+    def test_tracked_unknown_uses_only_metadata_rpc_and_keeps_skip_outcome(self):
+        order=ET.fromstring('<Order><OrderID>synthetic</OrderID><TransactionArray><Transaction><TransactionID>42</TransactionID><Item><ItemID>298485678151</ItemID><ConditionID>1000</ConditionID></Item></Transaction></TransactionArray></Order>')
+        row={'item_id':'synthetic-item','condition':'unknown','unit_cost':12.34,'quantity':4,'raw_import_json':{'Transaction':{'TransactionID':'42','Item':{'Item':{'ItemID':'298485678151'}}}}}
+        database=Mock();database.rpc.return_value.execute.return_value.data=True
+        with patch.object(sync,'SKIP_EXISTING_ORDERS_WITH_TRACKING',True), patch.object(sync,'order_is_incomplete_unpaid_checkout',return_value=False), patch.object(sync,'get_existing_purchase_for_order',return_value={'purchase_id':'synthetic-purchase'}), patch.object(sync,'extract_tracking_candidates',return_value=[{'tracking_number':'retained'}]), patch.object(sync,'order_is_cancelled_or_refunded',return_value=False), patch.object(sync,'order_refund_total',return_value=sync.Decimal('0')), patch.object(sync,'purchase_has_all_tracking',return_value=True), patch.object(sync,'get_existing_purchase_items',return_value=[row]), patch.object(sync,'supabase',database):
+            self.assertEqual(sync.upsert_purchase(order,'synthetic-batch','test'),'skipped_existing_with_tracking')
+        database.table.assert_not_called()
+        database.rpc.assert_called_once()
+        name,args=database.rpc.call_args.args
+        self.assertEqual(name,'mbop_record_purchase_condition_lookup')
+        self.assertEqual(args['p_condition'],'new')
+        self.assertEqual(args['p_expected_raw'],row['raw_import_json'])
+        self.assertEqual(row['unit_cost'],12.34)
+        self.assertEqual(row['quantity'],4)
+
     def test_receiving_correction_survives_sync_and_replay(self):
         evidence={'source':'operator_receiving','condition':'used_good','observed_at':'2026-12-27T10:00:00Z'}
         existing={'condition':'used_good','raw_import_json':{'mbop_receiving_condition':evidence}}

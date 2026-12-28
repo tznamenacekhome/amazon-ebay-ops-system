@@ -30,9 +30,9 @@ except ImportError:
 
 
 try:
-    from ebay_purchase_condition import ConditionResolver, KEY as CONDITION_EVIDENCE_KEY
+    from ebay_purchase_condition import ConditionResolver, refresh_tracked_unknown, KEY as CONDITION_EVIDENCE_KEY
 except ImportError:
-    from integrations.ebay_purchase_condition import ConditionResolver, KEY as CONDITION_EVIDENCE_KEY
+    from integrations.ebay_purchase_condition import ConditionResolver, refresh_tracked_unknown, KEY as CONDITION_EVIDENCE_KEY
 
 def purchase_condition_snapshot(item_id, purchased_at):
     if not purchased_at:
@@ -1178,9 +1178,10 @@ def build_item_payload(
 
     global CONDITION_RESOLVER
     if CONDITION_RESOLVER is None:
-        CONDITION_RESOLVER = ConditionResolver(trading_post, snapshot_lookup=purchase_condition_snapshot)
-    resolved_condition = CONDITION_RESOLVER.resolve(transaction, access_token, existing_item)
+        CONDITION_RESOLVER = ConditionResolver(trading_post)
+    resolved_condition = ({"condition": (existing_item or {}).get("condition") or "unknown", "reason": "cancelled_or_refunded"} if ebay_cancelled else CONDITION_RESOLVER.resolve(transaction, access_token, existing_item))
     raw_transaction = transaction_with_listing_images(transaction, access_token, existing_item)
+    raw_transaction["mbop_purchase_condition_lookup"] = {"reason": resolved_condition["reason"], "observed_at": datetime.now(timezone.utc).isoformat()}
     saved_condition = ((existing_item or {}).get("raw_import_json") or {}).get(CONDITION_EVIDENCE_KEY)
     receiving_evidence = ((existing_item or {}).get("raw_import_json") or {}).get("mbop_receiving_condition")
     if receiving_evidence:
@@ -1395,6 +1396,20 @@ def upsert_purchase(order, import_batch_id, access_token):
         and order_refund_total(order) == Decimal("0.00")
         and purchase_has_all_tracking(existing_purchase["purchase_id"], tracking_candidates)
     ):
+        global CONDITION_RESOLVER
+        if CONDITION_RESOLVER is None:
+            CONDITION_RESOLVER = ConditionResolver(trading_post)
+        def persist_condition_metadata(row, result):
+            return bool(supabase.rpc("mbop_record_purchase_condition_lookup", {
+                "p_item_id": row["item_id"], "p_expected_raw": row.get("raw_import_json"),
+                "p_condition": result["condition"], "p_evidence": result.get("evidence"),
+                "p_reason": result["reason"],
+            }).execute().data)
+        try:
+            counts = refresh_tracked_unknown(transactions, get_existing_purchase_items(existing_purchase["purchase_id"]), CONDITION_RESOLVER, access_token, persist_condition_metadata)
+        except Exception:
+            counts = {"optional_metadata_error": 1}
+        print("Optional tracked condition metadata: " + json.dumps(dict(counts)), flush=True)
         return "skipped_existing_with_tracking"
 
     tracking = tracking_candidates[0] if tracking_candidates else extract_tracking(order)
@@ -1600,6 +1615,9 @@ def main():
     print(f"Skipped missing order id: {skipped_missing_order_id}")
     print(f"Skipped incomplete unpaid checkout: {skipped_incomplete_unpaid_checkout}")
     print(f"Skipped other: {skipped_other}")
+    if CONDITION_RESOLVER is not None:
+        print("Optional purchase condition reasons: " + json.dumps(dict(CONDITION_RESOLVER.stats)), flush=True)
+        print(f"Optional condition lookup attempts: {len(CONDITION_RESOLVER.cache)}", flush=True)
     print(f"Deferred optional image lookups: {len(IMAGE_DEFERRED_IDS)}")
 
 

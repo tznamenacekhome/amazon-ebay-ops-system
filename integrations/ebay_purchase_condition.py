@@ -1,6 +1,7 @@
 """Purchase-condition evidence. Never derive physical condition from Amazon or titles."""
 from datetime import datetime, timezone
 import re
+from collections import Counter
 import xml.etree.ElementTree as ET
 
 KEY = 'mbop_purchase_condition'
@@ -44,49 +45,51 @@ class ConditionResolver:
     when the purchase snapshot is unavailable. No broad backfill or Browse requests.
     """
     def __init__(self, post, limit=25, snapshot_lookup=None):
-        self.post, self.limit, self.cache, self.paused = post, limit, {}, False
+        self.post, self.limit, self.cache, self.paused = post, min(25, max(0, int(limit))), {}, False
         self.snapshot_lookup = snapshot_lookup
+        self.reasons, self.stats = {}, Counter()
+        self.pause_reason = "trading_pause"
+
+    def _result(self, condition, reason, found=None):
+        self.stats[reason] += 1
+        result = {'condition': condition, 'reason': reason}
+        if found:
+            result['evidence'] = found
+        return result
 
     def resolve(self, transaction, token, existing=None):
+        current = (existing or {}).get('condition') or 'unknown'
+        raw = (existing or {}).get('raw_import_json') or {}
+        if 'mbop_receiving_condition' in raw:
+            return self._result(current, 'manual_receiving')
+        if preserved(existing):
+            return self._result(current, 'known_condition')
+        status = str((existing or {}).get('current_status') or '').lower()
+        if 'cancel' in status or 'refund' in status:
+            return self._result(current, 'cancelled_or_refunded')
         item = child(transaction, 'Item')
         item_id, transaction_id = value(item, 'ItemID'), value(transaction, 'TransactionID')
-        result = {'condition': (existing or {}).get('condition') or 'unknown'}
-        if preserved(existing):
-            return result
-        saved = ((existing or {}).get('raw_import_json') or {}).get(KEY)
-        if (isinstance(saved, dict) and saved.get('item_id') == item_id
-                and saved.get('transaction_id') == transaction_id
-                and saved.get('source') in ('ebay_getorders_transaction', 'ebay_getitem_transaction', 'ebay_sourcing_purchase_snapshot')
+        if any(child(n,k) is not None for n in (item,transaction) for k in ('Variation','Variations')):
+            return self._result(current, 'variation')
+        if not re.fullmatch(r'\d{9,15}', str(item_id or '')) or not re.fullmatch(r'\d{1,25}', str(transaction_id or '')):
+            return self._result(current, 'missing_identity')
+        saved = raw.get(KEY)
+        if (isinstance(saved, dict) and saved.get('item_id') == item_id and saved.get('transaction_id') == transaction_id
+                and saved.get('source') in ('ebay_getorders_transaction', 'ebay_getitem_transaction')
                 and CONDITIONS.get(saved.get('condition_id')) == saved.get('normalized')):
-            return {'condition': saved['normalized'], 'evidence': saved}
-        if child(item, 'Variation') is not None or child(transaction, 'Variation') is not None:
-            return result
+            return self._result(saved['normalized'], 'saved_evidence', saved)
         direct = evidence(item, item_id, transaction_id, 'ebay_getorders_transaction')
         if direct:
-            return {'condition': direct['normalized'], 'evidence': direct}
-        # Variations require variant-specific evidence; item-wide condition is unsafe.
-        if (not re.fullmatch(r'\d{9,15}', str(item_id or '')) or not transaction_id
-                or item.find('e:Variation', NS) is not None
-                or transaction.find('e:Variation', NS) is not None):
-            return result
-        if self.snapshot_lookup:
-            try:
-                cached = self.snapshot_lookup(item_id, value(transaction, 'CreatedDate'))
-                # A listing-wide pre-purchase observation cannot prove a later
-                # transaction's condition after a seller revision.
-                if cached and cached.get('transaction_id') == transaction_id:
-                    node = ET.Element('{'+NS['e']+'}Item')
-                    for name, content in (('ItemID', item_id), ('ConditionID', cached.get('ebay_condition_id')), ('ConditionDisplayName', cached.get('ebay_condition'))):
-                        ET.SubElement(node, '{'+NS['e']+'}'+name).text = content
-                    found = evidence(node, item_id, transaction_id, 'ebay_sourcing_purchase_snapshot', cached.get('captured_at'))
-                    if found:
-                        found['snapshot_id'] = cached.get('listing_snapshot_id')
-                        return {'condition': found['normalized'], 'evidence': found}
-            except Exception:
-                pass # Missing cache access cannot interrupt buyer ingestion.
+            return self._result(direct['normalized'], 'getorders_condition', direct)
+        # Listing/sourcing observations are not purchase-time transaction proof.
         key = (item_id, transaction_id)
-        if key not in self.cache and not self.paused and len(self.cache) < self.limit:
+        if key not in self.cache:
+            if self.paused:
+                return self._result(current, self.pause_reason)
+            if len(self.cache) >= self.limit:
+                return self._result(current, 'call_limit')
             self.cache[key] = None
+            self.reasons[key] = 'lookup_error'
             request = ET.Element('GetItemRequest', xmlns=NS['e'])
             ET.SubElement(request, 'ItemID').text = item_id
             ET.SubElement(request, 'TransactionID').text = transaction_id
@@ -94,19 +97,71 @@ class ConditionResolver:
                 ET.SubElement(request, 'OutputSelector').text = field
             try:
                 response = self.post('https://api.ebay.com/ws/api.dll', headers={
-                    'Content-Type': 'text/xml', 'X-EBAY-API-CALL-NAME': 'GetItem',
-                    'X-EBAY-API-COMPATIBILITY-LEVEL': '1423', 'X-EBAY-API-SITEID': '0',
-                    'X-EBAY-API-IAF-TOKEN': token},
-                    data=ET.tostring(request, encoding='utf-8', xml_declaration=True),
-                    timeout=30, priority='background')
+                    'Content-Type':'text/xml', 'X-EBAY-API-CALL-NAME':'GetItem',
+                    'X-EBAY-API-COMPATIBILITY-LEVEL':'1423', 'X-EBAY-API-SITEID':'0',
+                    'X-EBAY-API-IAF-TOKEN':token}, data=ET.tostring(request,encoding='utf-8',xml_declaration=True),timeout=30,priority='background')
                 response.raise_for_status()
                 root = ET.fromstring(response.content)
-                returned = root.find('e:Item', NS)
-                if value(root, 'Ack') in ('Success', 'Warning') and returned is not None and returned.find('e:Variations', NS) is None:
-                    self.cache[key] = evidence(returned, item_id, transaction_id, 'ebay_getitem_transaction')
+                items = [n for n in list(root) if n.tag.split('}')[-1]=='Item']
+                if value(root,'Ack') != 'Success' or child(root,'Errors') is not None:
+                    self.reasons[key]='provider_error'
+                elif len(items)!=1:
+                    self.reasons[key]='provider_ambiguous_response' if items else 'provider_missing_condition'
+                else:
+                    returned=items[0]
+                    if value(returned,'ItemID')!=item_id or (value(root,'TransactionID') and value(root,'TransactionID')!=transaction_id):
+                        self.reasons[key]='provider_identity_mismatch'
+                    elif child(returned,'Variations') is not None or child(returned,'Variation') is not None:
+                        self.reasons[key]='variation'
+                    elif not value(returned,'ConditionID'):
+                        self.reasons[key]='provider_missing_condition'
+                    elif value(returned,'ConditionID') not in CONDITIONS:
+                        self.reasons[key]='provider_unmapped_condition'
+                    else:
+                        self.cache[key]=evidence(returned,item_id,transaction_id,'ebay_getitem_transaction')
+                        self.reasons[key]='getitem_condition'
             except Exception as exc:
-                # Optional metadata cannot stop purchases or leak credentials/provider bodies.
-                if getattr(exc, 'resource', None) or type(exc).__name__ in ('EbayQuotaPaused', 'EbayRateLimitedError'):
-                    self.paused = True
-        found = self.cache.get(key)
-        return {'condition': found['normalized'], 'evidence': found} if found else result
+                # Never persist/log exception text, tokens or provider bodies.
+                if getattr(exc,'resource',None) or type(exc).__name__ in ('EbayQuotaPaused','EbayRateLimitedError'):
+                    self.paused=True
+                    self.pause_reason='trading_reserve' if getattr(exc,'reason',None)=='protected_operational_capacity' else 'trading_pause'
+                    self.reasons[key]=self.pause_reason
+        found=self.cache.get(key)
+        return self._result(found['normalized'] if found else current,self.reasons.get(key,'lookup_error'),found)
+
+
+def stored_transaction_identity(existing):
+    root=existing.get('raw_import_json') or {}
+    if not isinstance(root,dict):
+        return '', ''
+    raw=root.get('Transaction') or {}
+    if not isinstance(raw,dict):
+        return '', ''
+    item=raw.get('Item') or {}
+    if not isinstance(item,dict):
+        return '', ''
+    if isinstance(item.get('Item'),dict):
+        item=item['Item']
+    return str(item.get('ItemID') or ''),str(raw.get('TransactionID') or '')
+
+
+def refresh_tracked_unknown(transactions, existing_items, resolver, token, persist):
+    """Optional metadata only, within orders already fetched by normal ingestion."""
+    stats=Counter()
+    for tx in transactions:
+        item_id,tx_id=value(child(tx,'Item'),'ItemID'),value(tx,'TransactionID')
+        matches=[r for r in existing_items if not r.get('manual_split_child') and stored_transaction_identity(r)==(str(item_id or ''),str(tx_id or ''))]
+        if not item_id or not tx_id or len(matches)!=1:
+            stats['missing_identity' if not item_id or not tx_id or not matches else 'ambiguous_existing_identity']+=1
+            continue
+        row=matches[0];raw=row.get('raw_import_json') or {};status=str(row.get('current_status') or '').lower()
+        if preserved(row) or 'mbop_receiving_condition' in raw or 'cancel' in status or 'refund' in status:
+            stats['protected_existing']+=1
+            continue
+        result=resolver.resolve(tx,token,row)
+        try:
+            applied=persist(row,result)
+            stats['metadata_recorded' if applied else 'concurrent_or_protected']+=1
+        except Exception:
+            stats['metadata_persist_error']+=1
+    return stats
