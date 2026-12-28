@@ -1,5 +1,12 @@
 # CURRENT_STATE.md
 
+## FBA acquisition-lot evidence workflow (2026-12-27)
+
+The pending additive workflow corroborates existing accounting purchase references
+with complete Listed/Archived provider lot provenance and strict global capacity,
+identity, date and cost guards. It cannot change stock, source purchases, consumed
+quantities or recognized financial amounts. See [evidence boundaries and checks](docs/sale_acquisition_links.md).
+
 ## Durable MF accounting lineage (2026-12-27)
 
 The additive accounting-link workflow preserves immutable shipments, original
