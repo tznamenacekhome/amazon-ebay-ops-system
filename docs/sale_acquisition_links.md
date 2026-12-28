@@ -225,3 +225,35 @@ verification: a large retained-FIFO manifest can exceed the normal REST statemen
 timeout. Do not increase permissions/timeouts or retry an uncertain write; verify
 the destination first. Canonical transactional SQL previews retain their explicit
 rollback and protected-fact assertions. Exact private receipts remain local.
+
+
+## Recorded condition versus independently sourced condition
+
+A normalized purchase condition is a stored fact, not automatic evidence of how
+that condition was established. Original acquisition logs that contain quantity,
+ASIN, supplier, date and unit/total costs can establish accounting provenance
+without independently documenting condition or receipt. Keep the normalized
+value, original raw condition evidence, receiving overrides and listing condition
+as separate concepts. A later exact SKU/FNSKU Amazon condition observation is
+continuity evidence; it must not be presented as a purchase-time observation.
+Historical report dates also require capture-time and boundary validation before
+certifying a contemporaneous listing condition. Never fill unknown acquisition
+condition from title, category, price or a later offer.
+
+Negative provider remaining quantity is an unresolved accounting movement, not
+permission to erase stock or invent an opening. Amazon movements over a partial
+period and sales refunds without provider sequence identifiers cannot establish
+the lifetime debit/credit balance of a replenishment. Source-fingerprint matches
+or later receipt rows remain candidates until identity, chronology and capacity
+close. Multiple date-omitted provider rows can point to the same acquisition;
+per-row uniqueness does not make their combined capacity valid.
+
+The smallest useful additional evidence is the affected replenishment sequence's
+transaction ledger and original acquisition bridge. InventoryLab documents the
+Remaining Qty information ledger and Find Order, while Origin can reflect either
+creation or editing. Creation/listing date cannot substitute for purchase date.
+See the official [FBA replenishment guide](https://inventorylab.threecolts.support/en/articles/10415834-fba-replenishments-page)
+and [archived inventory guide](https://inventorylab.threecolts.support/en/articles/10415847-archived-inventory).
+Neither guide establishes a ledger CSV export control. Do not promise one,
+request another broad export already retained, or restore/import a batch merely
+to inspect its evidence. Private affected-row and pilot queues stay local.

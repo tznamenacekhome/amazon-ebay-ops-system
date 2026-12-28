@@ -12,6 +12,10 @@ independent preserved-fact comparisons and no-op replay. The metadata-only
 complete-FIFO path preserves all recognized financials and physical quantities.
 No web/worker deployment or provider job was required. Private receipts stay local;
 see [guards and checks](docs/sale_acquisition_links.md).
+A later bounded read-only audit distinguished stored condition from original
+condition proof and isolated unresolved negative/blank-date provider lot history.
+It established no new safe correction; exact evidence queues remain private.
+
 
 ## FBA acquisition-lot evidence workflow (2026-12-27)
 
