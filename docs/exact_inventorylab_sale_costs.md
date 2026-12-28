@@ -13,3 +13,5 @@ priority. Identity or quantity drift fails closed. Incomplete/refunded financial
 cohorts retain unknown net profit. Historical cost-only rows do not fabricate
 revenue, fees or shipping. Exact guarded imports must pass a rolled-back preview
 and replay verification; detailed order/financial manifests remain local.
+
+Legacy scope: when MarketplaceId is absent, only the explicit retained Amazon.com sales channel establishes US scope. Unknown and Non-Amazon channels fail closed; source orders are not rewritten.
