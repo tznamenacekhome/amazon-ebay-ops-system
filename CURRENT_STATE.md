@@ -1,5 +1,13 @@
 # CURRENT_STATE.md
 
+## Durable MF accounting lineage (2026-12-27)
+
+The additive accounting-link workflow preserves immutable shipments, original
+source condition, recognized costs and physical balances. It distinguishes
+real purchase links, unknown purchase condition, documented openings and
+historical SKU aliases. Supply conflicts remain separate review cases.
+See [guards and validation](docs/sale_acquisition_links.md).
+
 ## Sales acquisition-lineage audit (2026-12-27)
 
 Positive cost, exact purchase identity, acquisition condition and source-unit
