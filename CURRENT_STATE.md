@@ -1,5 +1,16 @@
 # CURRENT_STATE.md
 
+## Tracked unknown purchase-condition replay (2026-12-27)
+
+Purchase-ingestion hourly/catch-up schedules use worker218, source `b6150c649a49`,
+with their worker214 configuration preserved except image. Exact transaction
+condition metadata can retry within normal fetched orders even after tracking
+is complete; known/receiving conditions and purchase financial/tracking fields
+remain protected. The additive metadata RPC migration is applied and verified.
+All other schedules/services are unchanged. Natural-run validation is pending;
+no provider smoke call or broad backfill was performed.
+See [scope, tests and deployment evidence](docs/tracked_purchase_condition_replay.md).
+
 ## FBA age normalization release (2026-12-27)
 
 Web277 serves source `c69e63a64cd0`; ECS reports a stable completed deployment.
