@@ -5,7 +5,11 @@
 A bounded cost-only recovery records exact existing purchase/shipment receipt
 costs without changing physical quantities, source condition or sales financials.
 The FBA valuation entry point distinguishes these recorded cost layers from
-provider-reported remaining values and flags stale snapshot coverage. Private
+provider-reported remaining values and flags stale snapshot coverage. Web281
+(source `8b097fb76eab`) is stable and ALB-healthy; both guarded data batches
+passed rollback, apply, no-op replay and independent verification. A separate
+metadata-only revalidation corrected stale cost-layer states while preserving
+all existing financial values and physical quantities. Private
 manifests and residuals remain local. See [evidence policy and verification](docs/exact_unsold_fba_cost_recovery.md).
 
 ## Tracked unknown purchase-condition replay (2026-12-27)
