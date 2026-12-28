@@ -215,3 +215,13 @@ physical quantity. Preview, rollback, apply, replay and independent unchanged-fa
 verification are required. Run `python tests/test_closed_fifo_sale_lot_links_postgres.py`
 for disposable PostgreSQL regressions. This is accounting-lot provenance, not a
 certified supplier payment, pre-sale physical receipt or tax-completeness claim.
+
+
+The two guarded paths passed production rollback previews, bounded application,
+independent current-view/source readback, preserved-fact hashes and no-op replay.
+The normal profitability entry-point regression confirms corrected actual-source
+costs survive recalculation. Use small read-only RPC batches for operational
+verification: a large retained-FIFO manifest can exceed the normal REST statement
+timeout. Do not increase permissions/timeouts or retry an uncertain write; verify
+the destination first. Canonical transactional SQL previews retain their explicit
+rollback and protected-fact assertions. Exact private receipts remain local.
