@@ -21,7 +21,8 @@ export async function runSchedulerGroupTask({ group, source, job, runId, taskDef
     job,
     group,
     runId,
-    taskDefinition: taskDefinition || (group === "mf-returns" ? process.env.MBOP_MF_RETURNS_TASK_DEFINITION : undefined),
+    taskDefinition: taskDefinition || (group === "mf-returns" ? process.env.MBOP_MF_RETURNS_TASK_DEFINITION
+      : ["dashboard", "repricing", "fba-inventory-daily"].includes(group) ? process.env.MBOP_INVENTORY_PLANNING_TASK_DEFINITION : undefined),
     clientToken,
   });
 }

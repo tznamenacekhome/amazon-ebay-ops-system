@@ -8,6 +8,7 @@ param(
   [string]$ZfiPurchaseTaskDefinition = "",
   [string]$SchedulerTaskDefinition = "",
   [string]$MfReturnsTaskDefinition = "",
+  [string]$InventoryPlanningTaskDefinition = "",
   [string]$DockerConfig = "",
   [switch]$SkipRegistryLogin,
   [switch]$AllowDirty,
@@ -171,6 +172,13 @@ if ($MfReturnsTaskDefinition) {
     throw "MfReturnsTaskDefinition must be an immutable mbop-scheduler-task:<revision>."
   }
   Set-ContainerEnv $container "MBOP_MF_RETURNS_TASK_DEFINITION" $MfReturnsTaskDefinition
+}
+
+if ($InventoryPlanningTaskDefinition) {
+  if ($InventoryPlanningTaskDefinition -notmatch '^mbop-scheduler-task:[0-9]+$') {
+    throw "InventoryPlanningTaskDefinition must be an immutable mbop-scheduler-task:<revision>."
+  }
+  Set-ContainerEnv $container "MBOP_INVENTORY_PLANNING_TASK_DEFINITION" $InventoryPlanningTaskDefinition
 }
 
 $taskFile = Join-Path ([System.IO.Path]::GetTempPath()) "mbop-web-task-$gitSha.json"
