@@ -257,3 +257,21 @@ and [archived inventory guide](https://inventorylab.threecolts.support/en/articl
 Neither guide establishes a ledger CSV export control. Do not promise one,
 request another broad export already retained, or restore/import a batch merely
 to inspect its evidence. Private affected-row and pilot queues stay local.
+
+
+A missing timestamp inside a downloaded listing file does not exhaust retained
+provenance. Check existing `amazon_listing_snapshots` and `amazon_report_runs`
+without requesting another provider report. Correlate exact SKU/ASIN, listing ID,
+open-date, marketplace and fulfillment, then validate the captured snapshot
+against one completed/imported run's raw report ID, marketplace, processing end
+and import-update interval. Capture time is an import timestamp, not the exact
+API processing-completion time. Verify both sides of the sale and every retained
+observation between them. This can establish independently dated historical
+listing-condition evidence even when file names alone cannot.
+
+Keep this result separate from original acquisition/receiving condition, item-
+specific canonical sale condition and physical lot identity. Matching daily
+observations do not prove that no intraday change occurred. Do not overwrite an
+unknown purchase or order condition, or upgrade a valuation proxy to a purchase,
+solely because a historically observed listing condition is known. Preserve the
+existing provider snapshots and private exact-row provenance receipt.
