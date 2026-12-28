@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import ts from "typescript";
+const js=ts.transpileModule(readFileSync(new URL("./exactPhysicalCost.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;const mod={};new Function("exports",js)(mod);
+const stamp="2026-01-01T00:00:00Z";const row={amazon_inventory_cogs_layer_id:"a",seller_sku:"synthetic",asin:"synthetic-asin",fnsku:"synthetic-fnsku",snapshot_captured_at:stamp,quantity_assigned:1,unit_cogs:"12.34",total_cogs:"12.34",active:true,marketplace_id:"ATVPDKIKX0DER",inventory_state:"fulfillable",allocation_method:"exact_unsold_shipment_receipt"};
+const sum=mod.summarizeExactCosts([row,{...row,amazon_inventory_cogs_layer_id:"b",unit_cogs:15,total_cogs:30,quantity_assigned:2}],stamp);assert.equal(sum[0].quantity,3);assert.equal(sum[0].cost,42.34);assert.equal(sum[0].is_latest,true);
+assert.equal(mod.summarizeExactCosts([row],"2026-01-02T00:00:00Z")[0].is_latest,false);
+for(const patch of [{active:false},{marketplace_id:"OTHER"},{quantity_assigned:0},{unit_cogs:0},{total_cogs:13},{allocation_method:"fifo_asin"},{inventory_state:"reserved"},{snapshot_captured_at:"invalid"},{fnsku:""}])assert.throws(()=>mod.summarizeExactCosts([{...row,...patch}],stamp));
+assert.throws(()=>mod.summarizeExactCosts([row,row],stamp));assert.deepEqual(mod.summarizeExactCosts([],stamp),[]);
+console.log("Exact physical receipt-cost tests passed: distinct actual lot costs, exact identity, stale snapshot, duplicate/invalid evidence fail closed.");

@@ -1,5 +1,13 @@
 # CURRENT_STATE.md
 
+## Exact unsold FBA cost recovery (2026-12-27)
+
+A bounded cost-only recovery records exact existing purchase/shipment receipt
+costs without changing physical quantities, source condition or sales financials.
+The FBA valuation entry point distinguishes these recorded cost layers from
+provider-reported remaining values and flags stale snapshot coverage. Private
+manifests and residuals remain local. See [evidence policy and verification](docs/exact_unsold_fba_cost_recovery.md).
+
 ## Tracked unknown purchase-condition replay (2026-12-27)
 
 Purchase-ingestion hourly/catch-up schedules use worker218, source `b6150c649a49`,
