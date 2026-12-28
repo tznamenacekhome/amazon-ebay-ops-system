@@ -1,6 +1,6 @@
 # Business Rules
 
-## FBA planning age candidate (2026-12-26; release approval pending)
+## FBA planning age normalization (2026-12-27 deployed)
 
 Complete verified US 366-455/456+ split quantities supply the existing oldest
 age total once; never add them to an overlapping legacy total. Retain supported

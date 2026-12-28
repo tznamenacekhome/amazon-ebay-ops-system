@@ -1,5 +1,19 @@
 # MBOP AWS Scheduler Plan
 
+## December 27, 2026 FBA age normalization release
+
+`mbop-fba-inventory-daily` uses worker216, source `c69e63a64cd0`, preserving
+its exact prior cadence, command, resource overrides, network and IAM settings.
+A full structural comparison confirmed only its task reference changed.
+Manual inventory-planning groups use independent worker217 with the same image,
+but retain the prior manual worker210 environment. Other group/task pins and
+all other schedules are unchanged. Read-only replay on deployed worker216
+verified the 55-unit normalization without writing snapshots or requesting
+reports. No scheduled group was launched for verification and historical
+backfill remains unapplied. [Receipt](RELEASE_2026-12-27_FBA_AGE_NORMALIZATION.md).
+
+
+
 ## December 27, 2026 MF returns encoding release
 
 `mbop-amazon-sales-recent-day` and `mbop-amazon-sales-recent-catchup` now use

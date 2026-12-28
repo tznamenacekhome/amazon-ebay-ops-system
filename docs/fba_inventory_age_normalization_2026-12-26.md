@@ -1,7 +1,8 @@
 # FBA planning age normalization - December 26, 2026
 
-Status: implemented and verified locally; commit/push authorized December 27.
-Deployment and application of the bounded recovery still require approval. No live data was changed for this
+Status: web277 and workers216/217 are deployed and verified at the ECS/data
+replay level. Authenticated browser verification is blocked. Application of
+the bounded recovery still requires separate approval. See the [deployment receipt](aws/RELEASE_2026-12-27_FBA_AGE_NORMALIZATION.md). No live data was changed for this
 investigation and no Amazon report was requested/downloaded.
 
 ## Cause and representation
@@ -134,9 +135,9 @@ npm.cmd run build
 
 1. Review the source, fixture, tests and
    [bounded recovery SQL](../sql/2026-12-26_reconcile_saved_inventory_planning_age.sql),
-   then approve web/worker deployment and the exact report-scoped DML
-   (ten positive corrections plus 956 unknown-age corrections). Commit/push
-   was authorized separately on December 27.
+   then approve the exact report-scoped DML (ten positive corrections plus
+   956 unknown-age corrections). Commit/push and deployment were authorized
+   separately on December 27; the recovery remains unapplied.
    No schema or shared migration-ledger change is needed.
 2. Before writing, verify the project and tiny read health, recheck current
    imported report identity, and export all 966 complete before-images outside
@@ -183,7 +184,6 @@ npm.cmd run build
    requires a separate bounded manifest and explicit scope approval.
 
 Current status: source, tests, saved-report fixture and recovery plan are
-included in the authorized December 27 commit/push. No deployment or
-production backfill has been performed for this candidate. Production
-verification awaits release approval. The checked-in SQL still ends with
+included in the authorized December 27 commit/push. Deployment completed December 27; see the linked receipt for exact worker/web
+identity and verification limits. No production backfill has been performed. The checked-in SQL still ends with
 ROLLBACK and is not a schema migration.

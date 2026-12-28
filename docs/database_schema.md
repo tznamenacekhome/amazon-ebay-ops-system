@@ -1,6 +1,6 @@
 # Database Schema Overview
 
-December 26 FBA age candidate: no schema migration is required. Existing
+December 27 FBA age release: no schema migration is required. Existing
 nullable `amazon_inventory_planning_snapshots` age columns distinguish unknown
 from observed zero, and `raw_planning_json` preserves both US split values.
 The historical `inv_age_365_plus_days` name holds the verified US 366+ sum.

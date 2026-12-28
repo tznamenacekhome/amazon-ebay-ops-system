@@ -1,10 +1,20 @@
 # MBOP AWS Deployment
 
-Last updated: 2026-12-27 (MF returns and Sales Orders release checkpoint)
+Last updated: 2026-12-27 (FBA age normalization release checkpoint)
 
 This document records the AWS production state for MBOP as inspected from AWS
 CLI. Live AWS state remains the highest authority; run
 `scripts/aws-web-status.ps1` before making deploy decisions.
+
+## FBA age normalization deployment - December 27, 2026
+
+Web277 serves source `c69e63a64cd0` as its sole PRIMARY/COMPLETED deployment. Inventory schedule worker216 preserves
+its worker206 baseline except image; manual planning worker217 preserves its
+worker210 baseline except image. The new planning-group pin does not change
+sourcing210, receipt206, MF returns215 or ZFI195. Read-only ECS replay verified
+55 oldest units from ten saved raw snapshots with zero writes/report requests.
+Historical backfill remains unapplied. See [the release receipt](RELEASE_2026-12-27_FBA_AGE_NORMALIZATION.md)
+for stable-task status and the blocked authenticated-browser verification.
 
 ## MF return tracking visibility - December 27, 2026
 
@@ -120,10 +130,10 @@ Web repository:
 Current web task image:
 
 ```text
-297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-web@sha256:fbc699c84c9eb96ce79260aee21cc665c874e077eacead473a9d67a9dd205def
+297464765814.dkr.ecr.us-west-2.amazonaws.com/mbop-web@sha256:2908eed4272346fe599ad128daf0f038044d25d19954f5cd3e799f81577e12de
 ```
 
-Tag `web-1794148a50f5` identifies this December 27 web image.
+Tag `web-c69e63a64cd0` identifies this December 27 web image.
 
 Scheduler repository:
 

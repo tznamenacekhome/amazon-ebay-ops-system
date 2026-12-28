@@ -1,16 +1,18 @@
 # CURRENT_STATE.md
 
-## FBA age normalization candidate (2026-12-26; not deployed)
+## FBA age normalization release (2026-12-27)
 
-The saved December 25 planning report omits 55 oldest units across ten SKUs
-because the importer ignored US split age fields. A tested candidate maps
-complete US splits to the existing total, retains legacy marketplaces, and
-preserves missing/partial age evidence as null. The advisor/page distinguish
-unknown data from zero and preserve mixed-stock aged-unit summaries.
-The proposed bounded recovery also restores 956 all-blank report age records
-from false zeroes to null. No production change, report request or provider
-price/settings write was made. Commit/push was authorized December 27;
-deployment and backfill still await explicit approval. See [impact, tests and release plan](docs/fba_inventory_age_normalization_2026-12-26.md).
+Web277 serves source `c69e63a64cd0`; ECS reports a stable completed deployment.
+The release maps complete US split age buckets to the existing oldest
+age total, preserves legacy marketplaces and distinguishes unknown data from
+zero. The advisor/page retain mixed-stock unit totals and identify incomplete
+age data. Scheduled worker216 and manual worker217 preserve their respective
+prior configurations except image; unrelated task pins are unchanged.
+The read-only ECS replay recovered 55 units from ten saved raw snapshots in
+memory, with zero database writes and zero Amazon requests. The historical
+December 25 repair (ten positive totals and 956 false-zero records) remains
+unapplied pending separate approval. See [deployment evidence and limits](docs/aws/RELEASE_2026-12-27_FBA_AGE_NORMALIZATION.md)
+and [recovery plan](docs/fba_inventory_age_normalization_2026-12-26.md).
 
 ## Remaining workflow release (2026-12-24)
 

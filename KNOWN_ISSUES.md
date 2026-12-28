@@ -1,13 +1,15 @@
 # KNOWN_ISSUES.md
 
-## FBA oldest-age normalization pending release (2026-12-26)
+## FBA historical age recovery pending (2026-12-27)
 
-The saved December 25 report has 55 omitted oldest-age units across ten SKUs.
-An additional 956 rows have all age cells blank but were imported as zero.
-The tested fix and recovery plan are included in the December 27 commit/push.
-Deployment and the guarded, default-rollback recovery still await approval;
-production remains unchanged. No new Amazon report was requested. See the
-[reconciliation and release plan](docs/fba_inventory_age_normalization_2026-12-26.md).
+The normalizer/advisor is deployed; execution and verification limits are tracked in
+[the release receipt](docs/aws/RELEASE_2026-12-27_FBA_AGE_NORMALIZATION.md).
+The December 25 saved report still has 55 omitted oldest-age units across ten
+SKUs and 956 all-blank age records materialized as zero. The deployed worker's
+read-only replay verified the correction but deliberately did not change
+stored totals. The guarded default-rollback recovery still awaits separate
+approval. No new Amazon report was requested for deployment verification.
+See the [reconciliation and backfill plan](docs/fba_inventory_age_normalization_2026-12-26.md).
 
 ## Remaining workflow release limits (2026-12-24)
 

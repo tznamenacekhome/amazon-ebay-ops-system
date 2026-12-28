@@ -1,5 +1,16 @@
 # ROADMAP.md
 
+## FBA age normalization deployed (2026-12-27)
+
+Completed: US split-age normalization, legacy total compatibility, explicit
+unknown-age handling, and consistent advisor/page behavior. Web277 and
+workers216/217 are deployed; a read-only ECS replay verified 55 units from
+saved raw data without writes or Amazon requests. Remaining: separately
+approved historical recovery and authenticated browser verification once the
+helper is available. [Release receipt](docs/aws/RELEASE_2026-12-27_FBA_AGE_NORMALIZATION.md).
+
+
+
 ## Remaining workflow release (2026-12-24)
 
 Implemented and covered by focused tests: FBA/MF export identifier generation,
