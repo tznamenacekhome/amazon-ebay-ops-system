@@ -36,7 +36,7 @@ begin
   if c.source_reference_type<>'amazon_mf_lot' then raise exception 'Not immutable MF lot evidence';end if;
   select * into strict i from amazon_sales_order_items where amazon_order_id=c.amazon_order_id and amazon_order_item_id=c.amazon_order_item_id;
   select * into strict o from amazon_sales_orders where amazon_order_id=c.amazon_order_id;
-  select * into strict l from amazon_mf_lots where id=c.source_reference_id;
+  select * into strict l from amazon_mf_lots where id=c.source_reference_id::uuid;
   select * into strict acct from amazon_mf_accounts where id=l.account_id;
   select * into strict mi from amazon_mf_order_items where account_id=l.account_id and amazon_order_id=c.amazon_order_id and amazon_order_item_id=c.amazon_order_item_id;
   normalized=mbop_mf_condition(i.condition_id);
@@ -61,7 +61,7 @@ begin
    if m.asin is distinct from l.asin or not coalesce((m.condition=l.condition or (mbop_mf_condition(m.condition)='unknown' and m.listing_condition_evidence->>'source'='exact_export_and_complete_post_listing_mf_offer' and m.listing_condition_evidence->>'account_id'=l.account_id::text and m.listing_condition_evidence->>'marketplace_id'=o.marketplace_id and m.listing_condition_evidence->>'seller_sku'=l.seller_sku and m.listing_condition_evidence->>'asin'=l.asin and m.listing_condition_evidence->>'condition'=l.condition and (m.listing_condition_evidence->>'observed_at')::timestamptz>=m.listed_at and (m.listing_condition_evidence->>'offers_success_at')::timestamptz>=(m.listing_condition_evidence->>'observed_at')::timestamptz)),false) or m.unit_cost is distinct from l.unit_cost or src.asin is distinct from l.asin or src.unit_cost is distinct from l.unit_cost or coalesce(src.manual_split_child,false)
     or po.order_date::date>(o.purchase_date at time zone 'America/Los_Angeles')::date then raise exception 'Acquisition identity, date or cost mismatch';end if;
    select coalesce(sum(quantity),0) into used from amazon_merchant_inventory_lots where source_item_id=src.item_id;
-   used=used+(select coalesce(sum(quantity_consumed),0) from amazon_sales_cogs_consumption where source_reference_type='purchase_item' and source_reference_id=src.item_id);
+   used=used+(select coalesce(sum(quantity_consumed),0) from amazon_sales_cogs_consumption where source_reference_type='purchase_item' and source_reference_id=src.item_id::text);
    used=used+(select coalesce(sum(quantity_assigned),0) from amazon_inventory_cogs_layers where active and ((source_reference_type='purchase_item' and source_reference_id=src.item_id) or raw_allocation_json->>'source_item_id'=src.item_id::text or (raw_allocation_json#>'{exact_unsold_receipt_revalidation,source_item_ids}') ? src.item_id::text));
    if used>src.quantity then raise exception 'Acquisition supply already allocated';end if;
    if src.unit_cost=0 and not(coalesce(src.manual_unit_cost_override,false) and length(trim(coalesce(src.notes,'')))>0) then raise exception 'Documented zero-cost provenance required';end if;
@@ -98,7 +98,7 @@ grant execute on function public.mbop_link_mf_acquisitions(uuid[],boolean) to se
 create view public.vw_amazon_sale_acquisition_links with(security_invoker=true) as
  select l.*,case when l.source_item_id is not null then 'purchase_identity' else 'documented_opening_not_purchase_invoice' end source_kind,
  p.condition as current_purchase_condition,
- exists(select 1 from public.amazon_sales_cogs_consumption c where c.amazon_order_id=l.amazon_order_id and c.amazon_order_item_id=l.amazon_order_item_id and c.source_reference_type='amazon_mf_lot' and c.source_reference_id=l.mf_lot_id and c.quantity_consumed=l.quantity and c.unit_cogs=l.unit_cost and c.total_cogs=l.line_cost) as current_consumption_still_matches
+ exists(select 1 from public.amazon_sales_cogs_consumption c where c.amazon_order_id=l.amazon_order_id and c.amazon_order_item_id=l.amazon_order_item_id and c.source_reference_type='amazon_mf_lot' and c.source_reference_id=l.mf_lot_id::text and c.quantity_consumed=l.quantity and c.unit_cogs=l.unit_cost and c.total_cogs=l.line_cost) as current_consumption_still_matches
  from public.amazon_sale_acquisition_links l left join public.purchase_items p on p.item_id=l.source_item_id;
 revoke all on public.vw_amazon_sale_acquisition_links from public,anon,authenticated;
 grant select on public.vw_amazon_sale_acquisition_links to service_role;
@@ -121,7 +121,7 @@ begin
  foreach target_id in array p_ids loop
   select * into strict s from non_ebay_purchase_cogs_sources where non_ebay_purchase_cogs_source_id=target_id;
   capacity=case when s.received_by_prep_center_quantity is not null then greatest(s.received_by_prep_center_quantity,0) else greatest(coalesce(s.quantity,0)-coalesce(s.damaged_quantity,0),0) end;
-  select coalesce(sum(quantity_consumed),0),jsonb_agg(jsonb_build_object('order_id',amazon_order_id,'item_id',amazon_order_item_id,'quantity',quantity_consumed) order by amazon_order_id,amazon_order_item_id) into used,details from amazon_sales_cogs_consumption where source_reference_type='non_ebay_purchase_cogs_source' and source_reference_id=target_id;
+  select coalesce(sum(quantity_consumed),0),jsonb_agg(jsonb_build_object('order_id',amazon_order_id,'item_id',amazon_order_item_id,'quantity',quantity_consumed) order by amazon_order_id,amazon_order_item_id) into used,details from amazon_sales_cogs_consumption where source_reference_type='non_ebay_purchase_cogs_source' and source_reference_id=target_id::text;
   if used<=capacity then raise exception 'No excess consumption to isolate';end if;
   select * into prior from amazon_acquisition_lineage_reviews where source_type='non_ebay_purchase_cogs_source' and source_reference_id=target_id and reason_code='consumption_exceeds_documented_supply';
   if found then

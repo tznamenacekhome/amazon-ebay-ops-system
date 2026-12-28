@@ -24,7 +24,7 @@ class AcquisitionLinks(unittest.TestCase):
   create table amazon_merchant_inventory_lots(id uuid,source_item_id uuid,quantity integer,asin text,condition text,unit_cost numeric,allocation_id uuid,listing_condition_evidence jsonb,listed_at timestamptz);
   create table amazon_sales_orders(amazon_order_id text,purchase_date timestamptz,order_status text,fulfillment_channel text,marketplace_id text,is_replacement_order boolean);
   create table amazon_sales_order_items(amazon_order_id text,amazon_order_item_id text,condition_id text,seller_sku text,asin text,quantity_shipped integer);
-  create table amazon_sales_cogs_consumption(consumption_id uuid,amazon_order_id text,amazon_order_item_id text,source_reference_type text,source_reference_id uuid,seller_sku text,asin text,quantity_consumed integer,unit_cogs numeric,total_cogs numeric);
+  create table amazon_sales_cogs_consumption(consumption_id uuid,amazon_order_id text,amazon_order_item_id text,source_reference_type text,source_reference_id text,seller_sku text,asin text,quantity_consumed integer,unit_cogs numeric,total_cogs numeric);
   create table amazon_sales_profitability(amazon_order_id text,amazon_order_item_id text,cogs numeric);
   create table amazon_mf_shipment_events(id uuid,order_item_id uuid);
   create table amazon_mf_shipment_allocations(event_id uuid,lot_id uuid,quantity integer);
