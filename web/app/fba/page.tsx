@@ -554,6 +554,7 @@ export default function FbaPage() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">List on Amazon</h1>
+          <a className="text-sm underline" href="/fba/reported-valuation">Provider-reported FBA remaining valuation</a>
           <p className="text-sm text-slate-600">
             Prepare InventoryLab listing batches for FBA or merchant fulfillment
           </p>
