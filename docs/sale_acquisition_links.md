@@ -204,6 +204,7 @@ recognized/export/lot money and supplier, ordinary US fulfillment identity,
 complete retained gross demand, unique chronological FIFO selection, exact
 per-lot closing, prior-claim consistency, current source capacity and held/MF
 stock checks. Earlier unknown supply, pre-2024 lots, same-purchase-day ordering,
+same-sale-day allocations crossing lot boundaries, non-listing Edited origins,
 invalid quantities, orphan demand or unexplained closing fail closed. Existing
 source-matched lots stay on their established path. Original source condition
 remains unknown unless separately proven; no canonical purchase ID is invented.

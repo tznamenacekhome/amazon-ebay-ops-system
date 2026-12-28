@@ -1,3 +1,59 @@
+-- Complete retained gross FIFO validation; no database or inventory writes.
+create or replace function public.mbop_validate_retained_fifo(p_sku text,p_asin text,p_demand_set_sha256 text) returns jsonb language plpgsql security invoker set search_path=public as $$
+declare state jsonb;results jsonb;allocations jsonb;entry jsonb;event record;claim record;idx integer;balance integer;needed integer;take integer;allocation_key text;
+begin
+ if p_sku is null or p_asin is null or not exists(select 1 from amazon_acquisition_demand_sets where demand_set_sha256=p_demand_set_sha256) then raise exception 'Known bounded source identity required';end if;
+  if exists(select 1 from amazon_reported_acquisition_lots x where x.seller_sku=p_sku and x.asin=p_asin and lower(coalesce(x.raw_source->>'Origin','')) not like 'listed on %') then raise exception 'Explicit historical listing origin required';end if;
+  -- Complete retained purchase-date FIFO; no invented prior-year stock or return credits.
+  if exists(select 1 from amazon_reported_acquisition_lots x where x.seller_sku=p_sku and x.asin=p_asin and (x.purchase_date is null or x.listed_date is null or x.purchase_date<'2024-01-01' or x.listed_date<'2024-01-01' or x.unit_cost is null or x.unit_cost<=0 or x.initial_quantity<=0 or x.remaining_quantity<0 or x.remaining_quantity>x.initial_quantity))
+   or exists(select 1 from amazon_reported_acquisition_lots x where x.seller_sku=p_sku and x.asin=p_asin group by x.purchase_date having count(*)>1) then raise exception 'FIFO history incomplete or same-day source ordering ambiguous';end if;
+  if exists(select 1 from amazon_acquisition_demand_sets x where x.demand_set_sha256=p_demand_set_sha256 and x.signature_count<>(select count(*) from amazon_acquisition_reported_demands y where y.demand_set_sha256=x.demand_set_sha256)) or exists(select 1 from amazon_acquisition_lot_reports x where x.source_row_count<>(select count(*) from amazon_reported_acquisition_lots y where y.report_sha256=x.report_sha256)) then raise exception 'Incomplete source evidence import';end if;
+  if exists(select 1 from amazon_sales_cogs_consumption x left join vw_mbop_acquisition_source_fingerprints f on f.source_kind=x.source_reference_type and f.source_id::text=x.source_reference_id where x.seller_sku=p_sku and x.asin=p_asin and x.source_reference_type in ('purchase_item','non_ebay_purchase_cogs_source') and (f.source_id is null or (select count(*) from amazon_reported_acquisition_lots z where (z.asin,z.purchase_date,z.unit_cost,z.supplier_norm,z.initial_quantity::numeric)=(f.asin,f.purchase_date,f.unit_cost,f.supplier_norm,f.source_quantity))<>1 or not exists(select 1 from amazon_reported_acquisition_lots z where (z.asin,z.purchase_date,z.unit_cost,z.supplier_norm,z.initial_quantity::numeric)=(f.asin,f.purchase_date,f.unit_cost,f.supplier_norm,f.source_quantity) and z.seller_sku=p_sku))) then raise exception 'Prior actual source lacks unique SKU bridge';end if;
+  select jsonb_agg(to_jsonb(x)||jsonb_build_object('balance',x.initial_quantity) order by x.purchase_date,x.listed_date,x.source_row) into state from amazon_reported_acquisition_lots x where x.seller_sku=p_sku and x.asin=p_asin;
+  results='{}'::jsonb;
+  for event in
+   with canonical as(
+    select z.amazon_order_id,least((b.purchase_date at time zone 'America/Los_Angeles')::date,(select min(zx.sale_day) from amazon_acquisition_reported_demands zx where zx.demand_set_sha256=p_demand_set_sha256 and zx.amazon_order_id=z.amazon_order_id and zx.seller_sku=p_sku and zx.asin=p_asin and zx.quantity>0)) sale_date,sum(z.quantity_shipped)::integer q,count(*) lines
+    from amazon_sales_order_items z join amazon_sales_orders b using(amazon_order_id) where z.seller_sku=p_sku and z.asin=p_asin and z.quantity_shipped>0 and upper(b.fulfillment_channel) in ('AFN','AMAZON') group by 1,2
+   ),reported as(select order_id amazon_order_id,least(source_order_date::date,(select min(zx.sale_day) from amazon_acquisition_reported_demands zx where zx.demand_set_sha256=p_demand_set_sha256 and zx.amazon_order_id=h.order_id and zx.seller_sku=p_sku and zx.asin=p_asin and zx.quantity>0)) sale_date,sum(quantity)::integer q,count(*) lines from vw_inventorylab_reported_sales h where seller_sku=p_sku and asin=p_asin and upper(channel) in ('FBA','AFN','AMAZON') group by 1,2)
+   select * from canonical union all select * from reported order by sale_date,amazon_order_id
+  loop
+   -- Every observing file must provide the same complete positive shipped quantity.
+   if not exists(select 1 from amazon_acquisition_reported_demands z where z.demand_set_sha256=p_demand_set_sha256 and z.amazon_order_id=event.amazon_order_id and z.seller_sku=p_sku and z.asin=p_asin and z.quantity>0)
+    or exists(select 1 from amazon_acquisition_reported_demands z cross join lateral jsonb_array_elements(z.source_refs) ref where z.demand_set_sha256=p_demand_set_sha256 and z.amazon_order_id=event.amazon_order_id and z.seller_sku=p_sku and z.asin=p_asin and z.quantity>0 group by ref->>'report_sha256' having sum(z.quantity)<>event.q) then raise exception 'FIFO quantity control missing/conflicting';end if;
+   needed=event.q;allocations='{}'::jsonb;
+   for idx in 0..jsonb_array_length(state)-1 loop
+    entry=state->idx;balance=(entry->>'balance')::integer;
+    if balance>0 and (entry->>'purchase_date')::date<event.sale_date and (entry->>'listed_date')::date<event.sale_date and ((entry->>'archived_date') is null or event.sale_date<(entry->>'archived_date')::date) then
+     take=least(balance,needed);allocation_key=(entry->>'report_sha256')||':'||(entry->>'source_row');allocations=jsonb_set(allocations,array[allocation_key],to_jsonb(coalesce((allocations->>allocation_key)::integer,0)+take),true);state=jsonb_set(state,array[idx::text,'balance'],to_jsonb(balance-take));needed=needed-take;
+
+     exit when needed=0;
+    end if;
+   end loop;
+   if needed<>0 then raise exception 'FIFO presale supply shortage';end if;
+   for claim in
+    with actual as(
+     select x.amazon_order_item_id,z.report_sha256,z.source_row,sum(x.quantity_consumed)::integer q from amazon_sales_cogs_consumption x join vw_mbop_acquisition_source_fingerprints f on f.source_kind=x.source_reference_type and f.source_id::text=x.source_reference_id join amazon_reported_acquisition_lots z on (z.asin,z.purchase_date,z.unit_cost,z.supplier_norm,z.initial_quantity::numeric)=(f.asin,f.purchase_date,f.unit_cost,f.supplier_norm,f.source_quantity) where x.amazon_order_id=event.amazon_order_id and x.seller_sku=p_sku and x.asin=p_asin and z.seller_sku=p_sku group by 1,2,3
+    ), proofs as(
+     select * from actual union all select x.amazon_order_item_id,x.report_sha256,x.source_row,x.quantity from amazon_fba_purchase_lot_links x join amazon_reported_acquisition_lots z using(report_sha256,source_row) where x.amazon_order_id=event.amazon_order_id and z.seller_sku=p_sku and z.asin=p_asin
+     union all select x.amazon_order_item_id,x.report_sha256,x.source_row,x.quantity from vw_amazon_reported_sale_lot_links x where x.amazon_order_id=event.amazon_order_id and x.seller_sku=p_sku and x.asin=p_asin
+    ),dedup as(select amazon_order_item_id,report_sha256,source_row,max(q) q from proofs group by 1,2,3)
+    select report_sha256,source_row,sum(q)::integer q from dedup group by 1,2
+   loop
+    if claim.q>coalesce((allocations->>(claim.report_sha256||':'||claim.source_row::text))::integer,0) then raise exception 'Prior actual/verified allocation disagrees with FIFO';end if;
+   end loop;
+   results=jsonb_set(results,array[event.amazon_order_id],jsonb_build_object('quantity',event.q,'lines',event.lines,'sale_date',event.sale_date,'allocations',allocations),true);
+  end loop;
+  if exists(select 1 from jsonb_array_elements(state) z where (z->>'balance')::integer<>(z->>'remaining_quantity')::integer) then raise exception 'FIFO closing/return/movement evidence incomplete';end if;
+  -- Orphan positive exported demand cannot disappear from source capacity.
+  if exists(select 1 from amazon_acquisition_reported_demands z where z.demand_set_sha256=p_demand_set_sha256 and z.seller_sku=p_sku and z.asin=p_asin and z.quantity>0 and not exists(select 1 from amazon_sales_order_items zi join amazon_sales_orders zo using(amazon_order_id) where zi.amazon_order_id=z.amazon_order_id and zi.seller_sku=p_sku and zi.asin=p_asin and zi.quantity_shipped>0 and upper(zo.fulfillment_channel) in ('AFN','AMAZON')) and not exists(select 1 from vw_inventorylab_reported_sales h where h.order_id=z.amazon_order_id and h.seller_sku=p_sku and h.asin=p_asin and upper(h.channel) in ('FBA','AFN','AMAZON'))) then raise exception 'Unresolved exported gross demand';end if;
+
+ if exists(select 1 from jsonb_each(results) e cross join lateral jsonb_object_keys(e.value->'allocations') lk group by e.value->>'sale_date' having count(distinct e.key)>1 and count(distinct lk)>1) then raise exception 'Same-sale-day multi-lot ordering needs exact evidence';end if;
+ return jsonb_build_object('orders',results,'quantity_closed',true);
+end $$;
+revoke all on function public.mbop_validate_retained_fifo(text,text,text) from public,anon,authenticated;grant execute on function public.mbop_validate_retained_fifo(text,text,text) to service_role;
+
+
 -- Metadata-only provider lot evidence; existing amounts, sources and stock remain unchanged.
 create function public.mbop_link_closed_fifo_sale_lots(p_pairs jsonb,p_apply boolean default false) returns jsonb language plpgsql security invoker set search_path=public as $$
 declare p jsonb;d amazon_acquisition_reported_demands;l amazon_reported_acquisition_lots;i amazon_sales_order_items;o amazon_sales_orders;prior amazon_reported_sale_lot_links;

@@ -27,6 +27,8 @@ class ClosedFifoLinks(unittest.TestCase):
   self.reject('update amazon_sales_profitability set cogs=12.35');self.reject("update amazon_sales_orders set marketplace_id='OTHER'");self.reject("update amazon_reported_acquisition_lots set supplier_norm='other'");self.reject("update amazon_sales_cogs_consumption set source_reference_id=gen_random_uuid()::text")
  def test_owned_stock_capacity_and_duplicate_actual_claim_are_protected(self):
   self.reject(f"insert into amazon_inventory_cogs_layers values(true,1,'purchase_item',{lit(self.item)},null)");self.reject(f"insert into amazon_sales_cogs_consumption values(gen_random_uuid(),'OTHER','OTHERITEM','purchase_item',{lit(self.item)},'SKU','ASIN',1,12.34,12.34,'mbop_fifo')")
+ def test_edited_origin_is_not_listing_proof(self):
+  self.reject("update amazon_reported_acquisition_lots set raw_source=jsonb_set(raw_source,'{Origin}',to_jsonb('Edited on 01/02/2025'::text))")
  def test_quantity_or_replacement_not_relaxed(self):
   self.reject('update amazon_sales_order_items set quantity_shipped=2');self.reject('update amazon_sales_orders set is_replacement_order=true')
 if __name__=='__main__':unittest.main()
