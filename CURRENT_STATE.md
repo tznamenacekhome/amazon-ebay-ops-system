@@ -1,5 +1,16 @@
 # CURRENT_STATE.md
 
+## Cost-first Amazon reconciliation (2026-12-28)
+
+Supported sale COGS and owned-inventory cost coverage are primary; physical
+purchase lineage remains separately labeled. The current assessment distinguishes
+positive recorded amounts, provider-reported values, documented genuine zero,
+return/currency reviews and missing costs. Receiving/prep and non-Amazon stock are
+kept separate from FBA/MF balances. Historical endpoints and expiring ledger gaps
+remain explicit; original source values are preserved. No accounting method or
+stock balance changed. See [cost coverage and reconciliation](docs/amazon_cost_coverage.md).
+
+
 ## Historical sale identity and valuation-proxy review (2026-12-28)
 
 Exact identity is reviewed independently of cost differences. A narrowly guarded
