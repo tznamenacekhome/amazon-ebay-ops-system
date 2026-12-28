@@ -1,5 +1,13 @@
 # CURRENT_STATE.md
 
+## Sales acquisition-lineage audit (2026-12-27)
+
+Positive cost, exact purchase identity, acquisition condition and source-unit
+ownership are audited separately. Sold/refunded/returned, replacement, MCF and
+provider-reported history remain distinct. The natural inventory refresh was
+used without duplication; later movement gaps were not inferred. Private
+baseline and priorities stay local. See [phased audit workflow](docs/sales_acquisition_lineage_audit.md).
+
 ## Exact unsold FBA cost recovery (2026-12-27)
 
 A bounded cost-only recovery records exact existing purchase/shipment receipt

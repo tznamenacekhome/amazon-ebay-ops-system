@@ -1,0 +1,11 @@
+# Sales-to-acquisition lineage audit
+
+Cost coverage and purchase-link completeness are separate measures. Canonical order/items, immutable shipment allocations, acquisition sources, reported historical sales and provider cost evidence retain separate provenance. A sale cost or legacy valuation is not a purchase record. ASIN FIFO references remain candidates until exact SKU/channel/condition, pre-sale acquisition/receipt chronology, source supply and every other consumed/owned unit are reconciled.
+
+Track exact purchase identity chains with unresolved acquisition condition separately from fully condition-checked links. Do not erase a real identity link because condition is incomplete or present it as fully reconciled. Unknown condition is not inferred from titles, current offers or listing-wide observations. Reported historical sales exclude every canonical order; do not fabricate item identities or canonical timestamps.
+
+Gross sold units, refunded sales, physical returns, provider refund quantities, replacements and ambiguous MCF fulfillments remain distinct. Refund quantity does not automatically reverse stock or cost. Preserve existing financial amounts and stock while auditing links. Source quantity excess, post-sale acquisitions, missing SKU aliases and incomplete ownership proof fail closed. Genuine zero requires explicit evidence.
+
+Phases: verify freshest normal inventory receipt without duplicate refresh; independently reconcile year/channel sold cohorts; prioritize immutable links and conflicts; reconstruct existing source chronology/ownership; request archives only where reviewed evidence lacks proof. Source-history presence is not unused quantity. Any new link requires a private manifest, quantity/chronology guards, rollback preview, idempotent replay and independent post-state verification. Never change recognized financial amounts simply to populate a link.
+
+Private baseline, summaries, priorities and source receipts stay in Downloads/tmp. No private financial/source rows belong in Git. This audit does not certify business/tax reporting completeness; currency, refunds and acquisition lineage remain independent requirements. Documentation-only work needs no runtime deployment.
