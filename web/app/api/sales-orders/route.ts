@@ -4,7 +4,7 @@ import { createServerSupabaseClient } from "../_server";
 const supabase = createServerSupabaseClient();
 
 const LOW_ROI_THRESHOLD = 0.4;
-const SALES_DATA_START_DATE = "2025-01-01";
+const SALES_DATA_START_DATE = "2024-01-01";
 const FULFILLED_ORDER_STATUSES = ["PartiallyShipped", "Shipped", "InvoiceUnconfirmed"];
 const NOT_YET_FULFILLED_ORDER_STATUSES = ["Pending", "PendingAvailability", "Unshipped"];
 
