@@ -193,3 +193,24 @@ entry point. Retained-cohort acceptance, production rollback preview, independen
 before/after evidence and no-op replay are required before claiming recovery.
 Private manifests and financial receipts remain outside Git. No provider job,
 web image or scheduler release is needed for this database-only correction.
+
+
+## Complete retained FIFO provider-only links
+
+Migration `20261228161000_mbop_closed_fifo_reported_sale_links.sql` adds a
+separate metadata-only path for a bounded single-unit canonical FBA sale whose
+price has multiple feasible provider lots. It requires exact unchanged
+recognized/export/lot money and supplier, ordinary US fulfillment identity,
+complete retained gross demand, unique chronological FIFO selection, exact
+per-lot closing, prior-claim consistency, current source capacity and held/MF
+stock checks. Earlier unknown supply, pre-2024 lots, same-purchase-day ordering,
+invalid quantities, orphan demand or unexplained closing fail closed. Existing
+source-matched lots stay on their established path. Original source condition
+remains unknown unless separately proven; no canonical purchase ID is invented.
+
+This function inserts only provider evidence in the existing active link view.
+It changes no consumption, recognized cost, financial projection, source or
+physical quantity. Preview, rollback, apply, replay and independent unchanged-fact
+verification are required. Run `python tests/test_closed_fifo_sale_lot_links_postgres.py`
+for disposable PostgreSQL regressions. This is accounting-lot provenance, not a
+certified supplier payment, pre-sale physical receipt or tax-completeness claim.
