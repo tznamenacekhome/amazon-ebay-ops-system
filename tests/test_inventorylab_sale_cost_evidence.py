@@ -44,4 +44,16 @@ class EvidenceTests(unittest.TestCase):
   e["row"]["Buy Cost"]="(30.00)"
   with self.assertRaises(ValueError):match_exact_group(self.order,[self.item,second],[self.export,e])
   with self.assertRaises(ValueError):match_exact_group(self.order,[self.item,second],[self.export,self.export])
+ def test_reviewed_leading_zero_quote_wrapper_preserves_source(self):
+  self.item['seller_sku']='0SKU';self.row['MSKU']='"0SKU"';before=copy.deepcopy(self.row)
+  with self.assertRaises(ValueError):match_exact_group(self.order,[self.item],[self.export])
+  self.assertEqual(len(match_exact_group(self.order,[self.item],[self.export],reviewed_leading_zero_wrapper=True)),1)
+  self.assertEqual(self.row,before)
+  with self.assertRaises(ValueError):match_exact_group(self.order,[self.item],[self.export],reviewed_leading_zero_wrapper=True,quoted_variant_exists=True)
+ def test_quote_wrapper_not_arbitrary_identity_normalization(self):
+  for canonical,source in [('sku','"sku"'),('0SKU','""0SKU""'),('0SKU','"0sku"'),('0SKU',' "0SKU"'),('0SKU','"0SKU" '),('0S"KU','"0S"KU"')]:
+   self.item['seller_sku']=canonical;self.row['MSKU']=source
+   with self.assertRaises(ValueError):match_exact_group(self.order,[self.item],[self.export],reviewed_leading_zero_wrapper=True)
+ def test_literal_quoted_canonical_identity_not_stripped(self):
+  self.item['seller_sku']='"sku"';self.row['MSKU']='"sku"';self.assertEqual(len(match_exact_group(self.order,[self.item],[self.export])),1)
 if __name__=="__main__":unittest.main()

@@ -40,7 +40,17 @@ def line_cost(row):
         raise ValueError("Positive documented cost required")
     return value
 
-def match_exact_group(order, items, exports, *, positive_item_ids=()):
+def reviewed_export_sku(source, canonical, *, reviewed_leading_zero_wrapper=False, quoted_variant_exists=False):
+    """Accept only a specifically reviewed leading-zero export quote wrapper."""
+    if source == canonical:
+        return canonical
+    if (reviewed_leading_zero_wrapper and not quoted_variant_exists
+            and canonical.startswith("0") and '"' not in canonical
+            and source == '"' + canonical + '"'):
+        return canonical
+    raise ValueError("Exact MSKU conflict or unreviewed wrapper")
+
+def match_exact_group(order, items, exports, *, positive_item_ids=(), reviewed_leading_zero_wrapper=False, quoted_variant_exists=False):
     """Match complete order/SKU groups; zero canceled siblings never consume cost."""
     if order.get("is_replacement_order"):
         raise ValueError("Replacement order")
@@ -68,7 +78,8 @@ def match_exact_group(order, items, exports, *, positive_item_ids=()):
         raise ValueError("Duplicate source record")
     for e in exports:
         r = e["row"]
-        if (r["Order ID"],r["MSKU"],r["ASIN"]) != key or e["channel"] != channel:
+        export_sku = reviewed_export_sku(r["MSKU"], first["seller_sku"], reviewed_leading_zero_wrapper=reviewed_leading_zero_wrapper, quoted_variant_exists=quoted_variant_exists)
+        if (r["Order ID"],export_sku,r["ASIN"]) != key or e["channel"] != channel:
             raise ValueError("Exact export identity/channel conflict")
         if int(r["Quantity Shipped"]) <= 0:
             raise ValueError("Nonpositive export quantity")

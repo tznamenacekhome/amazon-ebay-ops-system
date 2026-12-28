@@ -50,3 +50,22 @@ Execute only the reviewed manifest through guarded atomic SQL, with a rolled-bac
 production preview followed by apply and replay. Recheck current raw identities,
 all group members, positive costs, source row uniqueness and original financial
 values. The helper itself does not deploy a worker or consume inventory.
+
+## Reviewed leading-zero quote wrappers
+
+The read-only matcher can accept exactly one additional surrounding quote pair
+only after export-specific review proves a leading-zero representation artifact.
+It is disabled by default. Require an exact canonical SKU beginning with zero,
+no internal quotes, no retained quoted canonical SKU variant, complete unique
+order/item/ASIN/channel/quantity controls, and independent inventory/raw order
+SKU evidence. Inspect the raw CSV separately from CSV parser output: escaped
+literal quote characters must be explicitly reviewed, not silently discarded.
+The canonical SKU and complete original export row remain unchanged. Case changes,
+whitespace, nested quotes, arbitrary quoted names and conflicting quoted variants
+fail closed. Tests also preserve legitimate quoted canonical SKU identities.
+
+Non-Amazon fulfillment rows are not automatically evidence of a commercial sale.
+Legacy report quantities, placeholder item identifiers or raw unshipped item
+statuses need independent fulfillment and external-order proof before changing
+sale metrics or posting cost. Foreign-marketplace records require the correct
+marketplace/currency source; a US cost export is not a cross-marketplace fallback.
