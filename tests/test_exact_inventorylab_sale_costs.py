@@ -38,6 +38,9 @@ class ExactImport(MFCogsPostgres):
   self.sql("delete from amazon_sales_profitability;update amazon_sales_orders set sales_channel='Non-Amazon' where amazon_order_id='order'")
   self.sql("insert into amazon_sales_profitability(amazon_order_id,amazon_order_item_id,seller_sku,asin,quantity) values('order','item','MF-SKU','ASIN',2)",ok=False)
   self.sql("update amazon_sales_orders set marketplace_id='US',sales_channel=null where amazon_order_id='order'")
+ def test_missing_fee_flag_not_overridden_by_numeric_placeholders(self):
+  self.sql("insert into amazon_sales_profitability(amazon_order_id,amazon_order_item_id,seller_sku,asin,quantity,sale_price,amazon_fees_excluding_fulfillment,fulfillment_cost,data_status) values('order','item','MF-SKU','ASIN',2,60,0,0,'missing_fees')")
+  self.assertEqual(self.sql('select cogs,data_status,net_profit is null from amazon_sales_profitability'),'20.50|missing_fees|t')
  def test_positive_fifo_preserved(self):
   self.sql("insert into amazon_sales_profitability(amazon_order_id,amazon_order_item_id,seller_sku,asin,quantity,cogs,cogs_source) values('order','item','MF-SKU','ASIN',2,25,'mbop_fifo')")
   self.assertEqual(self.sql('select cogs from amazon_sales_profitability'),'25.00')

@@ -15,7 +15,7 @@ begin
  -- Preserve deliberate manual or exact operational FIFO assignments.
  if new.cogs>0 and new.cogs_source in ('manual','mbop_fifo') then return new;end if;
  new.cogs:=evidence.line_cost;new.cogs_source:='inventorylab_legacy';
- if new.data_status not in ('refunded','cancelled','replacement') then
+ if new.data_status not in ('refunded','cancelled','replacement','missing_fees','missing_fulfillment_cost') then
   new.data_status:=case when new.sale_price is null or new.amazon_fees_excluding_fulfillment is null then 'missing_fees'
    when new.fulfillment_cost is null then 'missing_fulfillment_cost' else 'complete' end;
  end if;
