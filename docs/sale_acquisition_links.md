@@ -145,3 +145,51 @@ IDs and dates. A documented later purchase cannot supply an earlier sale; such
 separate acquisition cycles must not be collapsed into one supplier-unit pool.
 Unknown original condition, documented opening, provider-only history, physical
 returns and fully corroborated purchase records remain distinct evidence classes.
+
+
+## Exact sale identity and historical valuation-proxy correction
+
+Sale identity is order ID, reviewed exact MSKU, ASIN and shipped quantity.
+Price is a separate comparison, never part of that identity key. Distinct
+quantity siblings require the complete canonical/export quantity multiset;
+repeated identical quantities stay ambiguous. One-cent differences remain
+visible and are not automatically treated as rounding.
+
+The legacy profitability fallback can use a later opening valuation, or an
+active-inventory backfill under the same legacy label. Neither proves the
+acquisition cost of an earlier sale. A competing purchase allocation is also
+not automatically wrong: the historical purchase FIFO utility pooled by ASIN,
+so a genuine purchase price and an exact provider sale can refer to different
+lots. Preserve both amounts and review capacity and chronology separately.
+
+Migration `20261228160000_mbop_proven_legacy_proxy_cost_recovery.sql` provides a
+bounded, explicit exception for an exact **pre-snapshot opening-valuation proxy**.
+It never replaces a manual or existing purchase-linked cost. It requires a real
+unmodified New purchase record, original cost-log order reference, quantity,
+unit and total cost, supplier and date; one globally unique source/lot fingerprint;
+an exact USD US FBA sale/export; complete retained gross purchase-date FIFO and
+per-lot closing quantities; all prior actual and verified allocations consistent;
+and whole-source capacity including remaining stock and MF claims. Missing,
+zero, pre-2024, same-day-ordered, returned or otherwise unexplained lot movements
+fail closed. This is documented acquisition-lot accounting evidence, not an
+assertion of a supplier payment receipt, serial identity or physical receipt.
+
+Preview does not write. Apply records immutable before-profitability and
+before-consumption evidence, replaces the same consumption quantity with the
+proven purchase reference/cost, and corrects COGS. Only already-complete financial
+projections have net profit and ROI recomputed from unchanged revenue and fees;
+incomplete/refunded projections retain their prior values. Sources, stock,
+orders, quantities, revenue, fees and refund facts are unchanged. Source-whole
+batches and expected-old-cost guards prevent partial or stale application.
+Replay verifies the corrected state and remains a no-op even if the normal
+profitability pipeline regenerates consumption UUIDs. Normal profitability
+recalculation preserves the corrected `mbop_fifo` source. This workflow is not
+a tax-completeness certification and does not resolve other competing costs.
+
+Checks: `python -m unittest tests.test_sale_cost_identity_review` and
+`python tests/test_proven_proxy_cost_recovery_postgres.py`. The latter uses a
+disposable PostgreSQL database and also tests the real profitability calculation
+entry point. Retained-cohort acceptance, production rollback preview, independent
+before/after evidence and no-op replay are required before claiming recovery.
+Private manifests and financial receipts remain outside Git. No provider job,
+web image or scheduler release is needed for this database-only correction.

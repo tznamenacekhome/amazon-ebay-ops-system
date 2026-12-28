@@ -1,5 +1,14 @@
 # CURRENT_STATE.md
 
+## Historical sale identity and valuation-proxy review (2026-12-28)
+
+Exact identity is reviewed independently of cost differences. A narrowly guarded
+pre-snapshot legacy valuation-proxy correction requires original acquisition-log
+money and quantity, exact provider sale/lot evidence, complete retained FIFO,
+whole-source closure and consistency with all existing allocations. Manual and
+already purchase-linked costs remain protected. Private receipts stay local;
+see [guards and checks](docs/sale_acquisition_links.md).
+
 ## FBA acquisition-lot evidence workflow (2026-12-27)
 
 The additive workflow corroborates existing accounting purchase references
