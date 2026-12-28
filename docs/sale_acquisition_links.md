@@ -49,3 +49,43 @@ stay outside Git. Production requires the canonical migration ledger/dry-run,
 rollback preview, bounded apply, no-op replay and independent unchanged financial
 and physical-state comparison. No worker or web deployment is needed for this
 additive data-only evidence path.
+
+
+## Provider-reported dated acquisition lots
+
+`mbop_link_reported_sale_lots` keeps a separate evidence class for dated provider
+lots that lack a fully verified canonical purchase/receipt link. It can attach
+an existing canonical sale or a currently non-overlapping reported-only sale to
+a unique acquisition-lot row, without creating a canonical purchase, order item,
+consumption, physical movement or financial amount. Original purchase condition
+remains explicitly unknown; recorded sale condition is separate. This is not
+promoted to certified physical lineage, return disposition or tax completeness.
+
+The complete deduplicated all-year sales-demand set retains both input file
+hashes, physical source rows and within-file multiplicity. Overlapping export
+signatures count once only when identity, quantity, expense, supplier and dates
+agree. Conflicts/partial rows cannot be selected, but their eligible demand is
+still charged conservatively to every matching lot. The database derives this
+worst-case demand and rejects any pool exceeding initial less remaining units.
+The dated-lot tranche excludes acquisition/listing dates before 2024 because the
+retained lifetime sales history does not cover earlier consumption.
+
+Exact SKU/ASIN/supplier, pre-sale purchase/listing and pre-archive dates, positive
+line cost, unique eligible lot and complete source populations are mandatory.
+Matching actual purchase sources remain protected: global source consumption and
+owned stock must fit, MF use is excluded, and every recorded source consumption
+must have matching provider-demand evidence. A conflicting existing actual
+purchase reference is never reassigned. A future stronger canonical purchase link
+or canonical order backfill automatically takes precedence in the active evidence
+view; the original provider evidence remains retained, without double counting.
+
+Historical Amazon Orders reports sometimes retain `Amazon.com` and the exact
+SP-API Orders report source with a null marketplace ID. Those explicit retained
+US-channel facts can establish the reporting scope, without writing an invented
+marketplace ID or currency. Other null/foreign-channel cases remain blocked.
+Provider reporting dates and canonical Pacific purchase dates remain separate;
+chronology uses the earlier day. Gross shipped demand includes refunded sales;
+refund cash evidence never manufactures physical returned units.
+
+Synthetic PostgreSQL regressions: `python tests/test_reported_sale_lot_links_postgres.py`.
+Private source populations and actual-cohort acceptance files remain local.
