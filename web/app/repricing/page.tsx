@@ -96,11 +96,12 @@ type AdvisorRow = {
   inventory_age_days: number | null;
   amazon_age_bucket: AmazonAgeBucket | null;
   amazon_age_source: "Amazon Inventory Planning" | "InventoryLab/MBOP fallback" | "Missing";
-  inv_age_0_to_90_days: number;
-  inv_age_91_to_180_days: number;
-  inv_age_181_to_270_days: number;
-  inv_age_271_to_365_days: number;
-  inv_age_365_plus_days: number;
+  planning_age_data_status: "complete" | "partial" | "missing";
+  inv_age_0_to_90_days: number | null;
+  inv_age_91_to_180_days: number | null;
+  inv_age_181_to_270_days: number | null;
+  inv_age_271_to_365_days: number | null;
+  inv_age_365_plus_days: number | null;
   planning_snapshot_date: string | null;
   planning_recommended_action: string | null;
   planning_alert: string | null;
@@ -164,6 +165,7 @@ type AdvisorSummary = {
   aged_capital_over_90_days: number;
   aged_capital_over_180_days: number;
   rows_needing_data: number;
+  age_totals_incomplete_rows: number;
   unsellable_or_suppressed_rows: number;
   snoozed_rows: number;
   not_snoozed_rows: number;
@@ -385,6 +387,9 @@ export default function RepricingPage() {
         />
       </section>
 
+      {(data?.summary.age_totals_incomplete_rows ?? 0) > 0 && (
+        <p className="mb-3 text-sm text-amber-800">Age capital totals exclude {data?.summary.age_totals_incomplete_rows} rows with unknown age data.</p>
+      )}
       <section className="mb-4 rounded-md border border-slate-200 bg-white p-3 shadow-sm">
         <div className="grid gap-3 lg:grid-cols-[180px_180px_220px_160px_repeat(4,max-content)]">
           <label className="text-sm">
@@ -863,6 +868,7 @@ function Toggle({
 
 function inAgeBucket(row: AdvisorRow, bucket: (typeof AGE_BUCKETS)[number]) {
   if (bucket === "All") return true;
+  if (row.amazon_age_source === "Missing") return bucket === "Missing";
   if (bucket === "Missing") return !row.amazon_age_bucket && row.inventory_age_days === null;
   if (row.amazon_age_bucket) return row.amazon_age_bucket === bucket;
   const age = row.inventory_age_days;
@@ -900,12 +906,12 @@ function summarizeAdvisorRows(rows: AdvisorRow[]): AdvisorSummary {
     const capital = row.estimated_capital_tied_up ?? 0;
     const costBasis = row.cost_basis ?? 0;
     const aged90Units =
-      row.inv_age_91_to_180_days +
-      row.inv_age_181_to_270_days +
-      row.inv_age_271_to_365_days +
-      row.inv_age_365_plus_days;
+      (row.inv_age_91_to_180_days ?? 0) +
+      (row.inv_age_181_to_270_days ?? 0) +
+      (row.inv_age_271_to_365_days ?? 0) +
+      (row.inv_age_365_plus_days ?? 0);
     const aged180Units =
-      row.inv_age_181_to_270_days + row.inv_age_271_to_365_days + row.inv_age_365_plus_days;
+      (row.inv_age_181_to_270_days ?? 0) + (row.inv_age_271_to_365_days ?? 0) + (row.inv_age_365_plus_days ?? 0);
 
     totalCapital += capital;
     if (row.is_snoozed) {
@@ -918,7 +924,7 @@ function summarizeAdvisorRows(rows: AdvisorRow[]): AdvisorSummary {
     if (row.amazon_age_bucket) {
       agedCapital90 += costBasis * aged90Units;
       agedCapital180 += costBasis * aged180Units;
-    } else {
+    } else if (row.amazon_age_source === "InventoryLab/MBOP fallback") {
       if ((row.inventory_age_days ?? 0) >= 90) agedCapital90 += capital;
       if ((row.inventory_age_days ?? 0) >= 180) agedCapital180 += capital;
     }
@@ -936,6 +942,7 @@ function summarizeAdvisorRows(rows: AdvisorRow[]): AdvisorSummary {
     aged_capital_over_90_days: roundMoney(agedCapital90),
     aged_capital_over_180_days: roundMoney(agedCapital180),
     rows_needing_data: rowsNeedingData,
+    age_totals_incomplete_rows: rows.filter(row => row.amazon_age_source === "Missing").length,
     unsellable_or_suppressed_rows: unsellableOrSuppressedRows,
     snoozed_rows: snoozedRows,
     not_snoozed_rows: rows.length - snoozedRows,
@@ -956,6 +963,7 @@ function salesRankSignal(row: AdvisorRow) {
 }
 
 function ageDisplay(row: AdvisorRow) {
+  if (row.amazon_age_source === "Missing") return row.planning_age_data_status === "partial" ? "Partial age data" : "--";
   if (row.amazon_age_bucket) return row.amazon_age_bucket;
   if (row.inventory_age_days !== null) return `${row.inventory_age_days}d`;
   return "--";

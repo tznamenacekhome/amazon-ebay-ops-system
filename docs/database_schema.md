@@ -1,5 +1,12 @@
 # Database Schema Overview
 
+December 26 FBA age candidate: no schema migration is required. Existing
+nullable `amazon_inventory_planning_snapshots` age columns distinguish unknown
+from observed zero, and `raw_planning_json` preserves both US split values.
+The historical `inv_age_365_plus_days` name holds the verified US 366+ sum.
+The proposed saved-report repair is bounded DML, not a shared migration-ledger
+change. See [plan and approval status](fba_inventory_age_normalization_2026-12-26.md).
+
 December 24, 2026: migration `20261221213944_mbop_keep_problem_item_for_ebay.sql`
 adds `public.mbop_keep_problem_item_for_ebay(uuid,text)`, a service-role-only,
 security-invoker transaction for local return disposition. It atomically updates

@@ -1,5 +1,17 @@
 # CURRENT_STATE.md
 
+## FBA age normalization candidate (2026-12-26; not deployed)
+
+The saved December 25 planning report omits 55 oldest units across ten SKUs
+because the importer ignored US split age fields. A tested candidate maps
+complete US splits to the existing total, retains legacy marketplaces, and
+preserves missing/partial age evidence as null. The advisor/page distinguish
+unknown data from zero and preserve mixed-stock aged-unit summaries.
+The proposed bounded recovery also restores 956 all-blank report age records
+from false zeroes to null. No production change, report request or provider
+price/settings write was made. Commit/push was authorized December 27;
+deployment and backfill still await explicit approval. See [impact, tests and release plan](docs/fba_inventory_age_normalization_2026-12-26.md).
+
 ## Remaining workflow release (2026-12-24)
 
 FBA/MF exports now generate bounded, repeatable identifiers when no reusable

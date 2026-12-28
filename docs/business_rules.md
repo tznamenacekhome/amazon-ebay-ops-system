@@ -1,5 +1,15 @@
 # Business Rules
 
+## FBA planning age candidate (2026-12-26; release approval pending)
+
+Complete verified US 366-455/456+ split quantities supply the existing oldest
+age total once; never add them to an overlapping legacy total. Retain supported
+legacy-marketplace totals. Preserve raw source cells and treat missing/partial
+age data as unknown, never observed zero. Mixed fresh/old stock retains the
+existing oldest-positive age signal, while aged capital counts aged units
+only. Price formulas, Informed rules and provider settings are unchanged.
+See [implementation and saved-report recovery](fba_inventory_age_normalization_2026-12-26.md).
+
 ## December 24 export and return-disposition rules
 
 - Selected FBA/MF exports reuse compatible marketplace/method/condition SKUs

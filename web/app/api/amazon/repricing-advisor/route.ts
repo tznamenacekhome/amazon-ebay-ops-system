@@ -269,11 +269,12 @@ type AdvisorRow = {
   inventory_age_days: number | null;
   amazon_age_bucket: AmazonAgeBucket | null;
   amazon_age_source: "Amazon Inventory Planning" | "InventoryLab/MBOP fallback" | "Missing";
-  inv_age_0_to_90_days: number;
-  inv_age_91_to_180_days: number;
-  inv_age_181_to_270_days: number;
-  inv_age_271_to_365_days: number;
-  inv_age_365_plus_days: number;
+  planning_age_data_status: "complete" | "partial" | "missing";
+  inv_age_0_to_90_days: number | null;
+  inv_age_91_to_180_days: number | null;
+  inv_age_181_to_270_days: number | null;
+  inv_age_271_to_365_days: number | null;
+  inv_age_365_plus_days: number | null;
   planning_snapshot_date: string | null;
   planning_recommended_action: string | null;
   planning_alert: string | null;
@@ -713,9 +714,11 @@ function buildAdvisorRows(
         ? daysBetween(oldestKnownPurchaseDate, todayDateOnly())
         : null;
       const ageSignal = planningAgeSignal(planning);
+      const ageDataStatus = planningAgeStatus(planning);
+      const planningAgeIncomplete = Boolean(planning) && ageDataStatus !== "complete";
       const amazonAgeSource = ageSignal
         ? "Amazon Inventory Planning"
-        : inventoryAgeDays !== null
+        : !planningAgeIncomplete && inventoryAgeDays !== null
           ? "InventoryLab/MBOP fallback"
           : "Missing";
       const currentListPrice =
@@ -780,6 +783,7 @@ function buildAdvisorRows(
         informedSalesLast30: informedSales30,
         informedNote,
         amazonAgeBucket: ageSignal?.bucket ?? null,
+        planningAgeIncomplete,
         listingStatus,
         unsellableQuantity,
       });
@@ -850,11 +854,12 @@ function buildAdvisorRows(
         inventory_age_days: inventoryAgeDays,
         amazon_age_bucket: ageSignal?.bucket ?? null,
         amazon_age_source: amazonAgeSource,
-        inv_age_0_to_90_days: toNumber(planning?.inv_age_0_to_90_days, 0),
-        inv_age_91_to_180_days: toNumber(planning?.inv_age_91_to_180_days, 0),
-        inv_age_181_to_270_days: toNumber(planning?.inv_age_181_to_270_days, 0),
-        inv_age_271_to_365_days: toNumber(planning?.inv_age_271_to_365_days, 0),
-        inv_age_365_plus_days: toNumber(planning?.inv_age_365_plus_days, 0),
+        planning_age_data_status: ageDataStatus,
+        inv_age_0_to_90_days: toOptionalNumber(planning?.inv_age_0_to_90_days),
+        inv_age_91_to_180_days: toOptionalNumber(planning?.inv_age_91_to_180_days),
+        inv_age_181_to_270_days: toOptionalNumber(planning?.inv_age_181_to_270_days),
+        inv_age_271_to_365_days: toOptionalNumber(planning?.inv_age_271_to_365_days),
+        inv_age_365_plus_days: toOptionalNumber(planning?.inv_age_365_plus_days),
         planning_snapshot_date: dateOnly(planning?.snapshot_date) ?? dateOnly(planning?.captured_at),
         planning_recommended_action: cleanText(planning?.recommended_action),
         planning_alert: cleanText(planning?.alert),
@@ -938,6 +943,7 @@ function recommend(input: {
   informedSalesLast30: number | null;
   informedNote: string;
   amazonAgeBucket?: AmazonAgeBucket | null;
+  planningAgeIncomplete?: boolean;
   listingStatus: string | null;
   unsellableQuantity: number;
 }): {
@@ -978,6 +984,9 @@ function recommend(input: {
     };
   }
 
+  if (input.planningAgeIncomplete) {
+    return needsData("Amazon planning age data is missing or partial; unknown buckets cannot be treated as zero or fresh stock.");
+  }
   if (isYoungAmazonInventory(input.amazonAgeBucket, input.ageDays)) {
     return {
       tier: "Watch",
@@ -1651,19 +1660,19 @@ function summarizeRows(rows: AdvisorRow[]) {
     const capital = row.estimated_capital_tied_up ?? 0;
     const costBasis = row.cost_basis ?? 0;
     const aged90Units =
-      row.inv_age_91_to_180_days +
-      row.inv_age_181_to_270_days +
-      row.inv_age_271_to_365_days +
-      row.inv_age_365_plus_days;
+      (row.inv_age_91_to_180_days ?? 0) +
+      (row.inv_age_181_to_270_days ?? 0) +
+      (row.inv_age_271_to_365_days ?? 0) +
+      (row.inv_age_365_plus_days ?? 0);
     const aged180Units =
-      row.inv_age_181_to_270_days +
-      row.inv_age_271_to_365_days +
-      row.inv_age_365_plus_days;
+      (row.inv_age_181_to_270_days ?? 0) +
+      (row.inv_age_271_to_365_days ?? 0) +
+      (row.inv_age_365_plus_days ?? 0);
     totalCapital += capital;
     if (row.amazon_age_bucket) {
       agedCapital90 += costBasis * aged90Units;
       agedCapital180 += costBasis * aged180Units;
-    } else {
+    } else if (row.amazon_age_source === "InventoryLab/MBOP fallback") {
       if ((row.inventory_age_days ?? 0) >= 90) agedCapital90 += capital;
       if ((row.inventory_age_days ?? 0) >= 180) agedCapital180 += capital;
     }
@@ -1680,6 +1689,7 @@ function summarizeRows(rows: AdvisorRow[]) {
     aged_capital_over_90_days: roundMoney(agedCapital90),
     aged_capital_over_180_days: roundMoney(agedCapital180),
     rows_needing_data: rowsNeedingData,
+    age_totals_incomplete_rows: rows.filter(row => row.amazon_age_source === "Missing").length,
     unsellable_or_suppressed_rows: unsellableOrSuppressed,
     snoozed_rows: rows.filter((row) => row.is_snoozed).length,
     not_snoozed_rows: rows.filter((row) => !row.is_snoozed).length,
@@ -1704,8 +1714,17 @@ function summarizeRows(rows: AdvisorRow[]) {
   };
 }
 
+function planningAgeStatus(row?: InventoryPlanningRow): "complete" | "partial" | "missing" {
+  if (!row) return "missing";
+  const values = [row.inv_age_0_to_90_days, row.inv_age_91_to_180_days,
+    row.inv_age_181_to_270_days, row.inv_age_271_to_365_days, row.inv_age_365_plus_days];
+  const known = values.filter(value => value !== null && value !== undefined &&
+    Number.isSafeInteger(Number(value)) && Number(value) >= 0).length;
+  return known === values.length ? "complete" : known ? "partial" : "missing";
+}
+
 function planningAgeSignal(row?: InventoryPlanningRow) {
-  if (!row) return null;
+  if (!row || planningAgeStatus(row) !== "complete") return null;
 
   const buckets: Array<{ bucket: AmazonAgeBucket; units: number; sort: number }> = [
     { bucket: "365+", units: toNumber(row.inv_age_365_plus_days, 0), sort: 5 },

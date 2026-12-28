@@ -17,6 +17,7 @@ import logging
 import os
 import time
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from io import StringIO
 from typing import Any
 
@@ -30,6 +31,32 @@ LOGGER = logging.getLogger("amazon_inventory_planning_sync")
 BATCH_SIZE = 500
 REPORT_TYPE = "GET_FBA_INVENTORY_PLANNING_DATA"
 TERMINAL_STATUSES = {"DONE", "CANCELLED", "FATAL"}
+# Verified split representation for this change. Other marketplaces retain
+# their native legacy total; do not infer unsupported bucket semantics.
+US_MARKETPLACE_ID = "ATVPDKIKX0DER"
+
+
+def age_quantity(value: Any) -> int | None:
+    """Missing/invalid age evidence is unknown, never an observed zero."""
+    text = clean_text(value)
+    if not text:
+        return None
+    try:
+        number = Decimal(text.replace(",", ""))
+        if number.is_finite() and number >= 0 and number == number.to_integral_value():
+            return int(number)
+    except InvalidOperation:
+        pass
+    return None
+
+
+def oldest_age_quantity(row: dict[str, Any], marketplace_id: str) -> int | None:
+    """Prefer a complete US split; never add overlapping representations."""
+    first = age_quantity(get_value(row, "inv-age-366-to-455-days", "inv_age_366_to_455_days"))
+    second = age_quantity(get_value(row, "inv-age-456-plus-days", "inv_age_456_plus_days"))
+    if marketplace_id == US_MARKETPLACE_ID and first is not None and second is not None:
+        return first + second
+    return age_quantity(get_value(row, "inv-age-365-plus-days", "inv_age_365_plus_days"))
 
 
 def main() -> int:
@@ -266,21 +293,19 @@ def build_snapshot_row(
         "pending_removal_quantity": to_int(
             get_value(row, "pending-removal-quantity", "pending_removal_quantity")
         ),
-        "inv_age_0_to_90_days": to_int(
+        "inv_age_0_to_90_days": age_quantity(
             get_value(row, "inv-age-0-to-90-days", "inv_age_0_to_90_days")
         ),
-        "inv_age_91_to_180_days": to_int(
+        "inv_age_91_to_180_days": age_quantity(
             get_value(row, "inv-age-91-to-180-days", "inv_age_91_to_180_days")
         ),
-        "inv_age_181_to_270_days": to_int(
+        "inv_age_181_to_270_days": age_quantity(
             get_value(row, "inv-age-181-to-270-days", "inv_age_181_to_270_days")
         ),
-        "inv_age_271_to_365_days": to_int(
+        "inv_age_271_to_365_days": age_quantity(
             get_value(row, "inv-age-271-to-365-days", "inv_age_271_to_365_days")
         ),
-        "inv_age_365_plus_days": to_int(
-            get_value(row, "inv-age-365-plus-days", "inv_age_365_plus_days")
-        ),
+        "inv_age_365_plus_days": oldest_age_quantity(row, marketplace_id),
         "currency": clean_text(get_value(row, "currency")),
         "estimated_excess_quantity": to_int(
             get_value(row, "estimated-excess-quantity", "estimated_excess_quantity")
@@ -339,7 +364,10 @@ def print_summary(rows: list[dict[str, Any]]) -> None:
     print("--------------------------------")
     print(f"Rows prepared: {len(rows)}")
     print(f"Available units: {sum(to_int(row.get('available_quantity')) for row in rows)}")
-    print(f"91+ day units: {aged_91_plus}")
+    print(f"91+ day units (known buckets): {aged_91_plus}")
+    age_fields = ["inv_age_0_to_90_days", "inv_age_91_to_180_days",
+                  "inv_age_181_to_270_days", "inv_age_271_to_365_days", "inv_age_365_plus_days"]
+    print(f"Rows with incomplete age data: {sum(any(row.get(key) is None for key in age_fields) for row in rows)}")
 
 
 def get_value(row: dict[str, str], *names: str) -> str | None:
@@ -347,6 +375,8 @@ def get_value(row: dict[str, str], *names: str) -> str | None:
         normalized = normalize_header(name)
         if normalized in row:
             return row[normalized]
+        if name in row:
+            return row[name]
     return None
 
 
