@@ -16,7 +16,7 @@ try:
  create table fba_shipment_items(fba_shipment_item_id uuid primary key,item_id uuid,asin text,seller_sku text,fnsku text,included boolean,unit_cost numeric,received_quantity int,availability_last_checked_at timestamptz,quantity int);
  create table fba_shipment_source_items(source_type text,source_row_id uuid,included boolean,quantity int);
  create table amazon_inventory_cogs_layers(active boolean,seller_sku text,asin text,source_reference_type text,source_reference_id uuid);
- create table amazon_sales_cogs_consumption(source_reference_type text,source_reference_id uuid,quantity_consumed int);
+ create table amazon_sales_cogs_consumption(source_reference_type text,source_reference_id text,quantity_consumed int);
  create table amazon_merchant_inventory_lots(source_item_id uuid);
  """
  migration=(root/"supabase/migrations/20261228220600_mbop_qualified_fifo_valuation.sql").read_text()

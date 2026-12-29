@@ -34,8 +34,8 @@ begin
   select * into strict po from purchases where purchase_id=pi.purchase_id;
   select * into strict receipt from fba_shipment_items where fba_shipment_item_id=(l->>'receipt_item_id')::uuid;
   if pi.asin<>new.asin or pi.unit_cost is distinct from (l->>'unit_cost')::numeric or pi.unit_cost<=0 or receipt.item_id is distinct from sid or receipt.asin is distinct from new.asin or receipt.seller_sku is distinct from new.seller_sku or receipt.fnsku is distinct from new.fnsku or receipt.included is distinct from true or receipt.unit_cost is distinct from pi.unit_cost or coalesce(receipt.received_quantity,0)<(l->>'remaining_quantity')::integer or (l->>'remaining_quantity')::integer<=0 then raise exception 'Exact source and received quantity/cost required';end if;
-  select coalesce(sum(quantity_consumed),0) into used from amazon_sales_cogs_consumption where source_reference_type='purchase_item' and source_reference_id=sid;
-  if exists(select 1 from amazon_inventory_cogs_layers a where a.active and a.source_reference_type='purchase_item' and a.source_reference_id=sid) or used+(l->>'remaining_quantity')::integer>pi.quantity or exists(select 1 from amazon_merchant_inventory_lots m where m.source_item_id=sid) then raise exception 'Source capacity or cross-channel claim';end if;
+  select coalesce(sum(quantity_consumed),0) into used from amazon_sales_cogs_consumption where source_reference_type='purchase_item' and source_reference_id::text=sid::text;
+  if exists(select 1 from amazon_inventory_cogs_layers a where a.active and a.source_reference_type='purchase_item' and a.source_reference_id::text=sid::text) or used+(l->>'remaining_quantity')::integer>pi.quantity or exists(select 1 from amazon_merchant_inventory_lots m where m.source_item_id=sid) then raise exception 'Source capacity or cross-channel claim';end if;
   if exists(select 1 from amazon_qualified_fifo_valuations v cross join lateral jsonb_array_elements(v.source_layers) x where x->>'purchase_item_id'=sid::text) then raise exception 'Source already claimed by qualified evidence';end if;
   -- Canonical order_date is a DATE; receipt observation is not physical receipt time.
   if po.order_date is null or (l->>'purchase_date')::date is distinct from po.order_date::date or receipt.availability_last_checked_at is null or (l->>'receipt_observed_at')::timestamptz is distinct from receipt.availability_last_checked_at or receipt.availability_last_checked_at>new.snapshot_at or po.order_date::date>(receipt.availability_last_checked_at at time zone 'America/Los_Angeles')::date then raise exception 'Canonical purchase date / received observation mismatch';end if;
@@ -66,8 +66,8 @@ select v.*,
    or r.seller_sku is distinct from v.seller_sku or r.asin is distinct from v.asin or r.fnsku is distinct from v.fnsku
    or r.unit_cost is distinct from pi.unit_cost or r.received_quantity is null or r.received_quantity<(l->>'remaining_quantity')::integer
    or r.availability_last_checked_at is null or r.availability_last_checked_at<(l->>'receipt_observed_at')::timestamptz
-   or pi.quantity < (l->>'remaining_quantity')::integer + coalesce((select sum(c.quantity_consumed) from amazon_sales_cogs_consumption c where c.source_reference_type='purchase_item' and c.source_reference_id=pi.item_id),0)
-   or exists(select 1 from amazon_inventory_cogs_layers a where a.active and a.source_reference_type='purchase_item' and a.source_reference_id=pi.item_id)
+   or pi.quantity < (l->>'remaining_quantity')::integer + coalesce((select sum(c.quantity_consumed) from amazon_sales_cogs_consumption c where c.source_reference_type='purchase_item' and c.source_reference_id::text=pi.item_id::text),0)
+   or exists(select 1 from amazon_inventory_cogs_layers a where a.active and a.source_reference_type='purchase_item' and a.source_reference_id::text=pi.item_id::text)
    or exists(select 1 from amazon_merchant_inventory_lots m where m.source_item_id=pi.item_id)
    or exists(select 1 from fba_shipment_items o where o.item_id=pi.item_id and o.included and o.quantity>0 and o.fba_shipment_item_id<>r.fba_shipment_item_id)
    or exists(select 1 from fba_shipment_source_items o where o.source_type='purchase_item' and o.source_row_id=pi.item_id and o.included and o.quantity>0)
