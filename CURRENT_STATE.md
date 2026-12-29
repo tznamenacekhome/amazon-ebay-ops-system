@@ -1,5 +1,11 @@
 # CURRENT_STATE.md
 
+A further exact unsold FBA subset retains distinct purchase costs after netting
+shipment-specific receipt corrections. Zero-net sources remain excluded evidence;
+physical/source/consumption records and canonical cost basis remain unchanged.
+See `docs/exact_unsold_fba_cost_recovery.md`.
+
+
 Closed two-unit recovery pools now preserve original expenses/statuses and
 resolve only exact documented zero incremental resale costs, without inventing
 serial assignments or changing stock. Immutable source/receipt evidence and

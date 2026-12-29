@@ -17,3 +17,21 @@ The supplied ledger ends before the latest inventory snapshot. Rows identical in
 Web281 serves source `8b097fb76eab`, pinned to image `sha256:4050f9168dbc4172a4cf0ded598ae34f835ecd8c87da9c81f7ee104eb25a46d4`. ECS reported PRIMARY/COMPLETED with one running task and zero pending; ALB reported the new target healthy. Structural comparison with web280 allowed only image and the two build-SHA fields; scheduler/manual group pins, IAM, secrets and resource configuration were preserved. Temporary registry authentication was removed. No schema migration, scheduler deployment, provider report or job invocation was needed.
 
 Both bounded data batches passed disposable PostgreSQL acceptance, production rollback previews, guarded apply, no-op replay and independent post-state checks. All prior financial amounts, quantities and source references were preserved. Source purchases/conditions and MF balance were independently unchanged. Generic display tests and the Next.js build passed. The actual report GET handler was executed locally against production data and verified the exact cost subset while retaining all provider evidence. Authenticated production HTTP/browser behavior was not verified because browser permission remained unavailable; it was not retried. Detailed counts, amounts and residuals are in the private Downloads receipts, not this repository.
+
+## Shipment-specific receipt corrections
+
+A bounded subset can include positive and negative receipt corrections that
+change the net source population. Sum every raw receipt row by exact shipment
+reference. Retain zero-net shipments as excluded evidence, and never deduplicate
+a compensating correction. Only positive net receipts matching saved source
+quantities and the current snapshot support layers. Check source shipments, prior
+consumption, active cost associations and MF lots/held listing allocations.
+
+Distinct purchase costs remain separate layers; reports total the layers rather
+than multiplying a rounded average. Preserve canonical source costs without FX
+conversion or independent currency recertification where original attributes were
+not retained; record that limitation in allocation provenance. Private acceptance
+tests cover rollback/apply/no-op replay, source drift, consumed/held ownership,
+cost conflicts and newer snapshots. Verify the actual report GET handler for
+the target subset rather than assuming old global counts. Local handler execution
+against retained production data is not authenticated browser verification.
