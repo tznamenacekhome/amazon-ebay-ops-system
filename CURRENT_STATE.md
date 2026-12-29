@@ -1,5 +1,10 @@
 # CURRENT_STATE.md
 
+Qualified dated-source FIFO inventory values are kept separate from exact receipt
+cost layers, provider remainder and recognized financial amounts. Current source
+claims and snapshot drift withhold eligibility; unknown condition and physical
+balances are preserved. See `docs/qualified_fifo_inventory_costs.md`.
+
 Owner-approved comparable sale-cost estimates retain explicit identity/source
 uncertainty and original provider facts. They create no acquisition/source
 allocation or stock changes; already-positive sibling costs remain protected.

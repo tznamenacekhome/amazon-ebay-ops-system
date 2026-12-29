@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";import ts from "typescript";
+const js=ts.transpileModule(readFileSync(new URL("./qualifiedFifoCost.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;const mod={};new Function("exports",js)(mod);
+const stamp="2020-02-01T00:00:00Z";
+const row={current_source_valid:true,current_physical_overlap:false,valuation_id:"synthetic",seller_sku:"fake-sku",asin:"fake-asin",fnsku:"fake-fnsku",snapshot_at:stamp,quantity:3,total_cost:26,basis:"dated_source_fifo",source_layers:[{purchase_item_id:"fake-a",receipt_item_id:"fake-r1",remaining_quantity:2,unit_cost:7},{purchase_item_id:"fake-b",receipt_item_id:"fake-r2",remaining_quantity:1,unit_cost:12}],assumptions:["no_serial_identity"],recorded_gross_sales_cogs:30,modeled_gross_sales_cogs:32};
+assert.equal(mod.summarizeQualifiedFifo([row],stamp,[])[0].eligible_value,26);
+assert.equal(mod.summarizeQualifiedFifo([{...row,current_source_valid:false}],stamp,[])[0].eligible_value,null);
+assert.equal(mod.summarizeQualifiedFifo([{...row,current_physical_overlap:true}],stamp,[])[0].eligible_value,null);
+assert.equal(mod.summarizeQualifiedFifo([row],stamp,[])[0].gross_sales_cost_variance,2);
+assert.equal(mod.summarizeQualifiedFifo([row],"2020-03-01T00:00:00Z",[])[0].eligible_value,null);
+assert.equal(mod.summarizeQualifiedFifo([row],stamp,[{seller_sku:row.seller_sku,asin:row.asin}])[0].eligible_value,null);
+for(const patch of [{basis:"exact_unsold_shipment_receipt"},{quantity:4},{total_cost:27},{source_layers:[row.source_layers[0],row.source_layers[0]]},{snapshot_at:"bad"}])assert.throws(()=>mod.summarizeQualifiedFifo([{...row,...patch}],stamp,[]));
+assert.throws(()=>mod.summarizeQualifiedFifo([row,row],stamp,[]));assert.deepEqual(mod.summarizeQualifiedFifo([],stamp,[]),[]);
+console.log("Qualified FIFO evidence tests passed: mixed original layers, closure, separate basis, stale/overlap withholding, duplicate rejection.");
