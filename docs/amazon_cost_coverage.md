@@ -73,3 +73,51 @@ basis in private coverage/exception queues. Only apply evidence-supported bounde
 corrections using expected-old-value guards, rollback preview, independent
 quantity/money reconciliation and no-op replay. Private financial/order details
 stay outside Git. Do not force reports or retry denied browser/access actions.
+
+## User-authorized sale cost evidence
+
+`amazon_user_sale_cost_evidence` stores exact sale identity, shipped quantity,
+unit/line cost, currency, authorization reference and private source provenance.
+`documented_user_purchase_cost` distinguishes a user-supplied purchase record from
+`user_comparable_estimate`, which remains an estimate even when positive. Neither
+creates purchases, physical lots, source supply or inventory consumption. Source
+MSKU may differ from the sale MSKU; explicit ASIN evidence does not imply lot lineage.
+
+The profitability trigger validates the exact raw sale and US scope, rejecting
+replacements, canceled/pending and Non-Amazon orders. Legacy missing MarketplaceId
+requires explicit Amazon.com canonical/raw channels and the retained Amazon order
+report source; contradictory currency is rejected. Existing positive costs are
+preserved. Refund status and incomplete fees/fulfillment remain visible; positive
+COGS alone does not certify net profit. Canonical calculation supplies missing
+profitability rows. Its CLI date floor excludes older exact order IDs, so a bounded
+review may use the same builder with independently verified stored historical rows.
+
+Synthetic disposable PostgreSQL regression: `tests/test_user_sale_cost_evidence.py`
+covers nine rows, provenance labels, exact identity/quantity, replay, refunds, US
+and legacy-US scope, BRL/replacement/pending rejection, the actual cost-source
+constraint, positive manual/FIFO preservation and consistent profit calculations.
+Private screenshots, authorizations, order manifests and receipts stay outside Git.
+
+## User-authorized sale cost evidence
+
+`amazon_user_sale_cost_evidence` stores exact sale identity, shipped quantity,
+unit/line cost, currency, authorization reference and private source provenance.
+`documented_user_purchase_cost` distinguishes user purchase records from
+`user_comparable_estimate`. Estimates remain estimates even when positive.
+Neither creates purchases, physical lots, acquisition supply or consumption.
+Source MSKU can differ from sale MSKU; ASIN proof does not certify lot lineage.
+
+The profitability trigger validates exact identity, quantity and US scope. It
+rejects replacements, pending/canceled and Non-Amazon orders. Missing legacy
+MarketplaceId requires explicit Amazon.com canonical/raw channels and the exact
+retained Amazon order-report source; contradictory currency is rejected. Existing
+positive costs survive. Refunds and incomplete fees/fulfillment remain visible.
+Canonical calculation supplies missing profitability rows. Its CLI date floor
+excludes older exact order IDs; bounded historical recovery uses the same builder
+with independently verified stored orders, without changing that global floor.
+
+`tests/test_user_sale_cost_evidence.py` uses synthetic disposable PostgreSQL
+fixtures for nine rows, replay, refunds, legacy US scope, BRL/identity/quantity/
+replacement/pending rejection, the actual source-label constraint, positive
+manual/FIFO preservation and consistent profit calculation. Private screenshots,
+order manifests, financial records and application receipts stay outside Git.

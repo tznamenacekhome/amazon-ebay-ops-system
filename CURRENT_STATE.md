@@ -1,5 +1,11 @@
 # CURRENT_STATE.md
 
+User-authorized sale costs now retain documented-versus-estimated provenance and
+guarded canonical profitability integration. See `docs/amazon_cost_coverage.md`.
+This path creates no acquisition supply or inventory consumption. Synthetic
+PostgreSQL regression covers legacy US scope, positive costs and replay.
+
+
 ## Cost-first Amazon reconciliation (2026-12-28)
 
 Supported sale COGS and owned-inventory cost coverage are primary; physical
