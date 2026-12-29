@@ -1,5 +1,11 @@
 # CURRENT_STATE.md
 
+Further bounded data-only FIFO evidence uses closed replenishment intervals and
+shipment-specific receipt corrections. Existing positive layer state/snapshot
+associations can be revalidated without changing cost or physical stock; legacy
+reporting and dashboard-display limitations remain explicit. See
+`docs/qualified_fifo_inventory_costs.md` and private local residual receipts.
+
 Qualified dated-source FIFO inventory values are kept separate from exact receipt
 cost layers, provider remainder and recognized financial amounts. Current source
 claims and snapshot drift withhold eligibility; unknown condition and physical
