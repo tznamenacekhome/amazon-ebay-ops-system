@@ -177,3 +177,26 @@ net profit. Synthetic PostgreSQL regression in
 and covers positive INSERT/UPDATE conflicts, original-basis preservation, raw
 identity drift, evidence immutability and idempotent replay. Private unit/order
 proof and ledger transcripts remain outside Git.
+
+## Closed recovery pools without serial resale assignments
+
+A narrowly scoped two-unit pool can support documented zero incremental recovery
+cost when both original expenses remain recognized and both recovered receipts
+and exact resale debits close the pool. `amazon_recovery_zero_pools`, its source
+and sale members retain immutable provider refund evidence, real shipment-source
+references, LPNs and exact sale identities. They create no serial mapping between
+individual original units and resales. Original canonical refund statuses are
+preserved: direct provider expense evidence must not be replaced by a fabricated
+refunded flag. Original net-profit discrepancies remain separate.
+
+The database checks exact receipt identity/received quantity, original retained
+basis, original-before-resale chronology and source/resale capacity. Order placement
+may precede FBA receipt; provider ledger posting dates never replace canonical
+sale dates. Shared single-proof/pool guards reject source reuse; incomplete pools,
+conflicting positive costs and original-basis removal cannot resolve zero costs.
+
+The atomic application records the pool and both members before updating only
+its missing COGS rows. Cash, fees, original expenses/statuses, stock and consumption
+remain unchanged. `tests/test_closed_recovery_zero_pool.py` covers actual source
+constraints, partial-pool rejection, positive/reuse/drift guards, unchanged original
+statuses, replay and coexistence with the prior single-unit recovery proof.

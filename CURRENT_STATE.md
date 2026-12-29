@@ -1,5 +1,12 @@
 # CURRENT_STATE.md
 
+Closed two-unit recovery pools now preserve original expenses/statuses and
+resolve only exact documented zero incremental resale costs, without inventing
+serial assignments or changing stock. Immutable source/receipt evidence and
+cross-proof capacity guards coexist with the single-unit recovery mechanism.
+See `docs/amazon_cost_coverage.md`.
+
+
 Exact provider-documented recovery resales can retain zero incremental COGS
 without implying free acquisition, conditional on preserving the original
 recognized expense. Known-zero coverage is separate from positive costs,
