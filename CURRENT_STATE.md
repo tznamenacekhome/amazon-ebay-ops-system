@@ -1,5 +1,11 @@
 # CURRENT_STATE.md
 
+Manual existing-inventory intake can retain an explicitly user-authorized
+comparable cost estimate using existing override and structured audit metadata,
+while original unknown acquisition facts and all stock balances remain intact.
+See `docs/amazon_cost_coverage.md` for estimate-versus-recorded-cost coverage.
+
+
 Documented cross-currency acquisition costs can now be retained as detached,
 immutable conversion-pending evidence. They remain separate from canonical
 COGS/net-profit coverage and create no stock consumption or FX conversion.

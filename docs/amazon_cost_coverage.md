@@ -140,3 +140,20 @@ revenue cannot be reduced by a USD amount without a verified conversion basis.
 Synthetic PostgreSQL tests in `tests/test_detached_currency_cost_evidence.py`
 verify exact identity, source/cost/date guards, immutability, replay and unchanged
 profitability. Private receipts and source references remain outside Git.
+
+## Manual existing-inventory intake estimates
+
+An explicitly user-approved comparable estimate can supply an effective cost on
+a manual existing-inventory intake without changing any real acquisition. Use
+the existing manual unit-cost override, visible estimate notes and structured
+`effective_cost_evidence` plus append-only `manual_cost_adjustments` metadata.
+Record currency, authorization, prior value and the estimate basis. Preserve
+original unknown purchase-cost/date flags, source SKU, quantity, condition,
+status and receipt date. No purchase/lot reference, source capacity or sold COGS
+is created. Existing source-update timestamp triggers may advance normally.
+
+Guard the exact prior-null manual intake identity and expected physical fields;
+preview with rollback, verify unchanged real acquisitions and financial/stock
+records, and require replay to skip rather than append duplicate audit entries.
+Received coverage must distinguish recorded positive costs from user estimates;
+a positive effective amount is not documentary acquisition proof.
