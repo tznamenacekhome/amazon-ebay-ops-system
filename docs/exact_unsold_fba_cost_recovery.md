@@ -2,7 +2,7 @@
 
 The FBA cost reconciliation entry point now displays actual MBOP acquisition-cost layers separately from InventoryLab remaining-value evidence. Exact purchase costs remain separate underlying layers, including different costs within the same receipt. The report shows the verified snapshot and explicitly marks older coverage as needing movement revalidation. Provider-reported values remain separate and must not be added to inventory totals.
 
-A bounded data-only recovery uses existing purchase items linked through saved FBA shipment items to exact Amazon ledger receipt reference, SKU, ASIN and FNSKU. Eligibility requires no opening units, no outbound sales, customer/vendor returns or adjustments, balanced warehouse transfers, and net receipts matching both received source quantities and authoritative snapshot quantity. Negative receipt corrections are retained, not deduplicated or mistaken for additional acquisitions. All included source units remain unsold, so no speculative FIFO selection or consumption is required. Source purchase condition remains unchanged; Amazon snapshot condition is a separate observation. Existing canonical cost basis is retained without currency conversion or using provider averages.
+A bounded data-only recovery uses existing purchase items linked through saved FBA shipment items to exact Amazon ledger receipt reference, SKU, ASIN and FNSKU. The initial batch required no opening units, no outbound sales, customer/vendor returns or adjustments, balanced warehouse transfers, and net receipts matching both received source quantities and authoritative snapshot quantity. Negative receipt corrections are retained, not deduplicated or mistaken for additional acquisitions. All included source units remain unsold, so no speculative FIFO selection or consumption is required. Source purchase condition remains unchanged; Amazon snapshot condition is a separate observation. Existing canonical cost basis is retained without currency conversion or using provider averages.
 
 The guarded transaction verifies exact current source/cost/quantity rows by indexed identity, current snapshot, absence of prior source consumption and absence of existing active target costs. It inserts deterministic cost-layer identities only. It does not create inventory, change physical balances, assign source condition, alter purchases or sales financials, or mutate Amazon. Existing positive cost amounts, quantities and source references are never overwritten. A separately tested metadata-only revalidation may correct a stale cost-layer state to the authoritative snapshot when the complete unsold receipt population and per-cost quantities match exact current purchase sources. This does not change the physical inventory state or balance. Manual split ownership remains excluded without separate proof. Partial replay, changed cost/source, intervening snapshot or conflicting ownership requires renewed review. Short lock and statement timeouts roll back rather than wait indefinitely.
 
@@ -35,3 +35,16 @@ tests cover rollback/apply/no-op replay, source drift, consumed/held ownership,
 cost conflicts and newer snapshots. Verify the actual report GET handler for
 the target subset rather than assuming old global counts. Local handler execution
 against retained production data is not authenticated browser verification.
+
+## Unspent selected receipts after older stock closes
+
+A source-specific exact receipt may remain provably unspent despite older SKU
+sales or returns. Require closure of the earlier physical population, no shipment
+of the selected later receipt, and exact source/receipt/current-state identity.
+Separate an older damaged return/removal from the newer sellable unit. Preserve
+complete ledger time boundaries privately and source condition independently of
+the snapshot observation. This is not dated FIFO or an ASIN-average valuation.
+Only the selected actual receipt cost is projected, with the same capacity,
+positive-cost, snapshot, rollback and replay guards. Verify the actual report GET
+handler for the subset; do not assume old global counts or authenticated browser
+verification from local handler execution.

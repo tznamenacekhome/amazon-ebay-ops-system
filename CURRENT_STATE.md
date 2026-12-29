@@ -1,5 +1,11 @@
 # CURRENT_STATE.md
 
+Further actual FBA costs are projected only for exact later receipts proven
+unspent after older stock closes. They remain separate from FIFO valuation;
+source conditions, physical stock and sales stay unchanged. See
+`docs/exact_unsold_fba_cost_recovery.md`.
+
+
 A further exact unsold FBA subset retains distinct purchase costs after netting
 shipment-specific receipt corrections. Zero-net sources remain excluded evidence;
 physical/source/consumption records and canonical cost basis remain unchanged.
