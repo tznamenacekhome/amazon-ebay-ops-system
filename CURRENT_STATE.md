@@ -1,5 +1,11 @@
 # CURRENT_STATE.md
 
+Owner-approved comparable sale-cost estimates retain explicit identity/source
+uncertainty and original provider facts. They create no acquisition/source
+allocation or stock changes; already-positive sibling costs remain protected.
+See `docs/amazon_cost_coverage.md`.
+
+
 Further actual FBA costs are projected only for exact later receipts proven
 unspent after older stock closes. They remain separate from FIFO valuation;
 source conditions, physical stock and sales stay unchanged. See

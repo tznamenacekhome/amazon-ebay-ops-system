@@ -200,3 +200,22 @@ its missing COGS rows. Cash, fees, original expenses/statuses, stock and consump
 remain unchanged. `tests/test_closed_recovery_zero_pool.py` covers actual source
 constraints, partial-pool rejection, positive/reuse/drift guards, unchanged original
 statuses, replay and coexistence with the prior single-unit recovery proof.
+
+## Owner-approved comparable costs with uncertain item identity
+
+A user may explicitly choose a comparable retail price when actual source or
+mislabel identity is unproven. Store it as `user_comparable_estimate`, never as
+a documented acquisition, source allocation or verified item identity. Retain
+the original provider zero/missing-cost fact, owner authorization, comparable
+retailer reference, identity hypothesis and confidence limitations in private
+evidence. Ordered, shipped, canceled and unverified units are separate facts;
+they do not prove received or unused acquisition capacity.
+
+An exact-reference duplicate audit checks known retained claims, not the absence
+of every possible prior business expense. Do not create purchase IDs, change
+ASIN/SKU identity, consume sources or alter stock for a price-only estimate.
+Guard exact order-item targets and preserve existing positive costs, including
+other items in the same order. Differences from an already-costed sibling remain
+a separate review unless the owner explicitly authorizes changing that item.
+Use rollback preview, current-schema acceptance, readback and no-op replay;
+reporting source labels must continue to distinguish estimates from actual costs.
