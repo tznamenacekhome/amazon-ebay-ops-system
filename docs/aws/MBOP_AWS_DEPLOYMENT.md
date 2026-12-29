@@ -1,6 +1,14 @@
 # MBOP AWS Deployment
 
-Last updated: 2026-12-27 (FBA age normalization release checkpoint)
+Qualified FIFO acquisition-cost reporting release: web282 serves `7888812e8ac1`
+with image `sha256:8f08f7bf08718ee9dbe94b03a91a2e6828428a30ceffd9f96cc2da3bfeca778b`.
+ECS reached PRIMARY/COMPLETED with one running task and zero pending, and the
+signed-in production report was verified. The additive MBOP migration is applied;
+no scheduler pin, IAM, secret, resource, stock or provider-operation change was made.
+See `docs/qualified_fifo_inventory_costs.md` for safeguards and validation.
+
+
+Last updated: 2026-12-28 (qualified FIFO acquisition-cost release checkpoint)
 
 This document records the AWS production state for MBOP as inspected from AWS
 CLI. Live AWS state remains the highest authority; run
