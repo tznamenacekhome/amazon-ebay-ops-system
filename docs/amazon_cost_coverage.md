@@ -157,3 +157,23 @@ preview with rollback, verify unchanged real acquisitions and financial/stock
 records, and require replay to skip rather than append duplicate audit entries.
 Received coverage must distinguish recorded positive costs from user estimates;
 a positive effective amount is not documentary acquisition proof.
+
+## Documented zero incremental recovery costs
+
+`amazon_documented_recovery_zero_costs` records an exact resale and original
+refunded sale whose acquisition expense remains recognized. The source label
+`documented_return_recovery_zero` means zero incremental recovery cost under
+the documented provider treatment; it does not mean free acquisition. Require
+exact single-unit identity, currency, chronology, provider accounting and recovery
+ledger evidence. The original expense is protected conditionally by a database
+constraint trigger. Evidence is immutable; conflicting positive costs are rejected.
+
+The profitability trigger preserves this documented zero on recalculation while
+retaining cash/fee fields. Count it separately from positive-cost coverage and
+missing costs. No additional purchase, lot allocation or consumption is created.
+Original refund fee discrepancies remain separate and do not certify original
+net profit. Synthetic PostgreSQL regression in
+`tests/test_documented_recovery_zero.py` uses the actual source-label constraint
+and covers positive INSERT/UPDATE conflicts, original-basis preservation, raw
+identity drift, evidence immutability and idempotent replay. Private unit/order
+proof and ledger transcripts remain outside Git.

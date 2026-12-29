@@ -1,5 +1,11 @@
 # CURRENT_STATE.md
 
+Exact provider-documented recovery resales can retain zero incremental COGS
+without implying free acquisition, conditional on preserving the original
+recognized expense. Known-zero coverage is separate from positive costs,
+estimates and unresolved rows; see `docs/amazon_cost_coverage.md`.
+
+
 Manual existing-inventory intake can retain an explicitly user-authorized
 comparable cost estimate using existing override and structured audit metadata,
 while original unknown acquisition facts and all stock balances remain intact.
