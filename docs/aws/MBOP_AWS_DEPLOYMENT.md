@@ -1,5 +1,13 @@
 # MBOP AWS Deployment
 
+Owner-approved provisional inventory estimate release: web283 serves
+`55ea185b1bce`, image `sha256:7bcecad4ebe476d0a44ad5577cec79702c683721f45e822a51724475b11ff51a`.
+ECS reached PRIMARY/COMPLETED, one running/zero pending, with a healthy new
+ALB target. Authenticated report and private approval readback/replay passed.
+Only image and build-SHA fields changed; scheduler pins and resources were
+preserved. See `docs/owner_inventory_estimates.md`.
+
+
 Qualified FIFO acquisition-cost reporting release: web282 serves `7888812e8ac1`
 with image `sha256:8f08f7bf08718ee9dbe94b03a91a2e6828428a30ceffd9f96cc2da3bfeca778b`.
 ECS reached PRIMARY/COMPLETED with one running task and zero pending, and the
