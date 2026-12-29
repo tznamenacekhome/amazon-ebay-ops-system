@@ -1,5 +1,11 @@
 # CURRENT_STATE.md
 
+Owner-approved provisional inventory valuations remain separate from acquisitions,
+physical cost layers and sales COGS. Immutable approval/state evidence survives
+refresh while changed cohorts or cost overlap withhold current eligibility.
+See `docs/owner_inventory_estimates.md`.
+
+
 Further bounded data-only FIFO evidence uses closed replenishment intervals and
 shipment-specific receipt corrections. Existing positive layer state/snapshot
 associations can be revalidated without changing cost or physical stock; legacy
