@@ -121,3 +121,22 @@ fixtures for nine rows, replay, refunds, legacy US scope, BRL/identity/quantity/
 replacement/pending rejection, the actual source-label constraint, positive
 manual/FIFO preservation and consistent profit calculation. Private screenshots,
 order manifests, financial records and application receipts stay outside Git.
+
+## Known acquisition cost with unresolved sale currency
+
+`amazon_sale_currency_cost_evidence` and
+`vw_amazon_sale_currency_cost_coverage` retain documented unit/line cost and its
+currency separately from the raw sale currency. The detached path validates an
+existing acquisition source, supplier order reference, exact sale identity and
+quantity, and presale acquisition date. It does not allocate that source's stock
+or claim physical lineage. Evidence is immutable and replay-safe.
+
+`documented_cost_known_conversion_pending` means acquisition cost is known but
+canonical financial currency remains unresolved. It must not be included in
+positive canonical COGS or net-profit coverage as though FX were complete. No
+profitability trigger, exchange rate, currency conversion, purchase creation or
+consumption is attached to this table. Missing profit rows remain missing; BRL
+revenue cannot be reduced by a USD amount without a verified conversion basis.
+Synthetic PostgreSQL tests in `tests/test_detached_currency_cost_evidence.py`
+verify exact identity, source/cost/date guards, immutability, replay and unchanged
+profitability. Private receipts and source references remain outside Git.

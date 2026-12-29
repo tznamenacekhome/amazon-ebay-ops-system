@@ -1,5 +1,11 @@
 # CURRENT_STATE.md
 
+Documented cross-currency acquisition costs can now be retained as detached,
+immutable conversion-pending evidence. They remain separate from canonical
+COGS/net-profit coverage and create no stock consumption or FX conversion.
+See `docs/amazon_cost_coverage.md`.
+
+
 User-authorized sale costs now retain documented-versus-estimated provenance and
 guarded canonical profitability integration. See `docs/amazon_cost_coverage.md`.
 This path creates no acquisition supply or inventory consumption. Synthetic
