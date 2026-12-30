@@ -32,7 +32,7 @@ class DailySourcingScheduleTests(unittest.TestCase):
                     self.assertIn("integrations/run_daily_catalog_sourcing.py", run.call_args.args[0])
 
     def test_capacity_partial_does_not_retry_protected_raw_quota(self):
-        for reason in ('ebay_rate_limited','quota_reserve_reached','unresolved_listing_work'):
+        for reason in ('ebay_rate_limited','quota_reserve_reached','unresolved_listing_work','enrichment_headroom'):
             db=self.database('partial',reason)
             with patch('sys.argv',['discovery']),patch.object(discovery,'get_supabase_client',return_value=db),\
                  patch.object(discovery.subprocess,'run') as child,patch.object(discovery,'fetch_browse_quota') as quota:

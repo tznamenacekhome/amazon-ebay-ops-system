@@ -27,8 +27,8 @@ for invocation in range(3):
     pending={'cycle_item_id':'fresh'+str(invocation),'queue_position':1,'asin':'B000000001'}
     db.rows['sourcing_coverage_cycle_items']=[pending]
     calls=[]
-    def fetch_pending(_db,cycle,limit):
-        if cycle==current['coverage_cycle_id'] or calls:return []
+    def fetch_pending(_db,cycle,limit,*,deferred_item_ids=None):
+        if cycle==current['coverage_cycle_id'] or calls or pending['cycle_item_id'] in (deferred_item_ids or set()):return []
         return [pending]
     def child(command):calls.append(command)
     overrides={'get_supabase_client':db,'fetch_settings':settings(),'fetch_browse_quota':None,

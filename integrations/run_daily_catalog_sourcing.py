@@ -107,6 +107,7 @@ def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
     run_id = args.run_id or str(uuid.uuid4())
     searched_asins_this_run: set[str] = set()
     attempted_asins_this_run: set[str] = set()
+    headroom_deferred: set[str] = set()
     restricted_asins = fetch_fresh_restricted_asins(supabase)
     dismissed_restricted = dismiss_open_opportunities_for_restricted_asins(supabase, restricted_asins)
     cycle = get_or_create_active_cycle(supabase, settings, args.queue_limit, searched_asins_this_run)
@@ -161,8 +162,18 @@ def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
             supabase,
             cycle["coverage_cycle_id"],
             max(1,min(args.seed_chunk_size, remaining_budget)) if remaining_budget is not None else args.seed_chunk_size,
+            deferred_item_ids=headroom_deferred,
         )
         if not pending:
+            if headroom_deferred:
+                # Visit other due work (including saved details), but never cycle
+                # through the same headroom-only searches in this invocation.
+                stop_reason = "enrichment_headroom"
+                ebay_search_summary["message"] = (
+                    f"Enrichment headroom retained for {len(headroom_deferred)} cycle items; "
+                    "retry deadlines and quota admission remain authoritative."
+                )
+                break
             from sourcing_catalog_recovery import reconcile_resolved_cycle_items
             reconcile_resolved_cycle_items(supabase, run_id, cycle['coverage_cycle_id'])
             outstanding = refresh_cycle_metrics(supabase, cycle["coverage_cycle_id"], run_id=run_id)
@@ -267,6 +278,7 @@ def execute_catalog(args, supabase, settings, quota, quota_snapshot, budget):
             mark_items_status(supabase,[row['cycle_item_id'] for row in pending],'retryable_failed')
             stop_reason='scoring_chunk_failed'
             break
+        headroom_deferred.update(headroom_deferred_items(pending, chunk_seed_ids, search_summary, completed_ids))
         searched_items=[item for item,sid in zip(pending,chunk_seed_ids) if sid in completed_ids]
         searched_this_chunk=len(searched_items)
         searched_total+=searched_this_chunk
@@ -566,17 +578,39 @@ def upsert_cycle_item_batches(
         )
 
 
-def fetch_pending_cycle_items(supabase, cycle_id: str, limit: int) -> list[dict[str, Any]]:
-    response = (
-        supabase.table("sourcing_coverage_cycle_items")
-        .select("*")
-        .eq("coverage_cycle_id", cycle_id)
-        .or_(f"processing_status.in.(pending,retryable_failed),and(processing_status.eq.paused,next_retry_at.lte.{now_iso()}),and(processing_status.eq.paused,next_retry_at.is.null,discovery_completed_at.is.null)")
-        .order("queue_position")
-        .limit(limit)
-        .execute()
-    )
-    return response.data or []
+def headroom_deferred_items(items, seed_ids, summary, completed_ids):
+    """Only defer exact attempted, unfinished headroom pauses for this invocation."""
+    attempted = set(summary.get('attempted_seed_ids') or [])
+    blocked = {d.get('cycle_item_id') for d in summary.get('diagnostics') or []
+               if d.get('reason') == 'enrichment_headroom'}
+    return {item['cycle_item_id'] for item, sid in zip(items, seed_ids)
+            if sid in attempted and sid not in completed_ids and item['cycle_item_id'] in blocked}
+
+
+def fetch_pending_cycle_items(supabase, cycle_id: str, limit: int, *, deferred_item_ids=None) -> list[dict[str, Any]]:
+    deferred = deferred_item_ids or set()
+    selected = []
+    page_size = max(limit, 100) if deferred else limit
+    # Client-side exclusion avoids an ever-growing PostgREST URL. Stable queue
+    # ordering and a fixed cutoff keep pagination deterministic and bounded.
+    cutoff = now_iso()
+    for offset in range(0, 20000, page_size):
+        response = (
+            supabase.table("sourcing_coverage_cycle_items")
+            .select("*")
+            .eq("coverage_cycle_id", cycle_id)
+            .or_(f"processing_status.in.(pending,retryable_failed),and(processing_status.eq.paused,next_retry_at.lte.{cutoff}),and(processing_status.eq.paused,next_retry_at.is.null,discovery_completed_at.is.null)")
+            .order("queue_position")
+            .range(offset, min(offset + page_size - 1, 19999))
+            .execute()
+        )
+        rows = response.data or []
+        selected.extend(row for row in rows if row['cycle_item_id'] not in deferred)
+        if len(selected) >= limit:
+            return selected[:limit]
+        if len(rows) < page_size:
+            return selected
+    raise RuntimeError("Pending catalog selection exceeded the 20000-item safety bound")
 
 
 def insert_seed_rows(supabase, items: list[dict[str, Any]], run_id: str, cycle_id: str) -> list[str]:

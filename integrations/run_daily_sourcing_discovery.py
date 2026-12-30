@@ -49,7 +49,7 @@ def main() -> int:
             print('Catalog discovery coverage finished; retaining listing exceptions without repeating the catalog.',flush=True)
             return 0
         if receipt.get('stop_reason') in {'ebay_rate_limited','quota_reserve_reached',
-                'unresolved_listing_work','manual_chunk_limit'}:
+                'unresolved_listing_work','manual_chunk_limit','enrichment_headroom'}:
             print(f"Catalog pass retained as {receipt['status']}: {receipt['stop_reason']}; no immediate retry.",flush=True)
             return 0
         remaining = browse_call_budget(fetch_browse_quota(), args.browse_quota_reserve + pending_import_reserve())
