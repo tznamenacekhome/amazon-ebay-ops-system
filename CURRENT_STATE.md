@@ -1,5 +1,11 @@
 # CURRENT_STATE.md
 
+Catalog headroom pauses are now bounded per invocation; sourcing-only worker219
+passed a quota-free deployed smoke. The stopped December30 child receipt was
+reconciled without changing saved checkpoints. Normal Browse reserve blocked
+recovery; next natural-run validation is pending. See
+`docs/sourcing_headroom_retry_bound_2026-12-30.md`.
+
 Owner-approved provisional inventory valuations remain separate from acquisitions,
 physical cost layers and sales COGS. Immutable approval/state evidence survives
 refresh while changed cohorts or cost overlap withhold current eligibility.
