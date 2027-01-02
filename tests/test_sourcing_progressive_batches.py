@@ -221,7 +221,9 @@ class SourcingProgressiveBatchTests(unittest.TestCase):
         self.assertEqual(suppressed["status"], "rejected")
         self.assertTrue(suppressed["matching_diagnostics_json"]["declined_offer_suppressed"])
         higher_price_seed = {**seed, "target_sale_price": 110}
-        returned = score_candidate(candidate, higher_price_seed, settings, {}, {}, context)
+        missing_average = score_candidate(candidate, higher_price_seed, settings, {}, {}, context)
+        self.assertEqual(missing_average["status"], "rejected")
+        returned = score_candidate(candidate, higher_price_seed, settings, {"BTEST12345": {"avg90_price": 110}}, {}, context)
         self.assertEqual(returned["status"], "open")
         self.assertGreater(returned["max_offer_price"], 60)
         # A stale high seed must not override a lower ASIN average.

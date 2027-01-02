@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import type { SourcingBatch, SourcingOpportunity, SourcingRun, SourcingSettings } from "./types";
 import { fetchSourcing, sourcingResources } from "./sourcingResourceCache";
-import { LazySourcingReview } from "./LazySourcingReview";
 import { sourcingRequest } from "./sourcingRequest";
 import { useSourcingOpportunities } from "./useSourcingOpportunities";
 import { ClosestExcludedRunPicker } from "./ClosestExcludedRunPicker";
@@ -411,20 +410,18 @@ export default function SourcingPage() {
             onUpdateAsin={(row, asin) => void act(row, { actionType: "update_asin", asin })}
           />
           {dismissRow ? (
-            <LazySourcingReview key={dismissRow.opportunityId} row={dismissRow} onClose={()=>setDismissRow(null)}>
-              {(reviewRow) => <DismissOpportunityDialog
+            <BulkDismissOpportunityDialog
               key={dismissRow.opportunityId}
-              saveError={error}
-              closestQueue={activeTab === "Closest Excluded"}
-              row={reviewRow}
-              actionBusyId={actionBusyId}
-              initialDiagnosticsOpen={activeTab === "Buy List" || activeTab === "Closest Excluded"}
+              rows={[dismissRow]}
+              busy={actionBusyId === dismissRow.opportunityId}
               onClose={() => {reviewRequests.current.cancel();setDismissRow(null);}}
-              onReview={async (payload) => {
-                if (await act(reviewRow, payload)) {reviewRequests.current.cancel();setDismissRow(null);}
+              onBlockAsins={async (notes) => {
+                if (await act(dismissRow, { actionType: "block_asin", notes })) {reviewRequests.current.cancel();setDismissRow(null);}
               }}
-            />}
-            </LazySourcingReview>
+              onDismiss={async (reason, notes) => {
+                if (await act(dismissRow, { actionType: "dismiss", reason, notes })) {reviewRequests.current.cancel();setDismissRow(null);}
+              }}
+            />
           ) : null}
           {bulkDismissOpen ? (
             <BulkDismissOpportunityDialog
@@ -1045,85 +1042,6 @@ function AmountLine({ label: lineLabel, row, amountUsd }: { label: string; row: 
   return <div className="text-xs text-slate-500">{lineLabel} {offerBidAmountLabel(row, amountUsd)}</div>;
 }
 
-function DismissOpportunityDialog({row,actionBusyId,onClose,onReview,saveError,closestQueue}: {
-  row:SourcingOpportunity; actionBusyId:string|null; initialDiagnosticsOpen:boolean; closestQueue?:boolean; onClose:()=>void;
-  onReview:(payload:SourcingActionPayload)=>Promise<void>; saveError?:string|null;
-}) {
-  const [notes, setNotes] = useState("");
-  const diagnosticsOpen = true;
-  const allAssumptionsCorrect = false;
-  const [wrongRows, setWrongRows] = useState<string[]>([]);
-  const failedRuleFamilies = [...new Set((row.diagnosticComparison?.rows ?? []).filter(r=>wrongRows.includes(r.key)).map(r=>r.ruleFamily).filter((v):v is string=>Boolean(v)))];
-  const busy = actionBusyId === row.opportunityId;
-  const [reason,setReason] = useState("");
-  const [parserAssessment,setParserAssessment] = useState<MatchingFeedback["parserAssessment"]>("not_reviewed");
-  const [sourceAccuracy,setSourceAccuracy] = useState<MatchingFeedback["sourceAccuracy"]>("not_reviewed");
-  const [pairVerdict,setPairVerdict] = useState<MatchingFeedback["pairVerdict"]>("not_provided");
-  const [corrections,setCorrections] = useState<MatchingFeedback["corrections"]>([]);
-  const [usedEvidence,setUsedEvidence] = useState<string[]>([]);
-  const diagnosticsFeedback: Partial<MatchingFeedback> = {
-    version:"matching_feedback_v3", allAssumptionsCorrect, parserAssessment, sourceAccuracy,
-    failedRuleFamilies: parserAssessment === "correct" ? [] : failedRuleFamilies, flaggedFields:wrongRows.map(key=>reviewFieldKeys[key]),
-    evidenceSources:usedEvidence, pairVerdict, corrections, note:notes.trim()||null,
-  };
-  function save(actionType:string, verdict = pairVerdict, dismissReason = reason, queueChoice?: MatchingFeedback["queueChoice"]) { void onReview({actionType,reason:actionType === "dismiss"?dismissReason:undefined,selectedReason:reason||undefined,notes,diagnosticsFeedback:{...diagnosticsFeedback,pairVerdict:verdict,...(queueChoice ? {queueChoice} : {})}}); }
-
-  return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/20 p-4">
-      <div className={`max-h-[95vh] overflow-auto w-full rounded-md border border-slate-200 bg-white text-slate-800 shadow-2xl ${diagnosticsOpen ? "max-w-7xl" : "max-w-lg"}`}>
-        <div className="border-b border-slate-200 px-4 py-3">
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Review Match / Dismiss</div>
-          {saveError ? <p role="alert" className="text-sm text-red-700">{saveError}</p> : null}
-          <div className="mt-1 text-sm font-medium text-slate-950">{row.ebayTitle}</div>
-          {row.priorOfferMade && <p className="mt-1 text-xs font-medium text-amber-800">Offer previously made on this listing; amount or outcome may be unknown.</p>}
-          <div className="mt-1 font-mono text-xs text-slate-500">{row.asin}</div>
-        </div>
-        <div className={`grid gap-0 ${diagnosticsOpen ? "lg:grid-cols-[minmax(380px,480px)_1fr]" : ""}`}>
-          <div className="space-y-3 px-4 py-3">
-            <DismissReasonButtons
-              busy={busy}
-              single
-              selectedReason={reason}
-              onChoose={setReason}
-            />
-            {reason ? <div className="text-xs">Selected reason: {label(reason)}</div> : null}
-            <ParserReview parserAssessment={parserAssessment} sourceAccuracy={sourceAccuracy} setParserAssessment={setParserAssessment} setSourceAccuracy={setSourceAccuracy}/>
-            <ReviewEvidence verdict={pairVerdict} onVerdict={setPairVerdict} evidence={usedEvidence} onEvidence={setUsedEvidence} forBuyList={closestQueue}/>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {if(window.confirm(`Block ${row.asin} from future sourcing?`)) save("block_asin");}}
-              className="inline-flex h-9 items-center gap-2 rounded-md border border-red-300 bg-white px-3 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Ban className="h-4 w-4" />
-              Block ASIN
-            </button>
-            <label className="block text-sm font-medium text-slate-700">
-              Notes
-              <textarea value={notes} onChange={(event) => setNotes(event.target.value)} className="mt-1 min-h-12 w-full rounded-md border border-slate-300 p-2 text-sm" />
-            </label>
-          </div>
-          <MatchingReviewControls row={row} corrections={corrections} onCorrections={setCorrections} wrongRows={wrongRows} onWrongRows={setWrongRows}/>
-        </div>
-        <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 px-4 py-3">
-          {closestQueue ? <>
-          <button disabled={busy} onClick={()=>save("save_match_feedback", pairVerdict, reason, "keep_closest")} className="rounded border px-3 py-2 text-sm">Save and keep in Closest Excluded</button>
-          <button disabled={busy || pairVerdict!=="correct"} aria-describedby="buy-list-move-help" onClick={()=>save("mark_valid_match", "correct", reason, "move_buy_list")} className="rounded bg-emerald-700 px-3 py-2 text-sm text-white disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500">Move confirmed match to Buy List</button>
-          <p id="buy-list-move-help" className="w-full text-right text-sm text-slate-700">{pairVerdict!=="correct" ? 'Choose "Correct match" under "Product match" above to enable Move to Buy List. Parsing corrections alone do not confirm a match.' : "Match confirmed. Moving still requires passing profitability and other business checks."}</p>
-          {saveError ? <p role="alert" className="w-full text-right text-sm font-medium text-red-700">{saveError}</p> : null}
-          </> : <button disabled={busy} onClick={()=>save("mark_valid_match", "correct")} className="rounded bg-emerald-700 px-3 py-2 text-sm text-white">Confirm Match</button>}
-          <button disabled={busy} onClick={()=>save("dismiss", "incorrect", incorrectMatchReason(failedRuleFamilies))} className="rounded bg-red-700 px-3 py-2 text-sm text-white">Incorrect Match</button>
-          {!closestQueue ? <button disabled={busy} onClick={()=>save("save_match_feedback")} className="rounded border px-3 py-2 text-sm text-slate-700">Save review and keep opportunity</button> : null}
-          <button disabled={busy||!reason} onClick={()=>save("dismiss")} className="rounded bg-red-700 px-3 py-2 text-sm text-white disabled:opacity-50">Dismiss</button>
-          <button onClick={onClose} disabled={busy} className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
-            Cancel
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function BulkDismissOpportunityDialog({
   rows,
   busy,
@@ -1145,7 +1063,7 @@ function BulkDismissOpportunityDialog({
       <div className="w-full max-w-lg rounded-md border border-slate-200 bg-white shadow-2xl">
         <div className="border-b border-slate-200 px-4 py-3">
           <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Dismiss Selected</div>
-          <div className="mt-1 text-sm font-medium text-slate-950">{rows.length} sourcing rows selected</div>
+          <div className="mt-1 text-sm font-medium text-slate-950">{rows.length} sourcing {rows.length === 1 ? "row" : "rows"} selected</div>
         </div>
         <div className="space-y-3 px-4 py-3">
           <DismissReasonButtons

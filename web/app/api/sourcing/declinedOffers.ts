@@ -1,6 +1,7 @@
 import { supabase } from "./_supabase";
 
 type OfferOpportunity = {
+  matching_diagnostics_json?: unknown;
   opportunity_type: string | null;
   max_offer_price: number | null;
   sourcing_ebay_candidates?: {
@@ -11,7 +12,6 @@ type OfferOpportunity = {
 };
 
 export function declinedOfferListingId(row: OfferOpportunity): string | null {
-  if (row.opportunity_type !== "best_offer") return null;
   const candidate = row.sourcing_ebay_candidates;
   const browseId = candidate?.ebay_item_id ?? "";
   // A parent listing's offer cannot safely suppress a different variation.
@@ -28,10 +28,11 @@ export function isDeclinedOfferSuppressed(row: OfferOpportunity, declined: Map<s
   const id = declinedOfferListingId(row);
   const amount = id ? declined.get(id) : undefined;
   if (amount === undefined || !Number.isFinite(amount) || amount <= 0) return false;
-  // Unknown profitability cannot establish that a higher offer is now viable.
-  if (row.max_offer_price === null || !Number.isFinite(row.max_offer_price)) return true;
-  // Both amounts are item-only USD; shipping is already reserved by the scorer.
-  return Math.round(row.max_offer_price * 100) <= Math.round(amount * 100);
+  const diagnostics = row.matching_diagnostics_json as { repeat_offer_max_price?: number | null } | null;
+  const cap = diagnostics?.repeat_offer_max_price;
+  // Old scores and missing Keepa averages cannot establish eligibility.
+  if (cap == null || !Number.isFinite(cap)) return true;
+  return Math.round(cap * 100) < Math.round(amount * 100) + 100;
 }
 
 export async function excludeDeclinedOffers<T extends OfferOpportunity>(rows: T[]): Promise<T[]> {

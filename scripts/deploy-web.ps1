@@ -7,6 +7,7 @@ param(
   [string]$ContainerName = "mbop-web",
   [string]$ZfiPurchaseTaskDefinition = "",
   [string]$SchedulerTaskDefinition = "",
+  [string]$SourcingTaskDefinition = "",
   [string]$MfReturnsTaskDefinition = "",
   [string]$InventoryPlanningTaskDefinition = "",
   [string]$DockerConfig = "",
@@ -154,6 +155,12 @@ Set-ContainerEnv $container "CLOUD_DEPLOYMENT" "true"
 Set-ContainerEnv $container "LOCAL_SYNC_ENABLED" "false"
 Set-ContainerEnv $container "MBOP_BUILD_SHA" $gitSha
 Set-ContainerEnv $container "NEXT_PUBLIC_MBOP_BUILD_SHA" $gitSha
+if ($SourcingTaskDefinition) {
+  if ($SourcingTaskDefinition -notmatch '^mbop-scheduler-task:[0-9]+$') {
+    throw "SourcingTaskDefinition must be an immutable mbop-scheduler-task:<revision>."
+  }
+  Set-ContainerEnv $container "MBOP_SCHEDULER_TASK_DEFINITION" $SourcingTaskDefinition
+}
 if ($SchedulerTaskDefinition) {
   if ($SchedulerTaskDefinition -notmatch '^mbop-scheduler-task:[0-9]+$') {
     throw "SchedulerTaskDefinition must be an immutable mbop-scheduler-task:<revision>."

@@ -698,12 +698,18 @@ def score_candidate(
             "raw_estimated_fees": raw_estimated_fees or None,
         },
     }
-    if is_suppressed(candidate, opportunity_type, max_offer_price, (matching_context or {}).get("declined_offers", {})):
+    avg90 = pricing_reference.get("keepa_avg90_price")
+    repeat_offer_cap = None
+    if avg90 and avg90 > 0:
+        repeat_fees = max(raw_estimated_fees, conservative_fee_estimate(avg90))
+        repeat_offer_cap = suggested_offer(candidate, profitability_landed_cap(avg90, repeat_fees, settings), settings)
+    matching_diagnostics["repeat_offer_max_price"] = repeat_offer_cap
+    if is_suppressed(candidate, opportunity_type, repeat_offer_cap, (matching_context or {}).get("declined_offers", {})):
         if status == "open":
             status = "rejected"
-        flags.append("Previous eBay offer: no higher profitable item offer available")
+        flags.append("Previous eBay offer: Keepa 90-day average must support at least $1 more")
         matching_diagnostics["declined_offer_suppressed"] = True
-        score_reason = "Prior declined or unresolved item offer is at or above the current profitable offer limit"
+        score_reason = "Keepa 90-day average does not support an item offer at least $1 above the prior offer"
     # Record outcomes of the existing business policy separately from identity.
     # Reuse classify/suggested_offer; this does not change admission or thresholds.
     economic_passes = profit is not None and roi is not None and profit >= settings.min_profit_dollars and roi >= settings.min_roi_percent

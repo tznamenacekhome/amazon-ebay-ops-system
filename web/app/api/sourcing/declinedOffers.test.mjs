@@ -16,14 +16,14 @@ const db = { from(table) {
 } };
 const mod = {};
 new Function("require", "exports", js)(() => ({ supabase: db }), mod);
-const row = (max, id = "123") => ({ opportunity_type: "best_offer", max_offer_price: max,
+const row = (max, id = "123") => ({ opportunity_type: "best_offer", max_offer_price: max, matching_diagnostics_json: { repeat_offer_max_price: max },
   sourcing_ebay_candidates: { ebay_item_id: `v1|${id}|0`, ebay_legacy_item_id: id, raw_ebay_json: { price: { currency: "USD" } } } });
 const declines = new Map([["123", 60]]);
-for (const max of [55, 60, null]) assert.equal(mod.isDeclinedOfferSuppressed(row(max), declines), true);
-assert.equal(mod.isDeclinedOfferSuppressed(row(60.01), declines), false);
+for (const max of [55, 60, 60.01, 60.99, null]) assert.equal(mod.isDeclinedOfferSuppressed(row(max), declines), true);
+assert.equal(mod.isDeclinedOfferSuppressed(row(61), declines), false);
 assert.equal(mod.isDeclinedOfferSuppressed(row(65), declines), false);
 assert.equal(mod.isDeclinedOfferSuppressed(row(50, "999"), declines), false);
-assert.equal(mod.isDeclinedOfferSuppressed({ ...row(60), opportunity_type: "buy_now" }, declines), false);
+assert.equal(mod.isDeclinedOfferSuppressed({ ...row(60), opportunity_type: "buy_now" }, declines), true);
 const variation = row(60); variation.sourcing_ebay_candidates.ebay_item_id = "v1|123|456";
 assert.equal(mod.isDeclinedOfferSuppressed(variation, declines), false);
 const foreign = row(60); foreign.sourcing_ebay_candidates.raw_ebay_json.price.convertedFromCurrency = "GBP";

@@ -24,9 +24,7 @@ def fetch_declines(db, candidates):
 
 
 def is_suppressed(candidate, opportunity_type, max_offer_price, declines):
-    if opportunity_type != "best_offer":
-        return False
     amount = declines.get(listing_id(candidate))
     if amount is None:
         return False
-    return max_offer_price is None or Decimal(str(max_offer_price)).quantize(Decimal("0.01")) <= Decimal(str(amount))
+    return max_offer_price is None or Decimal(str(max_offer_price)).quantize(Decimal("0.01")) < Decimal(str(amount)) + Decimal("1.00")
